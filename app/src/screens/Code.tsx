@@ -1,0 +1,444 @@
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Split } from "../components/Split";
+import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
+import { Bar, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
+import type { ProgramDef, Project, V3 } from "../projects/types";
+import { ModelView, WorldTicker } from "../scene/ModelView";
+import { Stage } from "../scene/Stage";
+import type { HubEvent, Port } from "../sim/hub";
+import { loadPython, runProgram, type RunHandle } from "../sim/python";
+import { World } from "../sim/World";
+import { usePhysics } from "../sim/usePhysics";
+import { useStore } from "../state";
+import { programCamera, programStep, project as FORKLIFT } from "./common";
+import { useProgramStatus } from "./Programs";
+
+// --- Python highlighting ----------------------------------------------------------
+const KW = new Set("False None True and as async await break class continue def del elif else except finally for from global if import in is lambda not or pass raise return try while with yield".split(" "));
+type Tok = { t: "kw" | "fn" | "num" | "str" | "com" | "txt"; s: string; start: number };
+const TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|((?<![\w)\]])-\d+(?:\.\d+)?|(?<![\w.])\d+(?:\.\d+)?)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|(\s+|.)/g;
+export function tokenize(line: string): Tok[] {
+  const out: Tok[] = [];
+  for (const m of line.matchAll(TOKEN)) {
+    const t: Tok["t"] = m[1] ? "com" : m[2] ? "str" : m[3] ? "num" : m[4] ? (KW.has(m[4]) ? "kw" : "fn") : m[5] ? (KW.has(m[5]) ? "kw" : "txt") : "txt";
+    out.push({ t, s: m[0], start: m.index! });
+  }
+  return out;
+}
+
+// --- what a number in the code means ----------------------------------------------
+const WHEEL_CM = Math.PI * 5.6;
+const LIFT_MM_PER_TURN = 12 * 3.2; // 12-tooth gear on a rack: 3.2 mm a tooth
+interface Tune { label: string; unit: string; min: number; max: number; step: number; meaning: (v: number) => string }
+function tuneFor(line: string, start: number, v: number): Tune {
+  const before = line.slice(0, start);
+  const kw = /(\w+)\s*=\s*$/.exec(before)?.[1];
+  const callM = /(\w+)\s*\(([^()]*)$/.exec(before);
+  const call = callM?.[1], arg = callM ? callM[2].split(",").length - 1 : -1;
+  const lift = /LIFT|port\.C/.test(line);
+  const isVel = kw === "velocity" || (call === "run_for_degrees" && arg === 2) || (call === "run" && arg === 1);
+  if (isVel) return {
+    label: "velocity", unit: "°/s", min: 50, max: 1000, step: 10,
+    meaning: x => `${x}° per second. ${lift ? "Lift slowly (150–300) so the load does not slide off." : "Faster is fine on an empty floor; slow down when carrying a load."}`,
+  };
+  if (call === "move_for_degrees" && arg === 1) return {
+    label: "degrees", unit: "°", min: -1440, max: 1440, step: 10,
+    meaning: x => `Both wheels turn ${Math.abs(x)}° ${x >= 0 ? "forward" : "backward"}: ${(Math.abs(x) / 360).toFixed(2)} turns, about ${((Math.abs(x) / 360) * WHEEL_CM).toFixed(1)} cm.`,
+  };
+  if ((call === "move_for_degrees" && arg === 2) || (call === "move" && arg === 1)) return {
+    label: "steering", unit: "", min: -100, max: 100, step: 5,
+    meaning: x => x === 0 ? "Steering 0: both wheels at the same speed, straight ahead." : Math.abs(x) === 100 ? `Steering ${x}: the wheels turn opposite ways and the forklift spins ${x > 0 ? "right" : "left"} on the spot.` : `Steering ${x}: the ${x > 0 ? "right" : "left"} wheel goes slower, so it curves ${x > 0 ? "right" : "left"}.`,
+  };
+  if (call === "run_for_degrees" && arg === 1) return lift ? {
+    label: "degrees", unit: "°", min: -720, max: 720, step: 10,
+    meaning: x => `Motor C turns ${Math.abs(x)}° ${x < 0 ? "backwards: the forks go up" : "forwards: the forks go down"} ${Math.round((Math.abs(x) / 360) * LIFT_MM_PER_TURN)} mm. The rack has about 48 mm of travel.`,
+  } : { label: "degrees", unit: "°", min: -720, max: 720, step: 10, meaning: x => `The motor turns ${Math.abs(x)}°: ${(Math.abs(x) / 360).toFixed(2)} turns.` };
+  if (call === "sleep_ms") return { label: "milliseconds", unit: "ms", min: 0, max: 5000, step: 100, meaning: x => `Wait ${(x / 1000).toFixed(1)} s before the next line.` };
+  if (call === "beep" && arg === 0) return { label: "pitch", unit: "Hz", min: 100, max: 2000, step: 10, meaning: x => `A ${x} Hz beep. Higher numbers sound higher.` };
+  if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: 2000, step: 50, meaning: x => `The beep lasts ${(x / 1000).toFixed(2)} s.` };
+  if (/[<>]=?\s*$/.test(before) && /\bd\b|distance/.test(line)) return {
+    label: "distance", unit: "mm", min: 40, max: 2000, step: 10,
+    meaning: x => `Stop when the box is closer than ${(x / 10).toFixed(1)} cm. The sensor can't see closer than 4 cm.`,
+  };
+  const r = Math.max(10, Math.abs(v) * 2);
+  return { label: "number", unit: "", min: Math.min(0, -r), max: r, step: Number.isInteger(v) ? 1 : 0.1, meaning: () => "A number in your program. Change it and press Run to see what it does." };
+}
+
+// --- console ---------------------------------------------------------------------
+interface Row { t: number; mark: "ok" | "info" | "bad" | "out"; text: string }
+type Status = "ready" | "loading" | "running" | "reached" | "missed" | "error" | "stopped" | "finished";
+/** Which port is the lift motor, which the distance sensor (only when the model is that kind). */
+function portsOf(project: Project, step: number) {
+  const has = (part: string) => project.placements.find(p => p.part === part && p.step <= step);
+  const lift = project.placements.some(p => p.part === "rack" && p.step <= step) && project.placements.some(p => p.part === "motorL" && p.step <= step);
+  return {
+    LIFT_PORT: (lift ? has("motorL")?.args?.port : undefined) as Port | undefined,
+    SENSOR_PORT: has("distance")?.args?.port as Port | undefined,
+  };
+}
+
+/** Where a program runs: the forklift's warehouse by default, or a mechanism's model. */
+export interface Bench { project: Project; step: number; camera: { pos: V3; target: V3 }; atStart: boolean; props: boolean; back: { href: string; label: string }; }
+const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT), camera: programCamera(FORKLIFT), atStart: true, props: true, back: { href: "#/program", label: "Program" } });
+
+/** Full-screen Python editor next to the 3D simulator. */
+export function Code({ program, bench = robotBench() }: { program: ProgramDef; bench?: Bench }) {
+  const { project } = bench;
+  const { LIFT_PORT, SENSOR_PORT } = portsOf(project, bench.step);
+  const world = useMemo(() => new World(project, bench.step, { atStart: bench.atStart }), [project, bench.step, bench.atStart]);
+  usePhysics(world, project, bench.step);
+  if (import.meta.env.DEV) (window as unknown as { __world: World }).__world = world; // for scripts/run-program.mjs
+  const [code, setCode] = useStore(`code:${program.id}`, program.code);
+  const [, setProgStatus] = useProgramStatus(program.id);
+  const [status, setStatus] = useState<Status>("ready");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [speed, setSpeed] = useStore<"1" | "2">("simSpeed", "1");
+  const [tab, setTab] = useState<"tune" | "ref">("tune");
+  const [out, setOut] = useState<"console" | "ports">("console");
+  const [sel, setSel] = useState<{ line: number; start: number } | null>(null);
+  const [showTune, setShowTune] = useStore("code:showTune", true);
+  const [showOut, setShowOut] = useStore("code:showOut", true);
+  const handle = useRef<RunHandle | null>(null);
+  const cancelled = useRef(false);
+  const stats = useRef({ maxLift: 0, carried: false });
+  const [errLine, setErrLine] = useState<{ line: number; message: string } | null>(null);
+  const running = status === "running" || status === "loading";
+  const lines = code.split("\n");
+  const origLines = program.code.split("\n");
+  const dirty = code !== program.code;
+
+  const add = (text: string, mark: Row["mark"] = "info") => setRows(r => [...r.slice(-300), { t: world.hub.time, mark, text }]);
+  useEffect(() => () => { cancelled.current = true; handle.current?.stop(); world.hub.onEvent = null; }, [world]);
+
+  function describe(e: HubEvent) {
+    switch (e.type) {
+      case "pair": return add(`Motors ${e.left} + ${e.right} paired as one drive base`);
+      case "move": return add(e.steering === 0 ? `Driving straight at ${e.velocity}°/s` : `Driving with steering ${e.steering} at ${e.velocity}°/s`);
+      case "stopPair": {
+        const d = SENSOR_PORT ? world.distance(SENSOR_PORT) : -1;
+        return add(`Drive stopped${d > 0 ? `: the sensor reads ${d} mm` : ""}`);
+      }
+      case "drove": {
+        const a = Math.abs(e.degrees);
+        if (Math.abs(e.steering) >= 100) return add(`Spun ${e.steering > 0 ? "right" : "left"} on the spot (${a}° of wheel turn)`);
+        return add(`Drove ${a}° ${e.degrees >= 0 ? "forward" : "backward"} (${(a / 360).toFixed(1)} wheel turns, about ${((a / 360) * WHEEL_CM).toFixed(0)} cm)`);
+      }
+      case "turned": {
+        if (e.port !== LIFT_PORT) return add(`Motor ${e.port} turned ${e.degrees}°`);
+        const mm = Math.round((Math.abs(e.degrees) / 360) * LIFT_MM_PER_TURN);
+        const ps = world.payloadState();
+        if (e.degrees < 0) return add(`Lifted the forks ${mm} mm: ${ps.carried ? "the pallet is on the forks" : "nothing on the forks"}`, ps.carried ? "ok" : "info");
+        return add(`Lowered the forks ${mm} mm${stats.current.carried && !ps.carried ? ": the pallet is on the floor" : ""}`);
+      }
+      case "write": return add(`Light matrix shows “${e.text}”`);
+      case "beep": return add(`Beep, ${e.freq} Hz`);
+    }
+  }
+
+  function check(): { ok: boolean; text: string } | null {
+    const ps = world.payloadState(), lift = world.liftMM(), s = stats.current;
+    if (program.goalCheck === "deliver") {
+      if (!s.carried) return { ok: false, text: "Goal missed. The pallet never moved. Did the forks get under it?" };
+      if (ps.carried || ps.height > 1) return { ok: false, text: "Goal missed. The pallet is still on the forks. Lower it at the end." };
+      if (ps.moved < 40) return { ok: false, text: "Goal missed. The pallet is back where it started. Carry it somewhere else first." };
+      return { ok: true, text: `Goal reached: the pallet was picked up and set down ${(ps.moved / 10).toFixed(0)} cm away.` };
+    }
+    if (program.goalCheck === "lift") {
+      if (s.maxLift < 30) return { ok: false, text: `Goal missed. The forks only rose ${Math.round(s.maxLift)} mm. Lift at least 30 mm.` };
+      if (lift > 3) return { ok: false, text: `Goal missed. The forks are still ${Math.round(lift)} mm up. Lower them at the end.` };
+      return { ok: true, text: `Goal reached: the forks rose ${Math.round(s.maxLift)} mm and came back down.` };
+    }
+    return null;
+  }
+
+  async function run() {
+    if (running) return;
+    cancelled.current = false;
+    world.resetToStart();
+    stats.current = { maxLift: 0, carried: false };
+    setRows([]); setErrLine(null);
+    world.hub.onEvent = describe;
+    setStatus("loading");
+    add("Run started");
+    try {
+      await loadPython();
+      if (cancelled.current) return;
+      setStatus("running");
+      setProgStatus(s => (s === "done" ? s : "progress"));
+      handle.current = await runProgram(code, world.hub, line => add(line, "out"));
+      await handle.current.done;
+      if (cancelled.current) return;
+      const g = check();
+      if (!g) { add("Program finished", "ok"); setStatus("finished"); if (program.type === "Sandbox") setProgStatus("done"); return; }
+      add("Program finished", "ok");
+      add(g.text, g.ok ? "ok" : "bad");
+      setStatus(g.ok ? "reached" : "missed");
+      if (g.ok) setProgStatus("done");
+    } catch (e) {
+      if (cancelled.current) return;
+      const msg = String((e as Error).message ?? e);
+      add(msg, "bad");
+      const help = hintFor(msg);
+      if (help) add(help, "bad");
+      // mark the line Python complained about
+      const m = [...msg.matchAll(/line (\d+)/g)].pop();
+      if (m) setErrLine({ line: +m[1], message: msg.split("\n").filter(Boolean).pop() ?? msg });
+      setStatus("error");
+    }
+  }
+  function stop() {
+    if (!running) return;
+    cancelled.current = true; handle.current?.stop();
+    add("Stopped. Reset the world to start again from the beginning.", "bad");
+    setStatus("stopped");
+  }
+  function reset() {
+    stop();
+    world.resetToStart();
+    stats.current = { maxLift: 0, carried: false };
+    setRows([]); setStatus("ready");
+  }
+
+  const selTok = sel ? tokenize(lines[sel.line] ?? "").find(k => k.t === "num" && k.start === sel.start) : undefined;
+  const origTok = sel && origLines[sel.line] !== undefined ? tokenize(origLines[sel.line]).find(k => k.t === "num" && k.start === sel.start) : undefined;
+  const setNumber = (v: number) => {
+    if (!sel || !selTok) return;
+    const L = lines[sel.line];
+    const nl = [...lines];
+    nl[sel.line] = L.slice(0, selTok.start) + String(v) + L.slice(selTok.start + selTok.s.length);
+    setCode(nl.join("\n"));
+  };
+  const tune = sel && selTok ? tuneFor(lines[sel.line], selTok.start, +selTok.s) : null;
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.defaultPrevented) return; // the editor already handled it
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); }
+    else if (e.key === "Escape") { e.preventDefault(); stop(); }
+  };
+  const warn = rows.filter(r => r.mark === "bad").length;
+  const pill = {
+    ready: ["Ready", "var(--fill)", "var(--text-2)", "var(--faint)"],
+    loading: ["Starting Python…", "var(--amber-bg)", "var(--amber-ink)", "var(--amber)"],
+    running: ["Running", "var(--amber-bg)", "var(--amber-ink)", "var(--amber)"],
+    finished: ["Finished", "var(--fill)", "var(--text-2)", "var(--blue)"],
+    reached: ["Goal reached", "var(--blue-bg)", "var(--blue-ink)", "var(--blue)"],
+    missed: ["Goal missed", "var(--red-bg)", "var(--red-ink)", "var(--red)"],
+    error: ["Error", "var(--red-bg)", "var(--red-ink)", "var(--red)"],
+    stopped: ["Stopped", "var(--fill)", "var(--text-2)", "var(--faint)"],
+  }[status];
+  const file = program.title.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".py";
+
+  return (
+    <div className="fullscreen" onKeyDown={onKey}>
+      <header className="header-full">
+        <div>
+          <a className="btn ghost" href={bench.back.href}><Icon name="back" />{bench.back.label}</a>
+          <span className="vdiv" />
+          {!program.id.startsWith("m-") && <span className="mono muted" style={{ fontSize: 12 }}>{program.id}</span>}<span style={{ fontWeight: 500 }}>{program.title}</span>
+        </div>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button className="btn primary tool" onClick={run} disabled={running} style={{ paddingLeft: 10 }}><PlayIcon />{running ? "Running…" : "Run"}<span className="kbd-d">⌘↵</span></button>
+          <button className="btn tool" onClick={stop} disabled={!running}><StopIcon />Stop</button>
+          <button className="btn ghost tool" onClick={reset}><Icon name="reset" />Reset world</button>
+        </div>
+        <div>
+          <span className="status-pill" role="status" style={{ background: pill[1], color: pill[2] }}><span className="dot" style={{ background: pill[3] }} />{pill[0]}</span>
+          <Seg label="Simulation speed" value={speed} onChange={setSpeed} options={[["1", "1×"], ["2", "2×"]]} />
+        </div>
+      </header>
+      <div className="content">
+        <Split id="code" side="start" initial={560} min={340} max={1100}>
+        <section style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }} aria-label="Code editor">
+          <div className="filetabs">
+            <span className="filetab"><span className="mono">{file}</span>{dirty && <span className="dot" style={{ background: "var(--amber)" }} title="Changed" />}</span>
+            <span style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
+              {dirty && <button className="linkbtn" onClick={() => { setCode(program.code); setSel(null); }}>Reset code</button>}
+              <Shortcuts />
+              <span className="muted" style={{ fontSize: 12 }}>Python · hub API</span>
+            </span>
+          </div>
+          <Split id="code:tune" dir="v" initial={230} min={110} max={600} hidden={!showTune}>
+          <div className="editor-wrap">
+            <CodeEditor value={code} onChange={setCode} readOnly={running} onRun={run} onStop={stop}
+              tuned={sel} onPickNumber={(line, start) => { setSel({ line, start }); setTab("tune"); }} error={errLine} />
+          </div>
+          <div className="bottompanel">
+            <div className="panelhead" role="tablist">
+              <button role="tab" aria-selected={tab === "tune"} onClick={() => setTab("tune")}>Tune</button>
+              <button role="tab" aria-selected={tab === "ref"} onClick={() => setTab("ref")}>Reference</button>
+              <button className="hide" onClick={() => setShowTune(false)} aria-label="Hide the tune panel" title="Hide"><Icon name="down" size={14} /></button>
+            </div>
+            {tab === "tune" ? (
+              tune && selTok ? (
+                <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                    <span className="muted">line {sel!.line + 1} · <b style={{ color: "var(--ink)", fontWeight: 500 }}>{tune.label}</b></span>
+                    {origTok && origTok.s !== selTok.s && <button className="linkbtn" onClick={() => setNumber(+origTok.s)}>Reset to {origTok.s}</button>}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <button className="btn sq" aria-label="Smaller" onClick={() => setNumber(Math.max(tune.min, +selTok.s - tune.step))}>−</button>
+                    <output className="tuneval">{selTok.s}<small>{tune.unit}</small></output>
+                    <button className="btn sq" aria-label="Bigger" onClick={() => setNumber(Math.min(tune.max, +selTok.s + tune.step))}>+</button>
+                    <span className="mono muted" style={{ fontSize: 10 }}>{tune.min}</span>
+                    <input type="range" style={{ flex: 1, accentColor: "var(--orange)" }} min={tune.min} max={tune.max} step={tune.step} value={+selTok.s} aria-label={tune.label}
+                      onChange={e => setNumber(+e.target.value)} />
+                    <span className="mono muted" style={{ fontSize: 10 }}>{tune.max}</span>
+                  </div>
+                  <div className="callout"><span className="tx" style={{ fontSize: 12.5 }}>{tune.meaning(+selTok.s)}</span></div>
+                </div>
+              ) : (
+                <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 4 }}>
+                  <b style={{ fontWeight: 500 }}>Tune a number</b>
+                  <span className="muted" style={{ fontSize: 12 }}>Click any orange number in the code to change it and see what it means. Then press Run.</span>
+                </div>
+              )
+            ) : (
+              <div style={{ overflow: "auto" }}>
+                {REFERENCE.map(([sig, d]) => <div key={sig} className="userow" style={{ padding: "8px 16px" }}><code>{sig}</code><span>{d}</span></div>)}
+              </div>
+            )}
+          </div>
+          </Split>
+          {!showTune && <div className="showbar"><span>Tune · Reference</span><button onClick={() => setShowTune(true)}><Icon name="up" size={12} /> Show</button></div>}
+        </section>
+
+        <section style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }} aria-label="Simulator">
+          <Split id="code:out" dir="v" initial={232} min={110} max={640} hidden={!showOut}>
+          <div style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0 }}>
+            <div className="viewport">
+              <Stage camera={bench.camera} resetKey="code">
+                  <ModelView world={world} showProps={bench.props} highlight={false} />
+                  <WorldTicker world={world} speed={+speed} />
+                  <Watcher world={world} stats={stats} />
+              </Stage>
+            </div>
+            <Clock world={world} idle={status === "ready"} />
+            <Matrix world={world} />
+          </div>
+          <div className="outpanel">
+            <div className="panelhead" role="tablist">
+              <button role="tab" aria-selected={out === "console"} onClick={() => setOut("console")}>Console <span className={"countbadge" + (warn ? " warn" : "")}>{warn || rows.length}</span></button>
+              <button role="tab" aria-selected={out === "ports"} onClick={() => setOut("ports")}>Hub ports</button>
+              {out === "console" && <button className="linkbtn" style={{ marginLeft: "auto", alignSelf: "center", color: "var(--muted)" }} onClick={() => setRows([])}>Clear</button>}
+              <button className="hide" style={out === "console" ? { marginLeft: 6 } : undefined} onClick={() => setShowOut(false)} aria-label="Hide the console" title="Hide"><Icon name="down" size={14} /></button>
+            </div>
+            {out === "console" ? <Console rows={rows} /> : <Ports world={world} project={project} lift={LIFT_PORT} sensor={SENSOR_PORT} />}
+          </div>
+          </Split>
+          {!showOut && <div className="showbar"><span>Console <span className={"countbadge" + (warn ? " warn" : "")}>{warn || rows.length}</span> · Hub ports</span><button onClick={() => setShowOut(true)}><Icon name="up" size={12} /> Show</button></div>}
+        </section>
+        </Split>
+      </div>
+    </div>
+  );
+}
+
+const REFERENCE: [string, string][] = [
+  ["motor_pair.pair(pair, left, right)", "Join two motors so one command drives both wheels. Call once at the start."],
+  ["motor_pair.move(pair, steering, velocity=…)", "Start both wheels and keep going until motor_pair.stop. Steering 0 is straight."],
+  ["await motor_pair.move_for_degrees(pair, degrees, steering, velocity=…)", "Turn both wheels by degrees. Negative drives backward; steering 100 spins on the spot."],
+  ["await motor.run_for_degrees(port, degrees, velocity)", "Turn one motor by degrees. On port C, negative lifts the forks and positive lowers them."],
+  ["distance_sensor.distance(port.D)", "Distance to the nearest object in millimetres, or -1 if nothing is in range (4 cm to 2 m)."],
+  ["await runloop.sleep_ms(ms)", "Wait without stopping the motors."],
+  ["light_matrix.write(text)", "Show text on the hub's 5×5 lights."],
+];
+
+function Console({ rows }: { rows: Row[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.scrollTo(0, ref.current.scrollHeight); }, [rows]);
+  return (
+    <div className="console" ref={ref} aria-live="polite">
+      {rows.length === 0 && <div className="empty">Press Run to start the simulation. Messages from your program appear here.</div>}
+      {rows.map((r, i) => (
+        <div key={i} className={"crow" + (r.mark === "bad" ? " warn" : "")}>
+          <span className="tm">{r.t.toFixed(1)} s</span>
+          <span className={"mk" + (r.mark === "ok" ? " ok" : r.mark === "bad" ? " bad" : "")}>{r.mark === "ok" ? "✓" : r.mark === "bad" ? "!" : "›"}</span>
+          {r.mark === "out" || r.text.includes("\n") ? <pre>{r.text}</pre> : <span>{r.text}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Live readings of everything plugged into the hub. */
+function Ports({ world, project, lift: LIFT_PORT, sensor: SENSOR_PORT }: { world: World; project: Project; lift?: Port; sensor?: Port }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 100); return () => clearInterval(t); }, []);
+  const angles = world.hub.angles();
+  return (
+    <div style={{ overflow: "auto" }}>
+      {(["A", "B", "C", "D", "E", "F"] as Port[]).map(p => {
+        const c = project.components.find(x => x.port === p);
+        let pct = 0, val = "—", name = c?.name ?? "Not connected";
+        if (angles[p] !== undefined) {
+          const a = angles[p];
+          if (p === LIFT_PORT) { const mm = world.liftMM(); pct = (mm / 48) * 100; val = `${Math.round(a)}° · ${Math.round(mm)} mm`; }
+          else { pct = (((a % 360) + 360) % 360) / 3.6; val = `${Math.round(a)}°`; }
+        } else if (p === SENSOR_PORT) {
+          const d = world.distance(p);
+          pct = d > 0 ? (d / 2000) * 100 : 0; val = d > 0 ? `${(d / 10).toFixed(1)} cm` : "— cm";
+        } else name = "Not connected";
+        return (
+          <div key={p} className="portrow" style={name === "Not connected" ? { opacity: .5 } : undefined}>
+            <span className="portbadge">{p}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="dot" style={{ background: PORT_COLOR[p] }} />{name}</span>
+            <Bar pct={pct} color={PORT_COLOR[p]} />
+            <span className="mono" style={{ textAlign: "right", fontSize: 12 }}>{val}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Watches the world while a program runs: highest lift, whether the pallet was carried (for the goal check). */
+function Watcher({ world, stats }: { world: World; stats: React.MutableRefObject<{ maxLift: number; carried: boolean }> }) {
+  useFrame(() => {
+    stats.current.maxLift = Math.max(stats.current.maxLift, world.liftMM());
+    if (world.payloadState().carried) stats.current.carried = true;
+  });
+  return null;
+}
+
+function Clock({ world, idle }: { world: World; idle: boolean }) {
+  const el = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const f = () => { if (el.current) el.current.textContent = `t = ${(idle ? 0 : world.hub.time).toFixed(1)} s`; raf = requestAnimationFrame(f); };
+    f();
+    return () => cancelAnimationFrame(raf);
+  }, [world, idle]);
+  return <span className="clock" ref={el} />;
+}
+
+function Matrix({ world }: { world: World }) {
+  const [m, setM] = useState(world.hub.matrix);
+  useEffect(() => {
+    const on = () => setM(world.hub.matrix);
+    world.hub.listeners.add(on);
+    return () => { world.hub.listeners.delete(on); };
+  }, [world]);
+  return m ? <div className="matrix" aria-label="Hub light matrix">{m}</div> : null;
+}
+
+/** The keyboard shortcuts, one click away. */
+function Shortcuts() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span style={{ position: "relative" }}>
+      <button className="linkbtn" style={{ color: "var(--text-2)" }} aria-expanded={open} onClick={() => setOpen(o => !o)}>Shortcuts</button>
+      {open && (
+        <div className="shortcuts" role="dialog" aria-label="Keyboard shortcuts" onMouseLeave={() => setOpen(false)}>
+          {SHORTCUTS.map(([k, v]) => <div key={k}><span className="kbdset">{k}</span><span>{v}</span></div>)}
+        </div>
+      )}
+    </span>
+  );
+}
+
+/** Plain words for the errors the hub gives, here and on the real robot. */
+function hintFor(msg: string) {
+  if (/ENODEV|Errno 19/.test(msg)) return "ENODEV means \"no device\": the hub found nothing on a port the program uses. Check each cable is in the right port (the build's Cables step lists them) and pushed in until it clicks, then run again.";
+  if (/ETIMEDOUT|Errno 110/.test(msg)) return "ETIMEDOUT: a device didn't answer in time. Unplug and replug its cable, then run again.";
+  return null;
+}

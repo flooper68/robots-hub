@@ -1,0 +1,125 @@
+---
+import Site from '../layouts/Site.astro';
+import { SITE } from '../config/site';
+import { installed, ldraw, wheel } from '../lib/credits';
+
+const BY4 = 'https://creativecommons.org/licenses/by/4.0/';
+const BY2 = 'https://creativecommons.org/licenses/by/2.0/';
+const { parts, files, authors, partLicences, fileLicences, changed, usingChanged } = ldraw;
+const both = (list: [string, number][]) => list.find(([l]) => l.includes('2.0'))?.[1] ?? 0;
+const only4 = (list: [string, number][]) => list.find(([l]) => !l.includes('2.0'))?.[1] ?? 0;
+// the counts in the text rest on there being exactly these two licence lines
+for (const [l] of fileLicences) if (!['Licensed under CC BY 4.0', 'Licensed under CC BY 2.0 and CC BY 4.0'].includes(l)) throw new Error(`Unexpected licence line in app/public/ldraw: ${l}`);
+const people = authors.filter(a => a.name !== '[PTadmin]');
+
+const npm = (name: string, label: string, href: string, use: string, note?: string) => ({ label, href, use, note, ...installed(name) });
+const site = (name: string, label: string, href: string, use: string) => ({ label, href, use, note: undefined, ...installed(name, process.cwd()) });
+const software: { label: string; href: string; use: string; version: string; licence: string; note?: string }[] = [
+  npm('three', 'three.js', 'https://threejs.org/', 'Draws the scenes. Its LDrawLoader reads the part files.'),
+  npm('@react-three/fiber', 'React Three Fiber', 'https://github.com/pmndrs/react-three-fiber', 'three.js inside React.'),
+  npm('@react-three/drei', 'drei', 'https://github.com/pmndrs/drei', 'Helpers for it, such as the camera controls.'),
+  npm('react', 'React', 'https://react.dev/', 'The app\'s interface.'),
+  npm('pyodide', 'Pyodide', 'https://pyodide.org/', 'Runs Python in the browser: CPython compiled to WebAssembly.', 'as its npm package says; the source repository is under MPL-2.0'),
+  npm('@dimforge/rapier3d-compat', 'Rapier', 'https://rapier.rs/', 'The physics engine.'),
+  npm('monaco-editor', 'Monaco Editor', 'https://microsoft.github.io/monaco-editor/', 'The code editor.'),
+  { label: 'Jedi', href: 'https://jedi.readthedocs.io/', use: 'Completions and signatures for Python.', version: wheel('jedi'), licence: 'MIT', note: 'it carries typeshed (Apache-2.0 and MIT) and django-stubs (MIT)' },
+  { label: 'parso', href: 'https://parso.readthedocs.io/', use: 'The Python parser under Jedi. Finds the errors shown in the editor.', version: wheel('parso'), licence: 'MIT', note: 'some files are PSF licensed' },
+  npm('vite', 'Vite', 'https://vite.dev/', 'Builds the app. Not part of what you download.'),
+  site('astro', 'Astro', 'https://astro.build/', 'Builds these pages.'),
+  site('@fontsource-variable/hanken-grotesk', 'Hanken Grotesk', 'https://fontsource.org/fonts/hanken-grotesk', 'The typeface of these pages.'),
+  site('@fontsource-variable/jetbrains-mono', 'JetBrains Mono', 'https://fontsource.org/fonts/jetbrains-mono', 'The typeface of code here.'),
+];
+---
+<Site title="Credits" description="Who drew the part shapes, where the robot designs come from, and the software Robots Hub is built with.">
+  <div class="fm-wrap credits">
+    <article class="fm-prose">
+      <h1>Credits</h1>
+      <p class="fm-lead">Who drew the parts, where the robots come from, and what the app is built with.</p>
+      <ul>
+        <li><a href="#parts">Part shapes</a>: the LDraw parts library and its authors</li>
+        <li><a href="#designs">Robots and mechanisms</a>: what is original here, and what isn't</li>
+        <li><a href="#software">Software</a></li>
+        <li><a href="#trademarks">Trademarks</a></li>
+      </ul>
+
+      <h2 id="parts">Part shapes</h2>
+      <p>Every kit part shown in the app has its shape from the <a href="https://library.ldraw.org/">LDraw parts library</a>, a collection of building-toy parts drawn by volunteers. Robots Hub uses {parts.length} of them. With the smaller shapes they are made of, that is {files} files by {people.length} named authors. The cables, rubber belts, boxes and pallet are drawn by the app itself.</p>
+      <p>The files keep their own licences. They are not covered by this project's MIT licence.</p>
+      <ul>
+        <li>{only4(partLicences)} of the {parts.length} parts are licensed under <a href={BY4}>CC BY 4.0</a>. The other {both(partLicences)} are under both <a href={BY2}>CC BY 2.0</a> and <a href={BY4}>CC BY 4.0</a>.</li>
+        <li>Counting every file, {only4(fileLicences)} are under CC BY 4.0 and {both(fileLicences)} are under both.</li>
+      </ul>
+      <p>The library's own terms are in its <a href="https://library.ldraw.org/documentation/licenses-and-legal/legal-information">legal information</a>.</p>
+
+      <h3 id="changes">What was changed</h3>
+      <ul>
+        <li>The files were extracted from the library, and each part was packed with its sub-files into one <code>.mpd</code> file. The headers with the author and licence were kept.</li>
+        {changed.map(f => <li>One file was edited: <code>{f.file}</code>, an embossed logo by {f.author}. Its faces were flattened and its edge lines removed, so the parts carry no brand mark. The file says so in its header. It is used in {usingChanged.map((p, i) => <>{i > 0 && (i === usingChanged.length - 1 ? ' and ' : ', ')}<a href={`#part-${p.number}`}>{p.number}</a></>)}.</li>)}
+        <li>On screen, the app replaces some colours and draws the parts with its own materials.</li>
+      </ul>
+
+      <h3 id="part-list">Every part and its author</h3>
+      <p>Read from the file headers when this page is built. The author is the one named in the part's main file. Names are the library's own.</p>
+    </article>
+
+    <div class="table" role="region" aria-labelledby="part-list" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Part</th><th scope="col">Name</th><th scope="col">Author</th><th scope="col">Licence line</th></tr></thead>
+        <tbody>
+          {parts.map(p => <tr id={`part-${p.number}`}><th scope="row"><a href={p.href}>{p.number}</a></th><td>{p.name}</td><td>{p.author}</td><td>{p.licence}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+
+    <article class="fm-prose">
+      <h3 id="authors">All authors</h3>
+      <p>Everyone named in the {files} files, including the sub-files and basic shapes the parts are built from, with the number of files.</p>
+      <ul class="authors">{people.map(a => <li>{a.name} <span>{a.files}</span></li>)}</ul>
+      {authors.length !== people.length && <p>{authors.find(a => a.name === '[PTadmin]')?.files} more files name only <code>[PTadmin]</code>, the library's administration account.</p>}
+      <p>The colour table, <code>LDConfig.ldr</code>, is by LDraw.org.</p>
+
+      <h2 id="designs">Robots and mechanisms</h2>
+      <p>The robots were designed for this project. That covers where each part goes, the build steps, and the programs.</p>
+      <ul>
+        <li><strong>Forklift</strong>: designed here. No outside model is recorded for it.</li>
+        <li><strong>Rover</strong>: designed here. It is the forklift's drive base with a distance sensor at the front.</li>
+        <li><strong>Windmill</strong>: designed here. No outside model is recorded for it.</li>
+        <li><strong>Grabber</strong>: the idea is the LEGO Group's, from the robot pictured on the expansion set's box. This is a separate version with the same idea and the same key parts, made without the original's building instructions. It stands on the forklift's drive base and mast.</li>
+      </ul>
+      <p>The 37 mechanisms are not inventions of this project. Gear trains, cranks and ratchets are centuries old, and some linkages carry the names of the people they are known by: James Watt, Pafnuty Chebyshev, Charles-Nicolas Peaucellier and Rudolph Ackermann. What was made here is each working model, laid out on the kit's hole grid.</p>
+
+      <h3 id="set-lists">Set contents</h3>
+      <p>Which parts are in the two sets, and how many, comes from <a href="https://rebrickable.com/downloads/">Rebrickable</a>'s database, downloaded on 22 October 2026, and was compared with <a href="https://brickset.com/sets/45678-1/SPIKE-Prime-Set">Brickset</a>. Part numbers were matched to the LDraw files. Part sizes and colours come from the LDraw shapes and the LEGO Group's published specification sheet.</p>
+
+      <h2 id="software">Software</h2>
+      <p>Robots Hub's own code is <a href={`${SITE.repo}/blob/main/LICENSE`}>MIT licensed</a>. It stands on this:</p>
+      <table>
+        <thead><tr><th scope="col">Software</th><th scope="col">What it does here</th><th scope="col">Licence</th></tr></thead>
+        <tbody>
+          {software.map(s => <tr><td><a href={s.href}>{s.label}</a> {s.version}</td><td>{s.use}</td><td>{s.licence}{s.note && <>; {s.note}</>}</td></tr>)}
+        </tbody>
+      </table>
+      <p>The full licence texts, including the smaller packages in the app's bundle, are in <a href="/app/licences.txt">licences.txt</a>.</p>
+
+      <h2 id="trademarks">Trademarks</h2>
+      <p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. SPIKE and Technic are also trademarks of the LEGO Group. The names are used here only to say which kit and which parts are meant.</p>
+
+      <p>If something is missing or wrong here, please <a href={`${SITE.repo}/issues`}>open an issue</a>.</p>
+    </article>
+  </div>
+</Site>
+<style>
+  .credits { padding-top: 40px; }
+  .table { max-height: 70vh; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+  .table table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+  .table :is(th, td) { padding: 8px 16px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; font-weight: 400; }
+  .table tr:last-child :is(th, td) { border-bottom: 0; }
+  .table thead th { position: sticky; top: 0; font-weight: 600; background: var(--color-bg-secondary); }
+  .table tbody th { font-family: var(--font-mono); font-size: .875rem; white-space: nowrap; }
+  .table a { color: var(--color-accent); text-underline-offset: 3px; }
+  .table tr:target { background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+  .authors { columns: 3 220px; list-style: none; padding: 0; font-size: .9375rem; }
+  .authors li { margin: 0 0 6px !important; break-inside: avoid; }
+  .authors span { color: var(--color-text-muted); font: .8125rem var(--font-mono); }
+  @media (max-width: 760px) { .table td:nth-child(2) { min-width: 200px; } .table td:nth-child(n+3) { min-width: 150px; } }
+</style>

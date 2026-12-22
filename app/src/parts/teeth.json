@@ -1,0 +1,31 @@
+{
+ "gears": {
+  "12": {
+   "phaseDeg": 0,
+   "tipR": 0.851,
+   "tips": 576
+  },
+  "20": {
+   "phaseDeg": 0,
+   "tipR": 1.35,
+   "tips": 960
+  },
+  "28": {
+   "phaseDeg": 0,
+   "tipR": 1.841,
+   "tips": 336
+  },
+  "36": {
+   "phaseDeg": 0,
+   "tipR": 2.35,
+   "tips": 1728
+  }
+ },
+ "racks": {
+  "13": {
+   "tipY": 0.1963,
+   "tipX": -0.5,
+   "tips": 432
+  }
+ }
+}

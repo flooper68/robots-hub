@@ -1,0 +1,125 @@
+export type V3 = [number, number, number];
+
+/** A part from the catalog, with the arguments that make it a specific element (length, colour, port…). */
+export interface PartRef {
+  part: string;
+  args?: Record<string, string | number>;
+}
+
+/**
+ * One physical element of the model, where it sits when the robot is built.
+ * How it moves is not written here: it follows from what it's connected to.
+ */
+export interface Placement extends PartRef {
+  /** Build step that adds it (index into Project.steps). */
+  step: number;
+  pos: V3;
+  rot?: V3;
+  /** Scenery that is not part of the build (a pallet, a box…). Not counted in part lists. */
+  prop?: boolean;
+}
+
+/** A slider that turns one motor by hand. */
+export interface MotorControl {
+  port: string;
+  label: string;
+  min: number;
+  max: number;
+  /** First step where this control appears. */
+  fromStep: number;
+}
+
+/** A "Play" demo: a few lines of hub Python with a caption. */
+export interface MechanicDemo {
+  fromStep: number;
+  caption: string;
+  /** Body of an async function; motor, motor_pair, port… are already imported. */
+  code: string;
+}
+
+export interface Step {
+  title: string;
+  goal: string;
+  do: string[];
+  /** "Why it works": the idea behind this step. */
+  tip?: string;
+  /** "Check before moving on". */
+  check?: string;
+  /** Mechanism (library id) this step builds. */
+  mechanism?: string;
+  /** Show every part laid out instead of the model. */
+  tray?: boolean;
+  ports?: Record<string, string>;
+  /** The programming step: code editor + Run. */
+  program?: boolean;
+}
+
+/** A group of build steps, e.g. "L02 Lifting mast". */
+export interface Lesson {
+  id: string;
+  title: string;
+  /** One line for lists. */
+  desc: string;
+  /** Lead paragraph on the lesson page. */
+  lead: string;
+  /** Step indices (into Project.steps), in order. */
+  steps: number[];
+  ports: string[];
+  /** Mechanism library ids, with why each matters here. */
+  mechanisms: { id: string; why: string }[];
+  /** What the finished-lesson screen celebrates. */
+  done: { text: string; points: string[] };
+}
+
+/** A program for the Program stage. */
+export interface ProgramDef {
+  id: string;
+  title: string;
+  type: "Program" | "Challenge" | "Sandbox";
+  desc: string;
+  goal: string;
+  ideas: string[];
+  uses: { sig: string; desc: string }[];
+  code: string;
+  /** Lesson that must be built before it can run on the real robot. */
+  needs: string;
+  /** Check the world after a run: return a message if the goal is reached, else why not. */
+  goalCheck?: "deliver" | "lift";
+}
+
+/** A named piece of the robot for the Anatomy view. */
+export interface Component {
+  ref: string;
+  name: string;
+  group: string;
+  job: string;
+  port?: string;
+  device?: string;
+  /** Which placements belong to it. */
+  match: (p: Placement, index: number) => boolean;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  blurb: string;
+  time: string;
+  level: string;
+  steps: Step[];
+  placements: Placement[];
+  /** Where the robot starts for the program, relative to where it was built (studs). */
+  start?: { x?: number; z?: number; yaw?: number };
+  /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
+  engine?: "dynamic";
+  /** Starter program for the programming step. */
+  code?: string;
+  controls: MotorControl[];
+  mechanics?: MechanicDemo[];
+  /** Labels shown on the model on a given step, e.g. port letters. */
+  labels?: { step: number; text: string; pos: V3; kind?: "port" }[];
+  camera: { pos: V3; target: V3 };
+  /** What the finished-build screen says. */
+  done?: string;
+  programs: ProgramDef[];
+  components: Component[];
+}

@@ -1,0 +1,53 @@
+---
+title: Project structure
+description: Two builds in one repository, and what is in each folder.
+---
+
+The repository holds two things that are built together:
+
+- **The site**, at the root: Astro, static pages. Landing, docs and credits.
+- **The app**, in `app/`: Vite and React 18, with its own `package.json` and lockfile. Built with the base path `/app/` into the site's output.
+
+Both end up in `dist/`, which is served as static files. There is no server code.
+
+## The site
+
+| Path | What it does |
+|---|---|
+| `src/pages/` | Landing page, credits, docs route |
+| `src/content/docs/` | These pages, in Markdown |
+| `src/config/docs.ts` | Their order in the menu |
+| `src/lib/credits.ts` | Reads part authors and licences from the packed files at build time |
+| `scripts/check-links.mjs` | Fails the build on a broken internal link |
+
+## The app
+
+| Path | What it does |
+|---|---|
+| `app/src/projects/` | The robots: parts, steps and programs |
+| `app/src/library/` | The mechanisms, and the parts list of both sets |
+| `app/src/parts/` | Part shapes, and `specs.ts` with their connectors |
+| `app/src/kinematics/` | `assemble.ts` finds bodies and joints, `solve.ts` moves them, `collide.ts` finds overlaps |
+| `app/src/sim/` | The simulated hub, the Python modules, the physics engine |
+| `app/src/scene/` | The three.js stage and model view |
+| `app/src/screens/` | The screens |
+| `app/src/editor/` | The code editor and its Python language server |
+| `app/public/ldraw/` | Packed part shapes, from the LDraw library |
+| `app/licences.ts` | Writes the licences of the bundled packages into the build |
+| `app/vendor/pyodide/` | Two Python wheels for the language server, so installing needs no extra download |
+| `app/docs/` | Part dimensions and the set inventory |
+
+## Screens
+
+The app uses hash routes, so any screen can be linked:
+
+| Address | Screen |
+|---|---|
+| `/app/#/build` | All robots |
+| `/app/#/robot/rover` | One robot |
+| `/app/#/build/rover` | Its build steps |
+| `/app/#/play/3` | The step player, for the last robot opened |
+| `/app/#/code/R01` | A program |
+| `/app/#/mechanisms/fourbar` | A mechanism |
+| `/app/#/parts` | All parts |
+| `/app/#/audit` | The model check |

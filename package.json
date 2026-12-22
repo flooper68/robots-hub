@@ -1,0 +1,29 @@
+{
+  "name": "robots-hub-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "bun@1.3.14",
+  "scripts": {
+    "postinstall": "bun install --cwd app --frozen-lockfile",
+    "dev": "node scripts/dev.mjs",
+    "build": "astro build && bun run --cwd app build --outDir ../dist/app --emptyOutDir && bun scripts/check-links.mjs",
+    "check": "bun scripts/check.mjs",
+    "check:links": "bun scripts/check-links.mjs",
+    "preview": "astro preview",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@fontsource-variable/hanken-grotesk": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "astro": "7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "24.10.1",
+    "typescript": "6.0.3",
+    "wrangler": "4.176.2"
+  }
+}
