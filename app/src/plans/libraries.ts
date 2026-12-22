@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { MAX_BYTES, PlanFileError, readLibrary, type LibraryInfo } from "./file";
-import { openLink, unpack, type Source } from "./link";
+import { isHosted, openLink, unpack, type Source } from "./link";
 import type { Plan } from "./plan";
 import { dropExtras, setShared } from "./store";
 
@@ -96,6 +96,7 @@ async function download(url: string): Promise<string> {
   let r: Response;
   try { r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache", signal: AbortSignal.timeout(20_000) }); }
   catch { throw new PlanFileError(`${host} didn't answer, or it doesn't let other websites read its files. A public file on GitHub works.`); }
+  if (r.status === 404 && isHosted({ url })) throw new PlanFileError("There is no library at this link any more. One that nobody opens for 180 days is deleted. If you made it, check that the link is complete.");
   if (!r.ok) throw new PlanFileError(r.status === 404 ? `There is no file at this address on ${host}. If it is in a private repository, only its owner can read it.` : `${host} answered with an error (${r.status}).`);
   const big = () => new PlanFileError("The file is too big to be a library.");
   if (+(r.headers.get("content-length") ?? 0) > MAX_BYTES) throw big();
@@ -110,4 +111,4 @@ async function download(url: string): Promise<string> {
 }
 /** The link that opens a library again, somewhere else. Null when it came from a file. */
 export const linkOf = (l: Pick<Library, "source">, site?: string) => (l.source ? openLink(l.source, site) : null);
-export const hostOf = (s: Source | null) => (!s ? "a file" : "url" in s ? new URL(s.url).host : "a link");
+export const hostOf = (s: Source | null) => (!s ? "a file" : isHosted(s) ? "an agent, on this site" : "url" in s ? new URL(s.url).host : "a link");

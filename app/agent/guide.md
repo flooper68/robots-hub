@@ -1,8 +1,21 @@
 # Make a library for Robots Hub
 
-Robots Hub (https://robots.flooper.me/app/) shows robots and small mechanisms made of LEGO Technic parts from the SPIKE Prime sets. They move in the browser, and their programs are Python. A library is one JSON file with robots and mechanisms in it. You make it on this computer, and it opens from a link. There is no server and no account.
+Robots Hub (https://robots.flooper.me/app/) shows robots and small mechanisms made of LEGO Technic parts from the SPIKE Prime sets. They move in the browser, and their programs are Python. <!-- local -->
+A library is one JSON file with robots and mechanisms in it. You make it on this computer, and it opens from a link. There is no account.
+<!-- /local -->
+<!-- hosted -->
+A library is a collection of robots and mechanisms with a link that opens it. `create_library` starts one and gives you its key and its link. Every other tool needs the key. There is no account, so whoever has the key can change the library.
+<!-- /hosted -->
+<!-- page -->
+These tools work on the person's own robots and mechanisms, in the open page. The person sees every change as you make it, and can undo it.
+<!-- /page -->
 
-This page is written for agents. The tool below has the same snapping and checks as the app's own editor, so use it instead of writing the JSON by hand.
+This page is written for agents. The tools have the same snapping and checks as the app's own editor.
+
+<!-- local -->
+## Two ways to do it
+
+If you can connect to an MCP server on the web, `https://robots.flooper.me/mcp` has the same tools and nothing to install. The rest of this page is about the tool that runs on this computer.
 
 ## Get the tool
 
@@ -27,14 +40,15 @@ claude mcp add robots-hub -- node /full/path/robots-hub.mjs mcp
 codex mcp add robots-hub -- node /full/path/robots-hub.mjs mcp
 ```
 
+<!-- /local -->
 ## The way to work
 
 1. `examples` lists 37 mechanisms and 4 robots that work. Start from the closest one when there is one: `add_item` with `from`.
-2. Otherwise `add_item` with `"from": "motor"`, which gives a large motor behind a beam, with an axle through both.
-3. Add parts with `place`, a few at a time: first the pin or axle, then what hangs on it. Read what it says back: `joins` is how many of the part's connectors meet something, and `problems` should be empty. Look at `pos` and `rot` too, because a part can join well and still be upside down.
+2. Otherwise `add_item` with `"from": "motor"`, which gives a large motor behind a beam, with an axle through both. If the beam is too short, make it longer: `change` with `"set": [{"index": 0, "args": {"n": 13}}]`.
+3. Add parts with `place`, a few at a time: first the pin or axle, then what hangs on it. Read what it says back: `joins` is how many of the part's own holes, pins and axles meet something, `joinedTo` is what they meet, and `problems` should be empty. Look at `pos` and `rot` too, because a part can join well and still be upside down.
 4. `motion` turns the motor and says what moves, how far, and what runs into something on the way. Compare that with what the mechanism should do. A mechanism that passes `check` can still do nothing. Turn it far enough for the slowest part to go round once: with 9 to 1 that is 3240°.
-5. `change` writes the description, the explanation, the steps and the programs.
-6. `check` the whole file. Then `link`, and give the link to the person.
+5. `change` writes the description, the explanation, the steps and the programs, and `hand`, the range of the slider that turns the motor. Take a range that `motion` found free.
+6. `check` everything. Then `link`, and give the link to the person.
 
 If you can look at web pages, open the link and look at the model. Numbers don't show everything.
 
@@ -123,14 +137,16 @@ async def main():
 runloop.run(main())
 ```
 
-Speeds up to about 1000 make sense. Use only ports that have something on them. The tool can't run programs. `check` finds unclosed brackets and quotes, and ports that nothing is on. If there is Python on the computer, let it look at the grammar too (`python3 -m py_compile`). Keep them short, and tell the person if you haven't seen one run.
+Speeds up to about 1000 make sense. Use only ports that have something on them. The tool can't run programs. `check` finds unclosed brackets and quotes, and ports that nothing is on. If you can run Python, let it look at the grammar too (`python3 -m py_compile`). Keep them short, and tell the person if you haven't seen one run.
 
 ## An example
 
 A gear train that turns three times slower. Each line is one command.
 
 ```
+<!-- local hosted -->
 create_library {"file": "library.json", "name": "Gears for beginners"}
+<!-- /local hosted -->
 add_item {"file": "library.json", "name": "Slow wheel", "kind": "mechanism", "from": "motor", "category": "Gears"}
 place {"file": "library.json", "item": "Slow wheel", "part": "gear", "args": {"teeth": 12}, "at": [3, 8, 1], "step": 2}
 place {"file": "library.json", "item": "Slow wheel", "part": "axle", "args": {"length": 4}, "at": [6, 8, 0.5], "side": [0, 0, 1], "step": 3}
@@ -138,11 +154,17 @@ place {"file": "library.json", "item": "Slow wheel", "part": "gear", "args": {"t
 motion {"file": "library.json", "item": "Slow wheel", "angles": [90, 360]}
 change {"file": "library.json", "item": "Slow wheel", "blurb": "Three turns of the motor make one slow turn.", "how": ["The small gear has 12 teeth and the big one 36.", "They pass the same number of teeth, so the big one turns a third as far."], "formula": "ratio = 36 ÷ 12 = 3", "hand": {"port": "A", "min": 0, "max": 1080}, "steps": [{"title": "Frame and motor"}, {"title": "Small gear"}, {"title": "Big gear"}]}
 check {"file": "library.json"}
+<!-- local hosted -->
 link {"file": "library.json"}
+<!-- /local hosted -->
+<!-- page -->
+link {"name": "Gears for beginners"}
+<!-- /page -->
 ```
 
 `motion` answers that part 7, the big gear, has turned 30° after 90° of the motor, and the small one −90°. Seen from the front, + is anticlockwise, so they turn opposite ways.
 
+<!-- local -->
 ## Give it to the person
 
 - `link` puts the whole library in the link, after the `#`, which browsers don't send to a server. One mechanism takes about a thousand characters, and all 37 of the app's own about 21 thousand.
@@ -151,6 +173,26 @@ link {"file": "library.json"}
 - Leave `by` empty unless the person told you which name to show. Everybody with the link sees it.
 - A new link from the same file replaces the older version of the library in the app.
 
+<!-- /local -->
+<!-- hosted -->
+## Give it to the person
+
+- Give them the link from `create_library` or `link` as it is. It stays the same when the library changes, so they can open it early and press "Check for changes" later.
+- The app shows the name, the author and the contents, and asks before it opens a library. After that it is kept in that browser.
+- Leave `by` empty unless the person told you which name to show. Everybody with the link sees it.
+- Tell them the key only if they want to go on in another chat, and that whoever has it can change the library.
+- A library nobody opens or changes for 180 days is deleted. `delete_library` does it at once. Ask first.
+
+<!-- /hosted -->
+<!-- page -->
+## On the person's screen
+
+- A change shows up in the editor at once. `open` shows another one.
+- Don't change or delete things you didn't make, unless the person asks for it.
+- `link` puts what you name in one link, for sharing. Nothing is uploaded. Give it to the person as it is.
+- They can run the programs with the Run button. You can't, so ask them how it went.
+
+<!-- /page -->
 ## What it can't do
 
 - Nothing bends, skips a tooth or falls over in this model, so something that works here can still fail on a table. Say so if they plan to build it.

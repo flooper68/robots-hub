@@ -42,7 +42,13 @@ export async function unpack(packed: string): Promise<string> {
 
 /** Where a library comes from: the address of a file, or the link itself. */
 export type Source = { url: string } | { packed: string };
-export const openHash = (s: Source) => `#/open/${"url" in s ? encodeURIComponent(s.url) : `z.${s.packed}`}`;
+/** Where the site itself keeps libraries that agents made there: /l/<id>.json. In a link, "l.<id>" is enough. */
+const HERE = () => (typeof location === "undefined" ? new URL(SITE).origin : location.origin);
+export const HOSTED = /^[a-z0-9]{16,40}$/;
+export const hostedFile = (id: string, origin = HERE()) => `${origin}/l/${id}.json`;
+const hostedId = (url: string) => { const u = new URL(url), id = u.pathname.match(/^\/l\/([a-z0-9]+)\.json$/)?.[1]; return id && HOSTED.test(id) && u.origin === HERE() ? id : null; };
+export const isHosted = (s: Source | null) => !!s && "url" in s && hostedId(s.url) !== null;
+export const openHash = (s: Source) => `#/open/${"url" in s ? (isHosted(s) ? `l.${hostedId(s.url)}` : encodeURIComponent(s.url)) : `z.${s.packed}`}`;
 export const openLink = (s: Source, site = SITE) => site + openHash(s);
 
 /** The address of the file itself, when what was pasted is GitHub's page about it. */
@@ -58,6 +64,7 @@ export function readSource(text: string): Source {
   const at = s.indexOf("#/open/");
   if (at >= 0) s = s.slice(at + 7);
   if (s.startsWith("z.")) return { packed: s.slice(2) };
+  if (s.startsWith("l.") && HOSTED.test(s.slice(2))) return { url: hostedFile(s.slice(2)) };
   if (/^https?%3a/i.test(s)) { try { s = decodeURIComponent(s); } catch { /* not encoded after all */ } }
   let u: URL;
   try { u = new URL(s); } catch { throw new PlanFileError("That isn't an address. It should start with https://."); }

@@ -19,7 +19,7 @@ Open `http://localhost:4321`. The site is there, and the app is at `/app/`. The 
 | `bun run dev` | Site and app together, with live reload |
 | `bun run check` | Types, for both |
 | `bun run build` | Builds both into `dist/` and checks the internal links |
-| `bun run preview` | Serves `dist/` as it will be deployed |
+| `bun run preview` | Serves `dist/` and the agents' server as they will be deployed |
 
 The app's own dev server runs on port 4322. The site passes `/app/` through to it.
 

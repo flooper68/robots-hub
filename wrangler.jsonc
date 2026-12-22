@@ -2,6 +2,17 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "robots-hub",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
-  "routes": [{ "pattern": "robots.flooper.me", "custom_domain": true }]
+  // built by `bun run build`, from app/agent/worker.ts
+  "main": "./.worker/index.js",
+  "assets": { "binding": "ASSETS", "directory": "./dist", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash", "run_worker_first": ["/mcp", "/mcp/", "/l/*"] },
+  "routes": [{ "pattern": "robots.flooper.me", "custom_domain": true }],
+  // one per library that an agent makes on the site
+  "durable_objects": { "bindings": [{ "name": "LIBRARIES", "class_name": "LibraryShelf" }] },
+  "exports": { "LibraryShelf": { "type": "durable-object", "storage": "sqlite" } },
+  "ratelimits": [
+    // calls per library, and per address for what needs no library
+    { "name": "CALLS", "namespace_id": "4101", "simple": { "limit": 240, "period": 60 } },
+    // new libraries per address. Agent apps call from their own servers, so one address can be many people
+    { "name": "STARTS", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+  ]
 }

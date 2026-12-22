@@ -591,6 +591,16 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
 .picklist legend { margin-bottom: 6px; }
 @media (max-width: 720px) { .libpics .img:nth-child(n + 2) { display: none; } }
 
+.ways { margin: 0; padding: 0; list-style: none; counter-reset: way; display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.ways li { counter-increment: way; position: relative; padding-left: 32px; }
+.ways li::before { content: counter(way); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--track); color: var(--ink); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.ways b { font-weight: 500; color: var(--ink); }
+.ways .promptbox { margin-top: 8px; color: var(--ink); }
+.small { font-size: 12px; }
+.small a, .ways a { text-decoration: underline; text-underline-offset: 2px; }
+.sitetools { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.sitetools.on { color: var(--ink); }
+
 /* Phones: a library's link is often opened on one -------------------------- */
 @media (max-width: 640px) {
   .split { display: flex; flex-direction: column; }

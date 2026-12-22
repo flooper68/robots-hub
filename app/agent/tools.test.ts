@@ -4,9 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readLibrary } from "../src/plans/file";
 import { readSource, unpack } from "../src/plans/link";
-import guide from "./guide.md" with { type: "text" };
-import { TOOLS } from "./tools";
+import { hostedTools, idOf, KEY, newKey, type Desk } from "./hosted";
+import { TOOLS } from "./local";
+import { answer } from "./rpc";
+import { asText, guideFor } from "./tools";
 
+const guide = guideFor("local");
 const dir = mkdtempSync(join(tmpdir(), "robots-hub-")), file = join(dir, "library.json");
 afterAll(() => rmSync(dir, { recursive: true }));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,5 +78,57 @@ describe("the agent tool", () => {
     await run("place", { ...at, part: "beam", args: { n: 7 }, at: [0, 8, 1], to: [3, 12, 1] });
     await run("place", { ...at, part: "pin", at: [3, 12, 1.5], side: [0, 0, 1] });
     expect((await run("place", { ...at, part: "beam", args: { n: 5 }, pos: [3, 12, 2] })).problems).toEqual([]);
+  });
+});
+
+describe("the hosted tools", () => {
+  const key = newKey(), desk: Desk = { text: null, id: "x".repeat(24), key, site: "https://robots.flooper.me", write: t => { desk.text = t; }, clear: () => { desk.text = null; } };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const run = async (name: string, a: object = {}): Promise<any> => JSON.parse(JSON.stringify(await hostedTools(desk).find(t => t.name === name)!.run({ ...a })));
+  test("the example in their guide works, with a key in place of the file", async () => {
+    const g = guideFor("hosted");
+    expect(g).not.toMatch(/library\.json|curl|<!--/);
+    const lines = g.split("## An example")[1].split("```")[1].trim().split("\n"), out: Record<string, any> = {}; // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const l of lines) { const i = l.indexOf(" "), name = l.slice(0, i), a = JSON.parse(l.slice(i + 1)); out[name] = await run(name, name === "create_library" ? { name: a.name } : { ...a, library: key }); }
+    expect(out.create_library.library).toBe(key);
+    expect(out.check.ready).toBe(true);
+    expect(out.link.link).toBe(`https://robots.flooper.me/app/#/open/l.${desk.id}`);
+    expect(readLibrary(desk.text!).plans[0].parts).toHaveLength(8);
+  });
+  test("a key leads to its id, and the id doesn't show the key", async () => {
+    expect(key).toMatch(KEY);
+    const id = await idOf(key);
+    expect(id).toMatch(/^[a-z2-7]{24}$/);
+    expect([id === await idOf(newKey()), key.includes(id)]).toEqual([false, false]);
+    expect(readSource(`#/open/l.${id}`)).toEqual({ url: `https://robots.flooper.me/l/${id}.json` });
+  });
+  test("a full library says so, and a deleted one is gone", async () => {
+    const before = desk.text;
+    await expect(run("change", { library: key, item: 1, programs: Array.from({ length: 12 }, (_, i) => ({ title: `${i}`, code: "é".repeat(59_000) })) })).rejects.toThrow("full");
+    expect(desk.text).toBe(before);
+    await run("delete_library", { library: key });
+    await expect(run("show", { library: key })).rejects.toThrow("no library with this key");
+    await expect(run("create_library", { library: key, name: "Again" })).rejects.toThrow("no library with this key");
+  });
+});
+
+describe("the protocol", () => {
+  const server = { tools: TOOLS, about: "x", call: async (name: string, a: Record<string, unknown>) => { const t = TOOLS.find(t => t.name === name); return t ? asText(await t.run(a)) : null; } };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ask = (method: string, params: object = {}): Promise<any> => answer({ id: 1, method, params: params as Record<string, unknown> }, server);
+  const now = { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } };
+  test("answers the version without a handshake, and the ones with it", async () => {
+    expect((await ask("server/discover", now)).result).toMatchObject({ resultType: "complete", supportedVersions: expect.arrayContaining(["2026-07-28", "2025-06-18"]) });
+    expect((await ask("initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion).toBe("2025-06-18");
+    expect((await ask("initialize", { protocolVersion: "2030-01-01" })).result.protocolVersion).toBe("2025-11-25");
+    expect((await ask("tools/list", { _meta: { "io.modelcontextprotocol/protocolVersion": "2030-01-01" } })).error.code).toBe(-32022);
+    expect((await ask("tools/list")).result.resultType).toBeUndefined();
+  });
+  test("a tool's mistake is an answer, an unknown tool or method an error, a notification nothing", async () => {
+    expect((await ask("tools/call", { name: "show", arguments: { file: "nope.json" } })).result.isError).toBe(true);
+    expect((await ask("tools/call", { name: "nope" })).error.code).toBe(-32602);
+    expect((await ask("resources/list")).error.code).toBe(-32601);
+    expect(await answer({ method: "notifications/initialized" }, server)).toBeNull();
+    expect(await answer([] as never, server)).toMatchObject({ error: { code: -32600 } });
   });
 });
