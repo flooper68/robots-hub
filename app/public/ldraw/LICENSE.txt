@@ -1,0 +1,13 @@
+LDraw parts from the official LDraw Parts Library, https://library.ldraw.org
+
+Each file is (c) its author, named in the file's "0 Author:" line, and licensed as its
+"0 !LICENSE" line says: CC BY 4.0, and for some files also CC BY 2.0.
+  https://creativecommons.org/licenses/by/4.0/
+  https://creativecommons.org/licenses/by/2.0/
+  https://www.ldraw.org/legal-info
+
+Changes: each part and the sub-files it uses were packed into one .mpd file. In
+s/12787s02.dat, an embossed logo, the faces were flattened and the edge lines removed;
+the file says so in its header. Nothing else was edited.
+
+Every part with its author: https://robots.flooper.me/credits/

@@ -1,0 +1,228 @@
+import * as THREE from "three";
+import { assemble, type Mechanism } from "../kinematics/assemble";
+import { Solver } from "../kinematics/solve";
+import { specOf } from "../parts/catalog";
+import type { Project } from "../projects/types";
+import { SimHub, type Port } from "./hub";
+import type { Dynamics } from "./dynamics";
+import { Collider } from "../kinematics/collide";
+
+/** Distance sensor limits, like the real one. */
+const SENSOR_MIN_MM = 40, SENSOR_MAX_MM = 2000;
+/** Height of a pallet's deck underside above the floor (studs). */
+const DECK_BOTTOM = 2.2;
+
+export interface PartBox { body: number; placement: number; box: THREE.Box3; /** surface points, body rest frame */ pts?: Float32Array }
+
+/**
+ * Everything that moves, for one project at one build step:
+ * the mechanism (from connectors), the solver (from motor angles), the
+ * simulated hub (motor commands over time) and loose scenery like the pallet.
+ */
+export class World {
+  readonly project: Project;
+  readonly step: number;
+  readonly mech: Mechanism;
+  readonly solver: Solver;
+  readonly hub: SimHub;
+  /** Pallet + crate pose in the world. */
+  payload = new THREE.Matrix4();
+  private carriedBy: number | null = null;
+  private carryOffset = new THREE.Matrix4();
+  /** Parts that were under the pallet deck last frame. */
+  private wasUnder = new Set<number>();
+  /** Rest-pose boxes of every part, filled in by the 3D view after it mounts. */
+  boxes: PartBox[] = [];
+  payloadBox = new THREE.Box3();
+  /** The pallet's 3D object, for the distance sensor to look at. */
+  payloadObject: THREE.Object3D | null = null;
+  private reached: Record<string, number> = {};
+  private raycaster = new THREE.Raycaster();
+
+  /** Parts can't pass through each other: a move that would make them is refused, like a jam. */
+  private collider: Collider | null = null;
+  private lastGood: Record<string, number> = {};
+
+  constructor(project: Project, step: number, opts: { atStart?: boolean; solid?: boolean } = {}) {
+    this.project = project;
+    this.step = step;
+    this.mech = assemble(project.placements, specOf, i => project.placements[i].step <= step);
+    this.solver = new Solver(this.mech);
+    const motors: Port[] = [];
+    project.placements.forEach(p => {
+      if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
+    });
+    this.hub = new SimHub({ motors, distance: port => this.distance(port) });
+    if (opts.solid) this.collider = new Collider(this.mech, project.placements, i => project.placements[i].step <= step);
+    if (opts.atStart) this.resetToStart(); else this.solver.update({});
+  }
+
+  /** Put the robot at the program's start position with all motors at 0. */
+  resetToStart() {
+    this.hub.reset();
+    if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
+    const s = this.project.start ?? {};
+    this.solver.value.clear();
+    this.solver.place(s.x ?? 0, s.z ?? 0, s.yaw ?? 0);
+    this.payload.identity(); this.carriedBy = null;
+    this.reached = {};
+    this.solver.update({});
+  }
+  resetToBuilt() {
+    this.hub.reset();
+    this.lastGood = {};
+    if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
+    this.solver.value.clear();
+    this.solver.place(0);
+    this.payload.identity(); this.carriedBy = null;
+    this.solver.update({});
+  }
+
+  /** Called by the 3D view once it has measured every part. */
+  setBoxes(boxes: PartBox[]) {
+    this.boxes = boxes;
+    const minY = new Map<number, number>();
+    for (const b of boxes) minY.set(b.body, Math.min(minY.get(b.body) ?? Infinity, b.box.min.y));
+    this.solver.restMinY = minY;
+  }
+
+  /** Real dynamics (gravity, contact), for the mechanisms that need it; null: exact kinematics. */
+  dyn: Dynamics | null = null;
+  useDynamics(d: Dynamics | null) {
+    this.dyn?.free();
+    this.dyn = d;
+    this.hub.reset(); this.reached = {};
+    if (d) this.copyDyn();
+  }
+  private copyDyn() {
+    const d = this.dyn!;
+    for (const [b, m] of d.matrix) this.solver.matrix.set(b, m);
+    for (const j of this.mech.joints) this.solver.value.set(j.child, d.angle(j));
+  }
+
+  /** Advance the simulation by dt seconds. */
+  tick(dt: number) {
+    if (this.dyn) {
+      this.hub.tick(dt, this.reached, this.dyn.stalledPorts());
+      this.reached = this.dyn.step(dt, this.hub.angles());
+      this.copyDyn();
+      return;
+    }
+    this.hub.tick(dt, this.reached);
+    const want = this.hub.angles();
+    this.reached = this.solver.update(want);
+    if (this.collider) {
+      const moved = Object.keys(want).some(p => Math.abs((want[p] ?? 0) - (this.lastGood[p] ?? 0)) > 1e-6);
+      if (moved && this.collider.check(b => this.solver.matrix.get(b) ?? new THREE.Matrix4(), true).length) {
+        // it would hit something: stay where it was, and the motors read short (stalled)
+        this.solver.update(this.lastGood);
+        this.reached = { ...this.lastGood };
+      } else this.lastGood = { ...want, ...this.reached };
+    }
+    this.updatePayload();
+  }
+
+  /** Turn a motor by hand (sliders). */
+  setMotor(port: string, deg: number) {
+    const m = this.hub.motors[port as Port];
+    if (m) { m.angle = deg; m.mode = "idle"; this.reached[port] = deg; } // a turn by hand isn't a stall
+  }
+
+  /** A loose prop moved by the physics (a ball): its pose, rest → now; null when it doesn't move on its own. */
+  propMatrix(i: number) { return this.dyn?.propMatrix(i) ?? null; }
+
+  bodyMatrix(body: number) { return this.solver.matrix.get(body) ?? new THREE.Matrix4(); }
+
+  // --- pallet: lies on the floor until something lifts it from underneath -------
+  private updatePayload() {
+    if (this.payloadBox.isEmpty()) return;
+    if (this.carriedBy !== null) {
+      const m = this.bodyMatrix(this.carriedBy).clone().multiply(this.carryOffset);
+      const y = new THREE.Vector3().setFromMatrixPosition(m).y;
+      if (y <= 0.002) {
+        // back on the floor: keep where it is, drop any height
+        m.elements[13] = 0;
+        this.payload.copy(m);
+        this.carriedBy = null;
+      } else this.payload.copy(m);
+      return;
+    }
+    const pal = this.payloadBox.clone().applyMatrix4(this.payload);
+    const deck = pal.min.y + DECK_BOTTOM;
+    const under = new Set<number>();
+    const v = new THREE.Vector3();
+    this.boxes.forEach((pb, k) => {
+      if (pb.body === this.mech.root || !pb.pts) return;
+      const M = this.bodyMatrix(pb.body);
+      if (!pb.box.clone().applyMatrix4(M).intersectsBox(pal.clone().expandByScalar(0.5))) return;
+      // highest and lowest points of this part that are inside the pallet's footprint
+      let top = -Infinity, bottom = Infinity;
+      for (let i = 0; i < pb.pts.length; i += 3) {
+        v.set(pb.pts[i], pb.pts[i + 1], pb.pts[i + 2]).applyMatrix4(M);
+        if (v.x < pal.min.x + 0.2 || v.x > pal.max.x - 0.2 || v.z < pal.min.z + 0.2 || v.z > pal.max.z - 0.2) continue;
+        top = Math.max(top, v.y); bottom = Math.min(bottom, v.y);
+      }
+      if (!isFinite(top)) return;
+      if (top <= deck + 0.01) { under.add(k); return; }
+      // it was under the deck a moment ago and has risen into it: it lifts the pallet
+      if (this.wasUnder.has(k) && bottom < deck && this.carriedBy === null) {
+        this.payload.premultiply(new THREE.Matrix4().makeTranslation(0, top - deck, 0));
+        this.carriedBy = pb.body;
+        this.carryOffset = this.bodyMatrix(pb.body).clone().invert().multiply(this.payload);
+      }
+    });
+    this.wasUnder = under;
+  }
+
+  // --- distance sensor: a ray from its eyes into the scenery ----------------------
+  distance(port: Port): number {
+    const sp = this.project.placements.findIndex(p => p.part === "distance" && p.args?.port === port && p.step <= this.step);
+    const eyes = this.mech.sensors.filter(x => x.placement === sp);
+    if (!eyes.length) throw new Error(`ENODEV: no distance sensor on port ${port}`);
+    if (!this.payloadObject) return -1;
+    this.payloadObject.updateMatrixWorld(true);
+    let best = Infinity;
+    for (const s of eyes) {
+      const M = this.bodyMatrix(s.body);
+      this.raycaster.set(s.pos.clone().applyMatrix4(M), s.dir.clone().transformDirection(M));
+      this.raycaster.far = SENSOR_MAX_MM / 8;
+      const hit = this.raycaster.intersectObject(this.payloadObject, true)[0];
+      if (hit) best = Math.min(best, hit.distance * 8);
+    }
+    if (!isFinite(best) || best < SENSOR_MIN_MM) return -1;
+    return Math.round(best);
+  }
+
+  /** Carriage height above its rest position, in mm (0 if there is no lift). */
+  liftMM(): number {
+    for (const j of this.mech.joints) {
+      if (j.type !== "prismatic") continue;
+      return (this.solver.value.get(j.child) ?? 0) * Math.sign(j.dir.y || 1) * 8;
+    }
+    return 0;
+  }
+
+  /** Where the pallet is: how far it moved (mm), how high it is, whether something holds it. */
+  payloadState() {
+    const e = this.payload.elements;
+    return { moved: Math.hypot(e[12], e[14]) * 8, height: e[13] * 8, carried: this.carriedBy !== null };
+  }
+
+  /** Live numbers for the readout box: every motor, every slide, every sensor. */
+  readouts(): { label: string; value: string }[] {
+    const out: { label: string; value: string }[] = [];
+    for (const [port, a] of Object.entries(this.hub.angles())) out.push({ label: `Motor ${port}`, value: `${Math.round(a)}°` });
+    for (const j of this.mech.joints) {
+      if (j.type !== "prismatic") continue;
+      const v = (this.solver.value.get(j.child) ?? 0) * Math.sign(j.dir.y || 1);
+      out.push({ label: "Carriage height", value: `${Math.round(v * 8)} mm` });
+    }
+    this.project.placements.forEach(p => {
+      if (p.part === "distance" && p.step <= this.step && p.args?.port) {
+        const d = this.payloadObject ? this.distance(p.args.port as Port) : -1;
+        out.push({ label: `Distance ${p.args.port}`, value: d < 0 ? "nothing" : `${d} mm` });
+      }
+    });
+    return out;
+  }
+}

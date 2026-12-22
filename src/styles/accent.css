@@ -1,0 +1,3 @@
+/* Robot-kit yellow; an ochre on the light theme, so it can be read as text. */
+:root { --color-accent: #F2C94C; --color-action: #F2C94C; --color-on-action: #18191B; }
+html.light { --color-accent: #7D5A00; --color-action: #7D5A00; --color-on-action: #FFFFFF; }

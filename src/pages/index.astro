@@ -1,0 +1,94 @@
+---
+import { Image } from 'astro:assets';
+import Site from '../layouts/Site.astro';
+import { SITE } from '../config/site';
+import { ldraw } from '../lib/credits';
+import simulator from '../assets/simulator.png';
+import buildStep from '../assets/build-step.png';
+import mechanism from '../assets/mechanism.png';
+import forklift from '../assets/robot-forklift.png';
+import rover from '../assets/robot-rover.png';
+import windmill from '../assets/robot-windmill.png';
+import grabber from '../assets/robot-grabber.png';
+
+const robots = [
+  { id: 'windmill', name: 'Windmill', image: windmill, alt: 'The windmill: a hub, a tall beam, a motor and a small fan', text: 'A motor on a tower. Gears spin the fan three times as fast as the motor. Start here.', facts: '7 steps · 1 motor' },
+  { id: 'rover', name: 'Rover', image: rover, alt: 'The rover: four wheels and a distance sensor at the front', text: 'Drives until its distance sensor sees something, then stops or turns away.', facts: '11 steps · 2 motors · 1 sensor' },
+  { id: 'grabber', name: 'Grabber', image: grabber, alt: 'The grabber: two curved claws raised in front of a ball', text: 'Drives up to a ball and swings two curved claws down over it.', facts: '16 steps · 3 motors' },
+  { id: 'forklift', name: 'Forklift', image: forklift, alt: 'The forklift: a mast with forks and a sensor, in front of a pallet', text: 'Finds a box, slides its forks under the pallet, lifts it and carries it away.', facts: '17 steps · 3 motors · 1 sensor' },
+];
+const sizes = '(max-width: 760px) 100vw, 1152px';
+---
+<Site>
+  <div class="fm-wrap">
+    <section class="fm-hero">
+      <h1>Build a robot in the browser, then program it</h1>
+      <p class="fm-lead">Robots Hub is a workshop for one robotics kit. Pick a robot, put it together one part at a time, and run its Python program on a simulated hub. The same steps build the real thing, and the same program can be copied to it.</p>
+      <div class="fm-actions">
+        <a class="fm-button fm-button-primary" href="/app/">Open the workshop</a>
+        <a class="fm-button" href="/docs/">Read the docs</a>
+      </div>
+      <p class="note">Free, no account. It works best on a computer: on a phone the panels don't fit.</p>
+      <Image class="shot" src={simulator} alt="The forklift lifting a pallet in the simulator. The Python program is on the left, the hub's messages are below the model." widths={[640, 960, 1280, 1920]} {sizes} loading="eager" fetchpriority="high" />
+    </section>
+
+    <section class="fm-section">
+      <h2>Four robots</h2>
+      <p>Each one has build steps, a parts list and three programs to start from.</p>
+      <ul class="fm-grid robots">
+        {robots.map(r => (
+          <li><a class="fm-card" href={`/app/#/robot/${r.id}`}>
+            <Image src={r.image} alt={r.alt} widths={[320, 640, 960]} sizes="(max-width: 620px) 100vw, 280px" />
+            <h3>{r.name}</h3><p>{r.text}</p><small>{r.facts}</small>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="fm-section split">
+      <div>
+        <h2>One part at a time</h2>
+        <p>Every step shows its parts faintly, where they go. Apply the step and they are in. Drag the model to look behind it, or point at a part in the list to find it.</p>
+        <p><a href="/docs/first-robot/">Build your first robot</a></p>
+      </div>
+      <Image class="shot" src={buildStep} alt="Step 15 of the forklift: the gear rack shown faintly between the masts, with the list of parts and the instructions" widths={[640, 960, 1280, 1920]} sizes="(max-width: 900px) 100vw, 700px" />
+    </section>
+
+    <section class="fm-section split">
+      <div>
+        <h2>37 mechanisms</h2>
+        <p>Gear trains, linkages, a ratchet, a catapult. Each is a small model made from the same kit. Turn it by hand, read the numbers, or write a program for it.</p>
+        <p>Nothing is animated by hand. Which holes the pins and axles go into decides what can move.</p>
+        <p><a href="/app/#/mechanisms">See the mechanisms</a></p>
+        <p><a href="/docs/simulation/">How the simulation works</a></p>
+      </div>
+      <Image class="shot" src={mechanism} alt="A pantograph built from beams on a motor, with its explanation, programs and live readings" widths={[640, 960, 1280, 1920]} sizes="(max-width: 900px) 100vw, 700px" />
+    </section>
+
+    <section class="fm-section">
+      <h2>What it won't tell you</h2>
+      <p>A model that works on screen can still fail on the table. The first forklift's rack skipped teeth under load. The simulator treats a rack and gear as always meshed, so it could never show that.</p>
+      <p>Most models have no weight or friction, wheels never slip, and the distance sensor is suspiciously accurate. Use it for ratios, directions and program logic. <a href="/docs/limits/">The full list of limits</a></p>
+    </section>
+
+    <section class="fm-section">
+      <h2>Whose parts these are</h2>
+      <p>The shapes of the {ldraw.parts.length} kit parts come from the <a href="https://www.ldraw.org/">LDraw parts library</a>, drawn by {ldraw.authors.filter(a => a.name !== '[PTadmin]').length} volunteers and shared under Creative Commons licences. The <a href="/credits/">credits page</a> names the author of every part, says where the robot designs come from, and lists the software used.</p>
+      <p>The code is on <a href={SITE.repo}>GitHub</a> under the MIT licence.</p>
+    </section>
+  </div>
+</Site>
+<style>
+  .note { margin: 16px 0 0; font-size: .9375rem; color: var(--color-text-muted); }
+  .shot { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+  .fm-hero .shot { margin-top: 48px; }
+  .fm-section p a { color: var(--color-accent); text-underline-offset: 3px; }
+  .fm-section p { margin-bottom: 16px; }
+  .robots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); margin-top: 24px; }
+  .robots img { display: block; width: 100%; height: auto; border-radius: var(--radius-control); }
+  .robots small { margin-top: auto; }
+  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 4fr); gap: 32px 48px; align-items: start; }
+  .split h2 { margin: 0 0 8px; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; }
+  .split p { margin: 0 0 16px; color: var(--color-text-secondary); }
+  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+</style>

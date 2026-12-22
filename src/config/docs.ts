@@ -1,0 +1,20 @@
+/** Docs navigation, in reading order. Every file in src/content/docs must appear here (checked by the build). */
+export type DocGroup = { title: string; pages: { id: string; label: string }[] };
+export const docs: DocGroup[] = [
+  { title: 'Start', pages: [
+    { id: 'index', label: 'Overview' },
+    { id: 'first-robot', label: 'Build your first robot' },
+    { id: 'programs', label: 'Write and run a program' },
+  ] },
+  { title: 'The simulator', pages: [
+    { id: 'simulation', label: 'How the simulation works' },
+    { id: 'limits', label: 'What it does not tell you' },
+  ] },
+  { title: 'The code', pages: [
+    { id: 'run-locally', label: 'Run it locally' },
+    { id: 'add-a-robot', label: 'Add a robot' },
+    { id: 'structure', label: 'Project structure' },
+  ] },
+];
+export const flatDocs = docs.flatMap(g => g.pages);
+export const docHref = (id: string) => (id === 'index' ? '/docs/' : `/docs/${id}/`);

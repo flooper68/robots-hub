@@ -1,0 +1,239 @@
+import { Html } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { MutableRefObject, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MatrixContext } from "../parts/electronics";
+import * as THREE from "three";
+import { placementMatrix } from "../kinematics/assemble";
+import { PartView } from "../parts/catalog";
+import { LookContext } from "../parts/materials";
+import type { Placement } from "../projects/types";
+import type { PartBox, World } from "../sim/World";
+
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The step's new parts fall into place from above. */
+function DropIn({ children, stepKey }: { children: ReactNode; stepKey: number }) {
+  const g = useRef<THREE.Group>(null);
+  const t = useRef(0);
+  const last = useRef(stepKey);
+  useFrame((_, dt) => {
+    if (last.current !== stepKey) { last.current = stepKey; t.current = 0; }
+    if (!g.current) return;
+    t.current = reduced() ? 1 : Math.min(1, t.current + dt / 0.7);
+    g.current.position.y = (1 - ease(t.current)) * 6;
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Pulls a build step's parts away from the model centre (visual only). */
+function Explode({ children, dir, amount }: { children: ReactNode; dir: THREE.Vector3; amount: MutableRefObject<number> }) {
+  const g = useRef<THREE.Group>(null);
+  const cur = useRef(0);
+  useFrame((_, dt) => {
+    if (!g.current) return;
+    cur.current += (amount.current - cur.current) * (reduced() ? 1 : Math.min(1, dt * 6));
+    g.current.position.copy(dir).multiplyScalar(cur.current);
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+function Placed({ p, index, sub }: { p: Placement; index: number; sub?: string }) {
+  const m = useMemo(() => placementMatrix(p), [p]);
+  return (
+    <group matrix={m} matrixAutoUpdate={false} userData={{ placement: index }}>
+      <PartView part={p.part} args={p.args} body={sub} />
+    </group>
+  );
+}
+
+export interface ViewOptions {
+  /** Fade everything that isn't highlighted. */
+  focus?: boolean;
+  explode?: MutableRefObject<number>;
+  /** Steps whose parts are outlined blue (default: the current step). */
+  newSteps?: number[];
+  /** Placements to outline instead (Anatomy); `focus` then dims the rest. */
+  select?: Set<number> | null;
+  /** Also draw later steps' parts up to this step, ghosted, where they will go. */
+  future?: number;
+  /** Pointing at / clicking a part. */
+  onHover?: (placement: number | null) => void;
+  onPick?: (placement: number) => void;
+}
+
+const placementOf = (o: THREE.Object3D | null) => {
+  for (let q = o; q; q = q.parent) if (q.userData.placement !== undefined) return q.userData.placement as number;
+  return null;
+};
+
+/**
+ * Draws the model as rigid bodies. Each body's pose comes from the World's
+ * solver every frame; nothing here decides how anything moves.
+ */
+export function ModelView({ world, options = {}, showProps = false, highlight = true, labels = true }: {
+  world: World; options?: ViewOptions; showProps?: boolean; highlight?: boolean; labels?: boolean;
+}) {
+  const { project, step, mech } = world;
+  const bodyRefs = useRef(new Map<number, THREE.Group>());
+  const payloadRef = useRef<THREE.Group>(null);
+  const ghostRef = useRef<THREE.Group>(null);
+  const propRefs = useRef(new Map<number, THREE.Group>());
+  const zero = useRef(0);
+  const explode = options.explode ?? zero;
+
+  // which (placement, sub-body) goes in which body
+  const byBody = useMemo(() => {
+    const m = new Map<number, { i: number; sub?: string }[]>();
+    mech.bodyOf.forEach((b, key) => {
+      const [i, sub] = key.split(":");
+      (m.get(b) ?? m.set(b, []).get(b)!).push({ i: +i, sub: sub === "main" ? undefined : sub });
+    });
+    return m;
+  }, [mech]);
+
+  // explode direction per build step: from the model's centre toward the step's parts
+  const explodeDir = useMemo(() => {
+    const placed = project.placements.filter(p => !p.prop && p.step <= step);
+    const c = new THREE.Vector3();
+    placed.forEach(p => c.add(new THREE.Vector3(...p.pos)));
+    c.divideScalar(Math.max(1, placed.length));
+    const dirs = new Map<number, THREE.Vector3>();
+    for (let s = 0; s <= step; s++) {
+      const pts = placed.filter(p => p.step === s);
+      if (!pts.length) continue;
+      const m = new THREE.Vector3();
+      pts.forEach(p => m.add(new THREE.Vector3(...p.pos)));
+      m.divideScalar(pts.length).sub(c);
+      m.y = m.y * 0.6 + s * 0.9;
+      if (m.length() < 0.5) m.set(0, 1, 0);
+      dirs.set(s, m.normalize().multiplyScalar(7));
+    }
+    return dirs;
+  }, [project, step]);
+
+  // measure every part at rest once, for floor and pallet contacts
+  useLayoutEffect(() => {
+    const boxes: PartBox[] = [];
+    bodyRefs.current.forEach((g, body) => {
+      g.matrix.identity(); g.updateMatrixWorld(true);
+      const inv = g.matrixWorld.clone().invert();
+      // one box per mesh: an L-beam's two legs are separate boxes, not one big one
+      g.traverse(o => {
+        if (!(o as THREE.Mesh).isMesh) return;
+        let pi: number | undefined;
+        for (let q: THREE.Object3D | null = o; q && pi === undefined; q = q.parent) pi = q.userData.placement;
+        if (pi === undefined || project.placements[pi].step > step) return; // not built yet (ghosts)
+        const box = new THREE.Box3().setFromObject(o).applyMatrix4(inv);
+        if (box.isEmpty()) return;
+        // a few hundred surface points, for contacts finer than a bounding box (an L-beam's two legs)
+        const pos = (o as THREE.Mesh).geometry.getAttribute("position");
+        const stride = Math.max(1, Math.floor(pos.count / 300));
+        const m = inv.clone().multiply(o.matrixWorld);
+        const pts: number[] = [];
+        const v = new THREE.Vector3();
+        for (let k = 0; k < pos.count; k += stride) { v.fromBufferAttribute(pos, k).applyMatrix4(m); pts.push(v.x, v.y, v.z); }
+        boxes.push({ body, placement: pi, box, pts: new Float32Array(pts) });
+      });
+    });
+    world.setBoxes(boxes);
+    if (payloadRef.current) {
+      payloadRef.current.matrix.identity(); payloadRef.current.updateMatrixWorld(true);
+      world.payloadBox = new THREE.Box3().setFromObject(payloadRef.current);
+      world.payloadObject = payloadRef.current;
+    }
+  }, [world, showProps, project, step]);
+
+  useFrame(() => {
+    bodyRefs.current.forEach((g, body) => { g.matrix.copy(world.bodyMatrix(body)); });
+    if (ghostRef.current) ghostRef.current.matrix.copy(world.bodyMatrix(mech.root));
+    if (payloadRef.current) payloadRef.current.matrix.copy(world.payload);
+    // a ball and other loose props follow the physics
+    propRefs.current.forEach((g, i) => { const m = world.propMatrix(i); if (m) g.matrix.copy(m); else g.matrix.identity(); });
+  });
+
+  const props = project.placements.map((p, i) => ({ p, i })).filter(x => x.p.prop);
+  // parts of steps not built yet, shown as ghosts where they will go
+  const futureParts = useMemo(() => options.future === undefined ? [] :
+    project.placements.map((p, i) => ({ p, i })).filter(x => !x.p.prop && x.p.step > step && x.p.step <= options.future! && x.p.part !== "cable").map(x => x.i),
+  [project, step, options.future]);
+  const pointer = (options.onHover || options.onPick) ? {
+    onPointerMove: (e: { stopPropagation: () => void; object: THREE.Object3D }) => { e.stopPropagation(); options.onHover?.(placementOf(e.object)); },
+    onPointerOut: () => options.onHover?.(null),
+    onClick: (e: { stopPropagation: () => void; object: THREE.Object3D }) => { e.stopPropagation(); const i = placementOf(e.object); if (i !== null) options.onPick?.(i); },
+  } : {};
+  // the hub's light matrix shows what the program writes
+  const [matrix, setMatrix] = useState(world.hub.matrix);
+  useEffect(() => {
+    const on = () => setMatrix(world.hub.matrix);
+    world.hub.listeners.add(on);
+    return () => { world.hub.listeners.delete(on); };
+  }, [world]);
+
+  return (
+    <MatrixContext.Provider value={matrix}>
+    <group {...pointer}>
+      {[...byBody.entries()].map(([body, list]) => {
+        // group this body's parts by build step for highlight / explode
+        const steps = new Map<number, typeof list>();
+        list.forEach(x => { const s = project.placements[x.i].step; steps.set(s, [...(steps.get(s) ?? []), x]); });
+        return (
+          <group key={body} ref={el => { if (el) bodyRefs.current.set(body, el); else bodyRefs.current.delete(body); }} matrixAutoUpdate={false}>
+            {[...steps.entries()].map(([s, xs]) => {
+              const isCur = highlight && !options.select && (options.newSteps ? options.newSteps.includes(s) : s === step);
+              const lookOf = (i: number) => options.select
+                ? (options.select.has(i) ? "highlight" : options.focus ? "ghost" : "normal")
+                : isCur ? "highlight" : options.focus ? "ghost" : "normal";
+              const parts = xs.map(x => (
+                <LookContext.Provider key={`${x.i}:${x.sub}`} value={lookOf(x.i)}>
+                  <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />
+                </LookContext.Provider>
+              ));
+              const drop = isCur && !options.newSteps && s === step;
+              return (
+                <Explode key={s} dir={explodeDir.get(s) ?? new THREE.Vector3()} amount={explode}>
+                  {drop ? <DropIn stepKey={step}>{parts}</DropIn> : parts}
+                </Explode>
+              );
+            })}
+          </group>
+        );
+      })}
+      {/* parts still to come, faint where they will go (even before anything is built), moving with the frame */}
+      {futureParts.length > 0 && (
+        <group ref={ghostRef} matrixAutoUpdate={false}>
+          <LookContext.Provider value="ghost">
+            {futureParts.map(i => <Placed key={"f" + i} p={project.placements[i]} index={i} />)}
+          </LookContext.Provider>
+        </group>
+      )}
+      {showProps && props.length > 0 && (
+        <group ref={payloadRef} matrixAutoUpdate={false}>
+          {props.map(({ p, i }) => (
+            <group key={i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
+              <Placed p={p} index={i} />
+            </group>
+          ))}
+        </group>
+      )}
+      {labels && (project.labels ?? []).filter(l => l.step === step).map((l, i) => (
+        <Html key={i} position={l.pos} center zIndexRange={[10, 0]}>
+          <span className={"lbl" + (l.kind === "port" ? " port" : "")}>{l.text}</span>
+        </Html>
+      ))}
+    </group>
+    </MatrixContext.Provider>
+  );
+}
+
+/** Steps the world every frame (put it inside the Canvas). */
+export function WorldTicker({ world, running = true, speed = 1 }: { world: World; running?: boolean; speed?: number }) {
+  useFrame((_, dt) => {
+    if (!running) return;
+    // Python only runs between frames, so never jump far ahead of it: at most
+    // 1/30 s of simulated time per frame (real time at 30+ fps, slow motion below).
+    const step = Math.min(dt, 1 / 30) * speed, n = Math.ceil(step / (1 / 240));
+    for (let i = 0; i < n; i++) world.tick(step / n);
+  });
+  return null;
+}

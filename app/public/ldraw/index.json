@@ -1,0 +1,2060 @@
+{
+ "2780": {
+  "title": "Technic Pin with Friction and Slots",
+  "min": [
+   -20,
+   -8,
+   -8
+  ],
+  "max": [
+   20,
+   8,
+   8
+  ],
+  "files": 14
+ },
+ "2815": {
+  "title": "Technic Wedge Belt Wheel Tyre",
+  "min": [
+   -38,
+   -38,
+   -4
+  ],
+  "max": [
+   38,
+   38,
+   4
+  ],
+  "files": 2
+ },
+ "3003": {
+  "title": "Brick  2 x  2",
+  "min": [
+   -20,
+   -4,
+   -20
+  ],
+  "max": [
+   20,
+   24,
+   20
+  ],
+  "files": 12
+ },
+ "3673": {
+  "title": "Technic Pin",
+  "min": [
+   -20,
+   -8,
+   -8
+  ],
+  "max": [
+   20,
+   8,
+   8
+  ],
+  "files": 12
+ },
+ "3705": {
+  "title": "Technic Axle  4",
+  "min": [
+   -39,
+   -6,
+   -6
+  ],
+  "max": [
+   40,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "3706": {
+  "title": "Technic Axle  6",
+  "min": [
+   -59,
+   -6,
+   -6
+  ],
+  "max": [
+   60,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "3707": {
+  "title": "Technic Axle  8",
+  "min": [
+   -79,
+   -6,
+   -6
+  ],
+  "max": [
+   80,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "3708": {
+  "title": "Technic Axle 12",
+  "min": [
+   -119,
+   -6,
+   -6
+  ],
+  "max": [
+   120,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "3713": {
+  "title": "Technic Bush with Two Flanges",
+  "min": [
+   -9,
+   -9,
+   -10
+  ],
+  "max": [
+   9,
+   9,
+   10
+  ],
+  "files": 23
+ },
+ "3738": {
+  "title": "Technic Plate  2 x  8 with Holes",
+  "min": [
+   -80,
+   -4,
+   -20
+  ],
+  "max": [
+   80,
+   8,
+   20
+  ],
+  "files": 9
+ },
+ "3749": {
+  "title": "Technic Axle Pin",
+  "min": [
+   -20,
+   -8,
+   -8
+  ],
+  "max": [
+   20,
+   8,
+   8
+  ],
+  "files": 20
+ },
+ "3941": {
+  "title": "Brick  2 x  2 Round without Reinforcement",
+  "min": [
+   -20,
+   -4,
+   -20
+  ],
+  "max": [
+   20,
+   24,
+   20
+  ],
+  "files": 28
+ },
+ "4274": {
+  "title": "Technic Pin  1/2",
+  "min": [
+   -20,
+   -8,
+   -8
+  ],
+  "max": [
+   4,
+   8,
+   8
+  ],
+  "files": 14
+ },
+ "4282": {
+  "title": "Plate  2 x 16",
+  "min": [
+   -160,
+   -4,
+   -20
+  ],
+  "max": [
+   160,
+   8,
+   20
+  ],
+  "files": 8
+ },
+ "4519": {
+  "title": "Technic Axle  3",
+  "min": [
+   -29,
+   -6,
+   -6
+  ],
+  "max": [
+   30,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "6536": {
+  "title": "Technic Cross Block 1 x 2 (Axle/Pin)",
+  "min": [
+   -10,
+   -9,
+   -10
+  ],
+  "max": [
+   10,
+   29,
+   10
+  ],
+  "files": 27
+ },
+ "6553": {
+  "title": "Technic Connector (Axle) with Axle 1.5",
+  "min": [
+   -10,
+   -9,
+   -9
+  ],
+  "max": [
+   10,
+   50,
+   9
+  ],
+  "files": 31
+ },
+ "6558": {
+  "title": "Technic Pin Long with Friction and Slot",
+  "min": [
+   -30,
+   -8,
+   -8
+  ],
+  "max": [
+   30,
+   8,
+   8
+  ],
+  "files": 16
+ },
+ "6589": {
+  "title": "Technic Gear 12 Tooth Bevel",
+  "min": [
+   -16,
+   -16,
+   -3
+  ],
+  "max": [
+   16,
+   16,
+   7
+  ],
+  "files": 11
+ },
+ "6629": {
+  "title": "Technic Beam  4 x  6 Liftarm Bent 53.13",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   57,
+   10,
+   145
+  ],
+  "files": 42
+ },
+ "11214": {
+  "title": "Technic Axle Pin Long with Friction with  2L Pin",
+  "min": [
+   -30,
+   -8,
+   -8
+  ],
+  "max": [
+   30,
+   8,
+   8
+  ],
+  "files": 35
+ },
+ "11215": {
+  "title": "Bracket  5 x  2 x  1.333 with Understud in Centre",
+  "min": [
+   -20,
+   -4,
+   -50
+  ],
+  "max": [
+   20,
+   32,
+   50
+  ],
+  "files": 35
+ },
+ "11954": {
+  "title": "Technic Panel Smooth 11 x  2 x  3 with 10 Front Pin Holes",
+  "min": [
+   -30,
+   -49,
+   -110
+  ],
+  "max": [
+   10,
+   10,
+   110
+  ],
+  "files": 58
+ },
+ "14720": {
+  "title": "Technic Beam  5 x  3 H-shaped",
+  "min": [
+   -29,
+   -10,
+   -49
+  ],
+  "max": [
+   29,
+   10,
+   49
+  ],
+  "files": 33
+ },
+ "15458": {
+  "title": "Technic Panel  3 x 11",
+  "min": [
+   -110,
+   -10,
+   -30
+  ],
+  "max": [
+   110,
+   10,
+   30
+  ],
+  "files": 40
+ },
+ "15462": {
+  "title": "Technic Axle  5 with Stop",
+  "min": [
+   -49,
+   -8,
+   -8
+  ],
+  "max": [
+   50,
+   8,
+   8
+  ],
+  "files": 10
+ },
+ "15535": {
+  "title": "Tile  2 x  2 Round with Hole",
+  "min": [
+   -20,
+   0,
+   -20
+  ],
+  "max": [
+   20,
+   8,
+   20
+  ],
+  "files": 21
+ },
+ "18575": {
+  "title": "Technic Gear 20 Tooth Double Bevel Reinforced",
+  "min": [
+   -27,
+   -27,
+   -10
+  ],
+  "max": [
+   27,
+   27,
+   10
+  ],
+  "files": 28
+ },
+ "18651": {
+  "title": "Technic Axle Pin Long with Friction with  2L Axle",
+  "min": [
+   -30,
+   -8,
+   -8
+  ],
+  "max": [
+   30,
+   8,
+   8
+  ],
+  "files": 23
+ },
+ "18654": {
+  "title": "Technic Beam  1",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   9,
+   10,
+   9
+  ],
+  "files": 8
+ },
+ "18674": {
+  "title": "Plate  2 x  2 Round with  1 Centre Stud",
+  "min": [
+   -20,
+   -4,
+   -20
+  ],
+  "max": [
+   20,
+   8,
+   20
+  ],
+  "files": 21
+ },
+ "18938": {
+  "title": "Technic Turntable 60 Tooth Top",
+  "min": [
+   -77,
+   -30,
+   -77
+  ],
+  "max": [
+   77,
+   10,
+   77
+  ],
+  "files": 54
+ },
+ "18939": {
+  "title": "Technic Turntable 60 Tooth Bottom",
+  "min": [
+   -67,
+   -5,
+   -67
+  ],
+  "max": [
+   67,
+   30,
+   67
+  ],
+  "files": 46
+ },
+ "22961": {
+  "title": "Technic Axle with Perpendicular Pin Hole",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   30,
+   10,
+   9
+  ],
+  "files": 16
+ },
+ "23948": {
+  "title": "Technic Axle 11",
+  "min": [
+   -109,
+   -6,
+   -6
+  ],
+  "max": [
+   110,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "24119": {
+  "title": "Technic Panel Smooth  7 x  2 x  3",
+  "min": [
+   -30,
+   -49,
+   -70
+  ],
+  "max": [
+   9,
+   10,
+   70
+  ],
+  "files": 48
+ },
+ "24121": {
+  "title": "Technic Gear Ring Quarter 11 x 11 with 35 Teeth",
+  "min": [
+   -209,
+   -10,
+   -9
+  ],
+  "max": [
+   9,
+   10,
+   209
+  ],
+  "files": 29
+ },
+ "24309": {
+  "title": "Slope Brick Curved  3 x  2",
+  "min": [
+   -20,
+   0,
+   -30
+  ],
+  "max": [
+   20,
+   24,
+   30
+  ],
+  "files": 23
+ },
+ "32009": {
+  "title": "Technic Beam  3 x  3.8 x  7 Liftarm Bent 45 Double",
+  "min": [
+   -9,
+   -10,
+   -169
+  ],
+  "max": [
+   89,
+   10,
+   9
+  ],
+  "files": 44
+ },
+ "32013": {
+  "title": "Technic Angle Connector #1",
+  "min": [
+   -10,
+   -9,
+   -30
+  ],
+  "max": [
+   10,
+   9,
+   9
+  ],
+  "files": 26
+ },
+ "32014": {
+  "title": "Technic Angle Connector #6 (90 degree)",
+  "min": [
+   -10,
+   -30,
+   -30
+  ],
+  "max": [
+   10,
+   9,
+   9
+  ],
+  "files": 26
+ },
+ "32015": {
+  "title": "Technic Angle Connector #5 (112.5 degree)",
+  "min": [
+   -10,
+   -31,
+   -30
+  ],
+  "max": [
+   10,
+   9,
+   20
+  ],
+  "files": 26
+ },
+ "32016": {
+  "title": "Technic Angle Connector #3 (157.5 degree)",
+  "min": [
+   -10,
+   -20,
+   -30
+  ],
+  "max": [
+   10,
+   9,
+   31
+  ],
+  "files": 26
+ },
+ "32034": {
+  "title": "Technic Angle Connector #2 (180 degree)",
+  "min": [
+   -10,
+   -9,
+   -30
+  ],
+  "max": [
+   10,
+   9,
+   30
+  ],
+  "files": 26
+ },
+ "32054": {
+  "title": "Technic Pin Long with Stop Bush",
+  "min": [
+   -30,
+   -9,
+   -9
+  ],
+  "max": [
+   30,
+   9,
+   9
+  ],
+  "files": 30
+ },
+ "32062": {
+  "title": "Technic Axle  2 Notched",
+  "min": [
+   -19,
+   -6,
+   -6
+  ],
+  "max": [
+   20,
+   6,
+   6
+  ],
+  "files": 5
+ },
+ "32073": {
+  "title": "Technic Axle  5",
+  "min": [
+   -49,
+   -6,
+   -6
+  ],
+  "max": [
+   50,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "32140": {
+  "title": "Technic Beam  2 x  4 Liftarm Bent 90",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   29,
+   10,
+   69
+  ],
+  "files": 37
+ },
+ "32184": {
+  "title": "Technic Cross Block 1 x 3 (Axle/Pin/Axle)",
+  "min": [
+   -10,
+   -29,
+   -10
+  ],
+  "max": [
+   10,
+   29,
+   10
+  ],
+  "files": 27
+ },
+ "32192": {
+  "title": "Technic Angle Connector #4 (135 degree)",
+  "min": [
+   -10,
+   -27,
+   -30
+  ],
+  "max": [
+   10,
+   9,
+   27
+  ],
+  "files": 27
+ },
+ "32269": {
+  "title": "Technic Gear 20 Tooth Double Bevel",
+  "min": [
+   -27,
+   -27,
+   -10
+  ],
+  "max": [
+   27,
+   27,
+   10
+  ],
+  "files": 24
+ },
+ "32270": {
+  "title": "Technic Gear 12 Tooth Double Bevel",
+  "min": [
+   -17,
+   -17,
+   -10
+  ],
+  "max": [
+   17,
+   17,
+   10
+  ],
+  "files": 15
+ },
+ "32271": {
+  "title": "Technic Beam  3 x  7 Liftarm Bent 53.13",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   41,
+   10,
+   153
+  ],
+  "files": 42
+ },
+ "32278": {
+  "title": "Technic Beam 15",
+  "min": [
+   -9,
+   -10,
+   -149
+  ],
+  "max": [
+   9,
+   10,
+   149
+  ],
+  "files": 22
+ },
+ "32291": {
+  "title": "Technic Cross Block 2 x 2 (Axle/Twin Pin)",
+  "min": [
+   -19,
+   -9,
+   -10
+  ],
+  "max": [
+   19,
+   29,
+   10
+  ],
+  "files": 29
+ },
+ "32316": {
+  "title": "Technic Beam  5",
+  "min": [
+   -9,
+   -10,
+   -49
+  ],
+  "max": [
+   9,
+   10,
+   49
+  ],
+  "files": 25
+ },
+ "32348": {
+  "title": "Technic Beam  4 x  4 Liftarm Bent 53.13",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   57,
+   10,
+   105
+  ],
+  "files": 42
+ },
+ "32498": {
+  "title": "Technic Gear 36 Tooth Double Bevel",
+  "min": [
+   -47,
+   -47,
+   -10
+  ],
+  "max": [
+   47,
+   47,
+   10
+  ],
+  "files": 47
+ },
+ "32523": {
+  "title": "Technic Beam  3",
+  "min": [
+   -9,
+   -10,
+   -29
+  ],
+  "max": [
+   9,
+   10,
+   29
+  ],
+  "files": 24
+ },
+ "32524": {
+  "title": "Technic Beam  7",
+  "min": [
+   -9,
+   -10,
+   -69
+  ],
+  "max": [
+   9,
+   10,
+   69
+  ],
+  "files": 22
+ },
+ "32525": {
+  "title": "Technic Beam 11",
+  "min": [
+   -9,
+   -10,
+   -109
+  ],
+  "max": [
+   9,
+   10,
+   109
+  ],
+  "files": 22
+ },
+ "32526": {
+  "title": "Technic Beam  3 x  5 Bent 90",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   49,
+   10,
+   89
+  ],
+  "files": 30
+ },
+ "35185": {
+  "title": "Technic Gear 20 Tooth Double Bevel with Clutch on Both Sides",
+  "min": [
+   -27,
+   -27,
+   -10
+  ],
+  "max": [
+   27,
+   27,
+   10
+  ],
+  "files": 25
+ },
+ "37308": {
+  "title": "Electric Powered Up Colour Sensor",
+  "min": [
+   -30,
+   -29,
+   -49
+  ],
+  "max": [
+   30,
+   29,
+   10
+  ],
+  "files": 57
+ },
+ "37312": {
+  "title": "Electric Powered Up Force Sensor",
+  "min": [
+   -30,
+   -29,
+   -70
+  ],
+  "max": [
+   30,
+   30,
+   50
+  ],
+  "files": 65
+ },
+ "37316": {
+  "title": "Electric Powered Up Distance Sensor",
+  "min": [
+   -70,
+   -29,
+   -69
+  ],
+  "max": [
+   70,
+   29,
+   10
+  ],
+  "files": 85
+ },
+ "39369": {
+  "title": "Technic Beam 19 x 11 Baseplate",
+  "min": [
+   -110,
+   -10,
+   -190
+  ],
+  "max": [
+   110,
+   10,
+   190
+  ],
+  "files": 43
+ },
+ "39370": {
+  "title": "Technic Beam  5 x  3 H-shaped with Ball Socket",
+  "min": [
+   -28,
+   -29,
+   -49
+  ],
+  "max": [
+   28,
+   58,
+   49
+  ],
+  "files": 48
+ },
+ "39789": {
+  "title": "Brick  2 x  4 with  3 Axleholes Vertical",
+  "min": [
+   -40,
+   -4,
+   -20
+  ],
+  "max": [
+   40,
+   24,
+   20
+  ],
+  "files": 16
+ },
+ "39790": {
+  "title": "Technic Beam 15 x 11 with Open Center 13 x  9",
+  "min": [
+   -110,
+   -10,
+   -150
+  ],
+  "max": [
+   110,
+   10,
+   150
+  ],
+  "files": 44
+ },
+ "39793": {
+  "title": "Technic Connector Block  3 x  3 with  9 Perpendicular Holes",
+  "min": [
+   -30,
+   -10,
+   -29
+  ],
+  "max": [
+   30,
+   10,
+   29
+  ],
+  "files": 35
+ },
+ "39794": {
+  "title": "Technic Beam 11 x  7 with Open Center  9 x  5",
+  "min": [
+   -70,
+   -10,
+   -110
+  ],
+  "max": [
+   70,
+   10,
+   110
+  ],
+  "files": 44
+ },
+ "39888": {
+  "title": "Technic Pin Long without Friction Type 2",
+  "min": [
+   -30,
+   -7,
+   -8
+  ],
+  "max": [
+   30,
+   7,
+   8
+  ],
+  "files": 31
+ },
+ "40490": {
+  "title": "Technic Beam  9",
+  "min": [
+   -9,
+   -10,
+   -89
+  ],
+  "max": [
+   9,
+   10,
+   89
+  ],
+  "files": 22
+ },
+ "41239": {
+  "title": "Technic Beam 13",
+  "min": [
+   -9,
+   -10,
+   -129
+  ],
+  "max": [
+   9,
+   10,
+   129
+  ],
+  "files": 22
+ },
+ "41678": {
+  "title": "Technic Cross Block 2 x 2 Split (Axle/Twin Pin)",
+  "min": [
+   -20,
+   -10,
+   -30
+  ],
+  "max": [
+   20,
+   10,
+   9
+  ],
+  "files": 25
+ },
+ "41749": {
+  "title": "Slope Brick Round  3 x  8 x  2 Right",
+  "min": [
+   -50,
+   -4,
+   -140
+  ],
+  "max": [
+   10,
+   48,
+   20
+  ],
+  "files": 12
+ },
+ "41750": {
+  "title": "Slope Brick Round  3 x  8 x  2 Left",
+  "min": [
+   -10,
+   -4,
+   -140
+  ],
+  "max": [
+   50,
+   48,
+   20
+  ],
+  "files": 13
+ },
+ "41751": {
+  "title": "Windscreen  8 x  6 x  2 Curved",
+  "min": [
+   -60,
+   -4,
+   -140
+  ],
+  "max": [
+   60,
+   48,
+   20
+  ],
+  "files": 35
+ },
+ "42003": {
+  "title": "Technic Cross Block 1 x 3 (Axle/Pin/Pin)",
+  "min": [
+   -10,
+   -29,
+   -10
+  ],
+  "max": [
+   10,
+   29,
+   10
+  ],
+  "files": 39
+ },
+ "42022": {
+  "title": "Slope Brick Curved  6 x  1",
+  "min": [
+   -10,
+   -4,
+   -100
+  ],
+  "max": [
+   10,
+   24,
+   20
+  ],
+  "files": 10
+ },
+ "42135": {
+  "title": "Technic Connector (Axle/Bush) Type 2",
+  "min": [
+   -10,
+   -9,
+   -29
+  ],
+  "max": [
+   10,
+   9,
+   10
+  ],
+  "files": 28
+ },
+ "43093": {
+  "title": "Technic Axle Pin with Friction",
+  "min": [
+   -20,
+   -8,
+   -8
+  ],
+  "max": [
+   20,
+   8,
+   8
+  ],
+  "files": 24
+ },
+ "44126": {
+  "title": "Slope Brick Curved  6 x  2",
+  "min": [
+   -20,
+   -4,
+   -100
+  ],
+  "max": [
+   20,
+   24,
+   20
+  ],
+  "files": 18
+ },
+ "44294": {
+  "title": "Technic Axle  7",
+  "min": [
+   -69,
+   -6,
+   -6
+  ],
+  "max": [
+   70,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "45590": {
+  "title": "Technic Axle Joiner Double Flexible",
+  "min": [
+   -9,
+   -9,
+   -10
+  ],
+  "max": [
+   29,
+   9,
+   10
+  ],
+  "files": 14
+ },
+ "45610": {
+  "title": "Electric Powered Up 6 Port Hub Rechargeable Battery",
+  "min": [
+   -69,
+   -55,
+   -90
+  ],
+  "max": [
+   69,
+   0,
+   96
+  ],
+  "files": 40
+ },
+ "46372": {
+  "title": "Technic Gear 28 Tooth Double Bevel",
+  "min": [
+   -37,
+   -37,
+   -10
+  ],
+  "max": [
+   37,
+   37,
+   10
+  ],
+  "files": 40
+ },
+ "48267": {
+  "title": "Technic Tooth  1 x  3 with Axlehole with Straight Bottom Cavity",
+  "min": [
+   -9,
+   -10,
+   -48
+  ],
+  "max": [
+   9,
+   10,
+   9
+  ],
+  "files": 12
+ },
+ "48989": {
+  "title": "Technic Cross Block 1 x 3 (Pin/Pin/Pin) with 4 Pins",
+  "min": [
+   -10,
+   -29,
+   -30
+  ],
+  "max": [
+   10,
+   29,
+   30
+  ],
+  "files": 30
+ },
+ "49130": {
+  "title": "Technic Pin Connector Perpendicular  3 x  3 Bent 90 with 4 Pins, Slots Across Beam",
+  "min": [
+   -10,
+   -49,
+   -30
+  ],
+  "max": [
+   10,
+   30,
+   49
+  ],
+  "files": 37
+ },
+ "49283": {
+  "title": "Technic Cable Clip",
+  "min": [
+   -9,
+   -29,
+   -10
+  ],
+  "max": [
+   9,
+   9,
+   10
+  ],
+  "files": 33
+ },
+ "50450": {
+  "title": "Technic Axle 32",
+  "min": [
+   -319,
+   -6,
+   -6
+  ],
+  "max": [
+   320,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "52629": {
+  "title": "Technic Ball 19mm for Ball Castor",
+  "min": [
+   -24,
+   -24,
+   -24
+  ],
+  "max": [
+   24,
+   24,
+   24
+  ],
+  "files": 3
+ },
+ "54675": {
+  "title": "Electric Powered Up Large Angular Motor with Medium Azure Back",
+  "min": [
+   -50,
+   -50,
+   -30
+  ],
+  "max": [
+   50,
+   30,
+   150
+  ],
+  "files": 88
+ },
+ "55013": {
+  "title": "Technic Axle  8 with Stop",
+  "min": [
+   -79,
+   -8,
+   -8
+  ],
+  "max": [
+   80,
+   8,
+   8
+  ],
+  "files": 10
+ },
+ "55615": {
+  "title": "Technic Pin Connector Perpendicular  3 x  3 Bent 90 with 4 Pins, Slots Along Beam",
+  "min": [
+   -10,
+   -49,
+   -30
+  ],
+  "max": [
+   10,
+   30,
+   49
+  ],
+  "files": 37
+ },
+ "55982": {
+  "title": "Wheel Rim 14 x 18 with Axlehole",
+  "min": [
+   -21,
+   -21,
+   -17
+  ],
+  "max": [
+   21,
+   21,
+   20
+  ],
+  "files": 25
+ },
+ "56903": {
+  "title": "Wheel Rim  8 x 18 with Deep Centre Groove and Axle Hole",
+  "min": [
+   -21,
+   -21,
+   -10
+  ],
+  "max": [
+   21,
+   21,
+   10
+  ],
+  "files": 18
+ },
+ "57539": {
+  "title": "Hose Flexible 19L",
+  "min": [
+   -20,
+   -6,
+   -6
+  ],
+  "max": [
+   360,
+   6,
+   6
+  ],
+  "files": 16
+ },
+ "59443": {
+  "title": "Technic Axle Joiner Inline Smooth",
+  "min": [
+   -8,
+   -9,
+   -20
+  ],
+  "max": [
+   9,
+   9,
+   20
+  ],
+  "files": 11
+ },
+ "60483": {
+  "title": "Technic Beam  2 Liftarm",
+  "min": [
+   -9,
+   -10,
+   -9
+  ],
+  "max": [
+   9,
+   10,
+   29
+  ],
+  "files": 30
+ },
+ "60484": {
+  "title": "Technic Beam  3 x  3 T-shaped",
+  "min": [
+   -29,
+   -10,
+   -9
+  ],
+  "max": [
+   29,
+   10,
+   49
+  ],
+  "files": 25
+ },
+ "60485": {
+  "title": "Technic Axle  9",
+  "min": [
+   -89,
+   -6,
+   -6
+  ],
+  "max": [
+   90,
+   6,
+   6
+  ],
+  "files": 4
+ },
+ "61254": {
+  "title": "Tyre  7/ 45 x 17 Offset Tread with Middle Band",
+  "min": [
+   -30,
+   -30,
+   -9
+  ],
+  "max": [
+   30,
+   30,
+   9
+  ],
+  "files": 9
+ },
+ "61332": {
+  "title": "Technic Pin with Friction Type 2",
+  "min": [
+   -20,
+   -7,
+   -8
+  ],
+  "max": [
+   20,
+   7,
+   8
+  ],
+  "files": 25
+ },
+ "62462": {
+  "title": "Technic Pin Joiner Round with Slot",
+  "min": [
+   -20,
+   -10,
+   -10
+  ],
+  "max": [
+   20,
+   10,
+   10
+  ],
+  "files": 15
+ },
+ "62696": {
+  "title": "Minifig Hair Ponytail with Long Bangs",
+  "min": [
+   -16,
+   -12,
+   -16
+  ],
+  "max": [
+   17,
+   50,
+   27
+  ],
+  "files": 5
+ },
+ "63869": {
+  "title": "Technic Cross Block 3 x 2 (Axle/Triple Pin)",
+  "min": [
+   -29,
+   -9,
+   -10
+  ],
+  "max": [
+   29,
+   29,
+   10
+  ],
+  "files": 42
+ },
+ "64179": {
+  "title": "Technic Beam  7 x  5 with Open Center  5 x  3",
+  "min": [
+   -50,
+   -10,
+   -70
+  ],
+  "max": [
+   50,
+   10,
+   70
+  ],
+  "files": 42
+ },
+ "64781": {
+  "title": "Technic Gear Rack  1 x 13 with Pegholes and Axleholes",
+  "min": [
+   -130,
+   -10,
+   -10
+  ],
+  "max": [
+   130,
+   10,
+   10
+  ],
+  "files": 35
+ },
+ "65489": {
+  "title": "Technic Cross Block 1 x 3 (Pin/Pin/Pin) with 4 Pins Rectangular Centre Hole",
+  "min": [
+   -10,
+   -29,
+   -30
+  ],
+  "max": [
+   10,
+   29,
+   30
+  ],
+  "files": 36
+ },
+ "65817": {
+  "title": "Technic Beam 15 x 11 with Perforated Centre Plate 13 x  9",
+  "min": [
+   -110,
+   -10,
+   -150
+  ],
+  "max": [
+   110,
+   10,
+   150
+  ],
+  "files": 54
+ },
+ "66906": {
+  "title": "=Technic Pin Towball with Friction",
+  "min": [
+   -18,
+   -8,
+   -8
+  ],
+  "max": [
+   20,
+   8,
+   8
+  ],
+  "files": 23
+ },
+ "85543": {
+  "title": "Rubber Belt Round 15 /  1.6",
+  "min": [
+   -21,
+   -21,
+   -2
+  ],
+  "max": [
+   21,
+   21,
+   2
+  ],
+  "files": 3
+ },
+ "85544": {
+  "title": "Train Wheel Large Traction Band",
+  "min": [
+   -40,
+   -40,
+   -1
+  ],
+  "max": [
+   40,
+   40,
+   2
+  ],
+  "files": 4
+ },
+ "85546": {
+  "title": "Rubber Belt Round 33 /  1.6",
+  "min": [
+   -43,
+   -43,
+   -2
+  ],
+  "max": [
+   43,
+   43,
+   2
+  ],
+  "files": 3
+ },
+ "85984": {
+  "title": "Slope Brick 31  1 x  2 x  0.667",
+  "min": [
+   -20,
+   -16,
+   -10
+  ],
+  "max": [
+   20,
+   0,
+   10
+  ],
+  "files": 10
+ },
+ "87082": {
+  "title": "Technic Pin Long with Pin Hole Type 1",
+  "min": [
+   -30,
+   -10,
+   -9
+  ],
+  "max": [
+   30,
+   10,
+   9
+  ],
+  "files": 27
+ },
+ "87083": {
+  "title": "Technic Axle  4 with Stop",
+  "min": [
+   -39,
+   -8,
+   -8
+  ],
+  "max": [
+   40,
+   8,
+   8
+  ],
+  "files": 10
+ },
+ "87408": {
+  "title": "Technic Connector Toggle Joint Double with Axle and Pin Holes",
+  "min": [
+   -9,
+   -59,
+   -30
+  ],
+  "max": [
+   9,
+   0,
+   30
+  ],
+  "files": 43
+ },
+ "87761": {
+  "title": "Technic Gear Rack  1 x  7 with Pegholes and Axleholes",
+  "min": [
+   -70,
+   -10,
+   -10
+  ],
+  "max": [
+   70,
+   10,
+   10
+  ],
+  "files": 34
+ },
+ "89201": {
+  "title": "Tyre 14/ 25 x 17 Shallow Staggered Treads with Middle Band",
+  "min": [
+   -30,
+   -30,
+   -17
+  ],
+  "max": [
+   30,
+   30,
+   17
+  ],
+  "files": 13
+ },
+ "95342": {
+  "title": "Animal Chicken",
+  "min": [
+   -10,
+   -45,
+   -20
+  ],
+  "max": [
+   10,
+   0,
+   20
+  ],
+  "files": 14
+ },
+ "98385": {
+  "title": "Minifig Hair Spiked",
+  "min": [
+   -18,
+   -14,
+   -20
+  ],
+  "max": [
+   17,
+   20,
+   21
+  ],
+  "files": 9
+ },
+ "98585": {
+  "title": "Technic Connector Circular with  2 Pin Holes and  3 Axle Holes",
+  "min": [
+   -29,
+   -29,
+   -10
+  ],
+  "max": [
+   29,
+   29,
+   10
+  ],
+  "files": 26
+ },
+ "99009": {
+  "title": "Technic Turntable 28 Tooth Bottom",
+  "min": [
+   -29,
+   -4,
+   -27
+  ],
+  "max": [
+   29,
+   29,
+   27
+  ],
+  "files": 37
+ },
+ "99010": {
+  "title": "Technic Turntable 28 Tooth Top",
+  "min": [
+   -37,
+   -29,
+   -37
+  ],
+  "max": [
+   37,
+   10,
+   37
+  ],
+  "files": 53
+ },
+ "99773": {
+  "title": "Technic Beam  5 x  3 x  0.5 Liftarm Triangle Type 2",
+  "min": [
+   -49,
+   -5,
+   -9
+  ],
+  "max": [
+   49,
+   5,
+   49
+  ],
+  "files": 38
+ },
+ "45601c01": {
+  "title": "Electric Powered Up 6 Port Hub with Yellow Bottom",
+  "min": [
+   -70,
+   -80,
+   -110
+  ],
+  "max": [
+   70,
+   0,
+   110
+  ],
+  "files": 132
+ },
+ "54696p01": {
+  "title": "Electric Powered Up Medium Angular Motor with Medium Azure Back and Hub Pattern",
+  "min": [
+   -30,
+   -50,
+   -29
+  ],
+  "max": [
+   30,
+   30,
+   150
+  ],
+  "files": 89
+ },
+ "39367p01": {
+  "title": "Wheel 14 x 48 with 4 Spokes with Integral Medium Azure Tyre",
+  "min": [
+   -70,
+   -70,
+   -17
+  ],
+  "max": [
+   70,
+   70,
+   18
+  ],
+  "files": 69
+ },
+ "4185b": {
+  "title": "Technic Wedge Belt Wheel - Reinforced",
+  "min": [
+   -30,
+   -30,
+   -5
+  ],
+  "max": [
+   30,
+   30,
+   5
+  ],
+  "files": 40
+ },
+ "14769p0e": {
+  "title": "Tile  2 x  2 Round with Black Spiral Pattern",
+  "min": [
+   -20,
+   0,
+   -20
+  ],
+  "max": [
+   20,
+   8,
+   20
+  ],
+  "files": 22
+ },
+ "4032a": {
+  "title": "Plate  2 x  2 Round with Axlehole",
+  "min": [
+   -20,
+   -4,
+   -20
+  ],
+  "max": [
+   20,
+   8,
+   20
+  ],
+  "files": 22
+ },
+ "44375b": {
+  "title": "Dish  6 x  6 Inverted with Solid Studs",
+  "min": [
+   -60,
+   -4,
+   -60
+  ],
+  "max": [
+   60,
+   16,
+   60
+  ],
+  "files": 28
+ },
+ "98138px6": {
+  "title": "Tile  1 x  1 Round with White Eye Offset Pattern",
+  "min": [
+   -10,
+   0,
+   -10
+  ],
+  "max": [
+   10,
+   8,
+   10
+  ],
+  "files": 15
+ },
+ "98138p0k": {
+  "title": "Tile  1 x  1 Round with Black Eye with Pupil in Corner Squinting Pattern",
+  "min": [
+   -10,
+   0,
+   -10
+  ],
+  "max": [
+   10,
+   8,
+   10
+  ],
+  "files": 19
+ },
+ "2739a": {
+  "title": "Technic Steering Link  6L Type 1",
+  "min": [
+   -10,
+   -6,
+   -10
+  ],
+  "max": [
+   10,
+   6,
+   110
+  ],
+  "files": 9
+ },
+ "3626cp8c": {
+  "title": "Minifig Head Female with Peach Lips, Smile, Black Eyebrows Pattern (Hollow Stud)",
+  "min": [
+   -13,
+   -4,
+   -13
+  ],
+  "max": [
+   13,
+   24,
+   13
+  ],
+  "files": 15
+ },
+ "3626cp73": {
+  "title": "Minifig Head with Black Eyebrows, White Pupils, Chin Dimple, Open Mouth Smile with Teeth Pattern",
+  "min": [
+   -13,
+   -4,
+   -13
+  ],
+  "max": [
+   13,
+   24,
+   13
+  ],
+  "files": 13
+ },
+ "73200b": {
+  "title": "=Minifig Hips and Legs (Standing)",
+  "min": [
+   -19,
+   -11,
+   -11
+  ],
+  "max": [
+   19,
+   40,
+   10
+  ],
+  "files": 45
+ },
+ "76382p1v": {
+  "title": "Minifig Torso with Arms and Hands with Female Hoodie with White Laces, Blue Scrollwork and Kangaroo Pocket Pattern",
+  "min": [
+   -31,
+   -12,
+   -24
+  ],
+  "max": [
+   31,
+   39,
+   10
+  ],
+  "files": 36
+ },
+ "76382p99": {
+  "title": "Minifig Torso with Arms and Hands with Hoodie with Zipper over Lime and Green Striped Shirt Pattern",
+  "min": [
+   -31,
+   -12,
+   -24
+  ],
+  "max": [
+   31,
+   39,
+   10
+  ],
+  "files": 36
+ },
+ "32123b": {
+  "title": "Technic Bush 1/2 Smooth with Axle Hole Semi-Reduced",
+  "min": [
+   -9,
+   -9,
+   -5
+  ],
+  "max": [
+   9,
+   9,
+   5
+  ],
+  "files": 6
+ },
+ "32198a": {
+  "title": "Technic Gear 20 Tooth Bevel with Two Axlehole Slots",
+  "min": [
+   -26,
+   -26,
+   -7
+  ],
+  "max": [
+   26,
+   26,
+   3
+  ],
+  "files": 30
+ },
+ "49295p01": {
+  "title": "Wheel 14 x 80 with  4 Spokes with Integral Medium Azure Tyre",
+  "min": [
+   -110,
+   -110,
+   -17
+  ],
+  "max": [
+   110,
+   110,
+   18
+  ],
+  "files": 72
+ }
+}

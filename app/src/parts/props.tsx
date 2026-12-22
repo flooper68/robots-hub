@@ -1,0 +1,36 @@
+import { RoundedBox } from "@react-three/drei";
+import { PLASTIC, useMat } from "./materials";
+
+/** Wooden pallet, 6 deep × 14.5 wide studs, centred on x/z, deck underside 2.2 above the floor. */
+export function Pallet() {
+  const wood = useMat(PLASTIC.wood, "matte");
+  const deck = Array.from({ length: 5 }, (_, i) => -2.4 + i * 1.2);
+  return (
+    <group>
+      {deck.map(x => <RoundedBox key={x} args={[1.0, 0.4, 14.5]} radius={0.06} position={[x, 2.4, 0]} material={wood} castShadow receiveShadow />)}
+      {/* blocks leave room for the forks to slide in between */}
+      {[[-3.6, 1.4], [3.6, 1.4], [-6.6, 1.1], [6.6, 1.1]].map(([z, w]) => (
+        <RoundedBox key={z} args={[6, 2.2, w]} radius={0.08} position={[0, 1.1, z]} material={wood} castShadow receiveShadow />
+      ))}
+    </group>
+  );
+}
+
+/** A plain block of scenery (a ramp, a wall), centred on its origin. */
+export function Block({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const m = useMat(color ?? PLASTIC.wood, "matte");
+  return <RoundedBox args={[x, y, z]} radius={Math.min(0.08, x / 4, y / 4, z / 4)} material={m} castShadow receiveShadow />;
+}
+
+/** Wide cardboard box (3 deep × 8 tall × 14 wide), centred on x/z, bottom at y = 0. */
+export function Crate() {
+  const card = useMat(PLASTIC.cardboard, "matte");
+  const tape = useMat("#d9c27a", "matte");
+  return (
+    <group>
+      <RoundedBox args={[3, 8, 14]} radius={0.12} position={[0, 4, 0]} material={card} castShadow receiveShadow />
+      <mesh position={[0, 8.005, 0]} rotation={[-Math.PI / 2, 0, 0]} material={tape}><planeGeometry args={[1, 14]} /></mesh>
+      <mesh position={[-1.505, 4, 0]} rotation={[0, -Math.PI / 2, 0]} material={tape}><planeGeometry args={[14, 1.4]} /></mesh>
+    </group>
+  );
+}

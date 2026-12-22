@@ -1,0 +1,2328 @@
+{
+ "items": [
+  {
+   "key": "37308:15",
+   "ldraw": "37308",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "37308",
+   "name": "Color sensor",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 1
+   }
+  },
+  {
+   "key": "37312:15",
+   "ldraw": "37312",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "37312",
+   "name": "Force sensor",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "37316:15",
+   "ldraw": "37316",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "37316",
+   "name": "Distance sensor",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "39881:15",
+   "ldraw": "",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "39881",
+   "name": "USB cable (micro-USB)",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "45601c01:15",
+   "ldraw": "45601c01",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "45601",
+   "name": "Large hub (6-port)",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "54675:15",
+   "ldraw": "54675",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "54675",
+   "name": "Large motor",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 1
+   }
+  },
+  {
+   "key": "54696p01:15",
+   "ldraw": "54696p01",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "54696",
+   "name": "Medium motor",
+   "color": "White",
+   "category": "Electronics",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "45610:14",
+   "ldraw": "45610",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "55422",
+   "name": "Hub rechargeable battery",
+   "color": "Yellow",
+   "category": "Electronics",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "14720:71",
+   "ldraw": "14720",
+   "code": 71,
+   "hex": "#969696",
+   "design": "14720",
+   "name": "Beam 3x5 H-frame",
+   "color": "Light Bluish Gray",
+   "category": "Frames",
+   "qty": {
+    "core": 4,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "39369:14",
+   "ldraw": "39369",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "39369",
+   "name": "Base frame 11x19",
+   "color": "Yellow",
+   "category": "Frames",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "39370:322",
+   "ldraw": "39370",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "39370",
+   "name": "Beam 3x5 H-frame with ball socket",
+   "color": "Medium Azure",
+   "category": "Frames",
+   "qty": {
+    "core": 1,
+    "expansion": 1
+   }
+  },
+  {
+   "key": "39790:322",
+   "ldraw": "39790",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "39790",
+   "name": "Frame 11x15",
+   "color": "Medium Azure",
+   "category": "Frames",
+   "qty": {
+    "core": 2,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "39794:26",
+   "ldraw": "39794",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "39794",
+   "name": "Frame 7x11",
+   "color": "Magenta",
+   "category": "Frames",
+   "qty": {
+    "core": 2,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "64179:0",
+   "ldraw": "64179",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "64179",
+   "name": "Frame 5x7 (open centre)",
+   "color": "Black",
+   "category": "Frames",
+   "qty": {
+    "core": 2,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "32009:0",
+   "ldraw": "32009",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32009",
+   "name": "Beam 11.5 double bent",
+   "color": "Black",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32140:14",
+   "ldraw": "32140",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "32140",
+   "name": "Beam 2x4 L-shape",
+   "color": "Yellow",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "32271:14",
+   "ldraw": "32271",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "32271",
+   "name": "Beam 9 bent (7-3)",
+   "color": "Yellow",
+   "category": "Beams",
+   "qty": {
+    "core": 4,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32278:0",
+   "ldraw": "32278",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32278",
+   "name": "Beam 15",
+   "color": "Black",
+   "category": "Beams",
+   "qty": {
+    "core": 6,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "32316:26",
+   "ldraw": "32316",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "32316",
+   "name": "Beam 5",
+   "color": "Magenta",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "32348:0",
+   "ldraw": "32348",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32348",
+   "name": "Beam 7 bent (4-4)",
+   "color": "Black",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32523:14",
+   "ldraw": "32523",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "32523",
+   "name": "Beam 3",
+   "color": "Yellow",
+   "category": "Beams",
+   "qty": {
+    "core": 8,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "32524:322",
+   "ldraw": "32524",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "32524",
+   "name": "Beam 7",
+   "color": "Medium Azure",
+   "category": "Beams",
+   "qty": {
+    "core": 7,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "32525:26",
+   "ldraw": "32525",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "32525",
+   "name": "Beam 11",
+   "color": "Magenta",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "32526:322",
+   "ldraw": "32526",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "32526",
+   "name": "Beam 3x5 L-shape",
+   "color": "Medium Azure",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "40490:0",
+   "ldraw": "40490",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "40490",
+   "name": "Beam 9",
+   "color": "Black",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "41239:322",
+   "ldraw": "41239",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "41239",
+   "name": "Beam 13",
+   "color": "Medium Azure",
+   "category": "Beams",
+   "qty": {
+    "core": 4,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "60483:322",
+   "ldraw": "60483",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "60483",
+   "name": "Beam 2 (pin + axle hole)",
+   "color": "Medium Azure",
+   "category": "Beams",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "60484:0",
+   "ldraw": "60484",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "60484",
+   "name": "Beam 3x3 T-shape",
+   "color": "Black",
+   "category": "Beams",
+   "qty": {
+    "core": 5,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "11954:322",
+   "ldraw": "11954",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "11954",
+   "name": "Panel curved 11x3 (10 pin holes)",
+   "color": "Medium Azure",
+   "category": "Panels",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "15458:0",
+   "ldraw": "15458",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "15458",
+   "name": "Panel 3x11x1",
+   "color": "Black",
+   "category": "Panels",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "18651:0",
+   "ldraw": "18651",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "18651",
+   "name": "Axle pin 3L (2L axle), friction",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 15,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "32013:71",
+   "ldraw": "32013",
+   "code": 71,
+   "hex": "#969696",
+   "design": "32013",
+   "name": "Angle connector #1",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 5,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "32014:14",
+   "ldraw": "32014",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "32014",
+   "name": "Angle connector #6 (90°)",
+   "color": "Yellow",
+   "category": "Connectors",
+   "qty": {
+    "core": 5,
+    "expansion": 12
+   }
+  },
+  {
+   "key": "32034:0",
+   "ldraw": "32034",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32034",
+   "name": "Angle connector #2 (180°)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 5,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "32054:71",
+   "ldraw": "32054",
+   "code": 71,
+   "hex": "#969696",
+   "design": "32054",
+   "name": "Pin 3L with stop bush",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 10,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "32184:15",
+   "ldraw": "32184",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "32184",
+   "name": "Cross block 1x3 (axle/pin/axle)",
+   "color": "White",
+   "category": "Connectors",
+   "qty": {
+    "core": 4,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32192:15",
+   "ldraw": "32192",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "32192",
+   "name": "Angle connector #4 (135°)",
+   "color": "White",
+   "category": "Connectors",
+   "qty": {
+    "core": 5,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "3713:71",
+   "ldraw": "3713",
+   "code": 71,
+   "hex": "#969696",
+   "design": "3713",
+   "name": "Bush",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 10,
+    "expansion": 12
+   }
+  },
+  {
+   "key": "3749:19",
+   "ldraw": "3749",
+   "code": 19,
+   "hex": "#D7BA8C",
+   "design": "3749",
+   "name": "Axle pin (no friction)",
+   "color": "Tan",
+   "category": "Connectors",
+   "qty": {
+    "core": 30,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "39793:0",
+   "ldraw": "39793",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "39793",
+   "name": "Connector block 3x3",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "39793:26",
+   "ldraw": "39793",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "39793",
+   "name": "Connector block 3x3",
+   "color": "Magenta",
+   "category": "Connectors",
+   "qty": {
+    "core": 8,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "45590:0",
+   "ldraw": "45590",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "45590",
+   "name": "Axle joiner double flexible (rubber)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "48989:71",
+   "ldraw": "48989",
+   "code": 71,
+   "hex": "#969696",
+   "design": "48989",
+   "name": "Cross block 1x3 with 4 pins",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 12,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "49283:1",
+   "ldraw": "49283",
+   "code": 1,
+   "hex": "#1E5AA8",
+   "design": "49283",
+   "name": "Cable clip with axle hole",
+   "color": "Blue",
+   "category": "Connectors",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "49283:2",
+   "ldraw": "49283",
+   "code": 2,
+   "hex": "#00852B",
+   "design": "49283",
+   "name": "Cable clip with axle hole",
+   "color": "Green",
+   "category": "Connectors",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "49283:4",
+   "ldraw": "49283",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "49283",
+   "name": "Cable clip with axle hole",
+   "color": "Red",
+   "category": "Connectors",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "49283:14",
+   "ldraw": "49283",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "49283",
+   "name": "Cable clip with axle hole",
+   "color": "Yellow",
+   "category": "Connectors",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "49283:26",
+   "ldraw": "49283",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "49283",
+   "name": "Cable clip with axle hole",
+   "color": "Magenta",
+   "category": "Connectors",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "49283:322",
+   "ldraw": "49283",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "49283",
+   "name": "Cable clip with axle hole",
+   "color": "Medium Azure",
+   "category": "Connectors",
+   "qty": {
+    "core": 2,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "55615:71",
+   "ldraw": "55615",
+   "code": 71,
+   "hex": "#969696",
+   "design": "55615",
+   "name": "Pin connector 3x3 bent, 4 pins (ridges across)",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "59443:15",
+   "ldraw": "59443",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "59443",
+   "name": "Axle joiner smooth",
+   "color": "White",
+   "category": "Connectors",
+   "qty": {
+    "core": 3,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "61332:0",
+   "ldraw": "61332",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "61332",
+   "name": "Pin with friction",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 92,
+    "expansion": 80
+   }
+  },
+  {
+   "key": "62462:14",
+   "ldraw": "62462",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "62462",
+   "name": "Pin joiner round",
+   "color": "Yellow",
+   "category": "Connectors",
+   "qty": {
+    "core": 2,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "6558:1",
+   "ldraw": "6558",
+   "code": 1,
+   "hex": "#1E5AA8",
+   "design": "6558",
+   "name": "Pin 3L with friction",
+   "color": "Blue",
+   "category": "Connectors",
+   "qty": {
+    "core": 14,
+    "expansion": 36
+   }
+  },
+  {
+   "key": "66906:0",
+   "ldraw": "66906",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "66906",
+   "name": "Pin with towball, friction",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "87082:71",
+   "ldraw": "87082",
+   "code": 71,
+   "hex": "#969696",
+   "design": "87082",
+   "name": "Pin 3L with centre pin hole",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "23948:14",
+   "ldraw": "23948",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "23948",
+   "name": "Axle 11",
+   "color": "Yellow",
+   "category": "Axles",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "32062:4",
+   "ldraw": "32062",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "32062",
+   "name": "Axle 2 notched",
+   "color": "Red",
+   "category": "Axles",
+   "qty": {
+    "core": 12,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "32073:71",
+   "ldraw": "32073",
+   "code": 71,
+   "hex": "#969696",
+   "design": "32073",
+   "name": "Axle 5",
+   "color": "Light Bluish Gray",
+   "category": "Axles",
+   "qty": {
+    "core": 6,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "3705:0",
+   "ldraw": "3705",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "3705",
+   "name": "Axle 4",
+   "color": "Black",
+   "category": "Axles",
+   "qty": {
+    "core": 4,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "3707:0",
+   "ldraw": "3707",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "3707",
+   "name": "Axle 8",
+   "color": "Black",
+   "category": "Axles",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "44294:14",
+   "ldraw": "44294",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "44294",
+   "name": "Axle 7",
+   "color": "Yellow",
+   "category": "Axles",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "4519:14",
+   "ldraw": "4519",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "4519",
+   "name": "Axle 3",
+   "color": "Yellow",
+   "category": "Axles",
+   "qty": {
+    "core": 10,
+    "expansion": 14
+   }
+  },
+  {
+   "key": "60485:71",
+   "ldraw": "60485",
+   "code": 71,
+   "hex": "#969696",
+   "design": "60485",
+   "name": "Axle 9",
+   "color": "Light Bluish Gray",
+   "category": "Axles",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "18575:19",
+   "ldraw": "18575",
+   "code": 19,
+   "hex": "#D7BA8C",
+   "design": "18575",
+   "name": "Gear 20T double bevel",
+   "color": "Tan",
+   "category": "Gears",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "32270:0",
+   "ldraw": "32270",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32270",
+   "name": "Gear 12T double bevel",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "32498:0",
+   "ldraw": "32498",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32498",
+   "name": "Gear 36T double bevel",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "46372:71",
+   "ldraw": "46372",
+   "code": 71,
+   "hex": "#969696",
+   "design": "46372",
+   "name": "Gear 28T double bevel",
+   "color": "Light Bluish Gray",
+   "category": "Gears",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "64781:0",
+   "ldraw": "64781",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "64781",
+   "name": "Gear rack 1x13",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "2815:0",
+   "ldraw": "2815",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "2815",
+   "name": "Wedge belt wheel tyre",
+   "color": "Black",
+   "category": "Wheels",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "39367p01:0",
+   "ldraw": "39367p01",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "39367",
+   "name": "Wheel 56x14 with azure integral tyre",
+   "color": "Black",
+   "category": "Wheels",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "4185b:0",
+   "ldraw": "4185b",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "4185",
+   "name": "Wedge belt wheel (pulley)",
+   "color": "Black",
+   "category": "Wheels",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "56903:15",
+   "ldraw": "56903",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "56903",
+   "name": "Wheel rim 18x8",
+   "color": "White",
+   "category": "Wheels",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "61254:0",
+   "ldraw": "61254",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "61254",
+   "name": "Tyre 23x7 offset tread",
+   "color": "Black",
+   "category": "Wheels",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "14769p0e:15",
+   "ldraw": "14769p0e",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "14769",
+   "name": "Tile round 2x2, black spiral print",
+   "color": "White",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "15535:0",
+   "ldraw": "15535",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "15535",
+   "name": "Tile round 2x2 with hole",
+   "color": "Black",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "18674:15",
+   "ldraw": "18674",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "18674",
+   "name": "Plate round 2x2 with centre stud",
+   "color": "White",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "24309:14",
+   "ldraw": "24309",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "24309",
+   "name": "Brick curved 3x2, no studs",
+   "color": "Yellow",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "3738:0",
+   "ldraw": "3738",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "3738",
+   "name": "Plate 2x8 with holes",
+   "color": "Black",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "3941:15",
+   "ldraw": "3941",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "3941",
+   "name": "Brick round 2x2 with axle hole",
+   "color": "White",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "39789:1",
+   "ldraw": "39789",
+   "code": 1,
+   "hex": "#1E5AA8",
+   "design": "39789",
+   "name": "Brick 2x4 with 3 axle holes",
+   "color": "Blue",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "39789:2",
+   "ldraw": "39789",
+   "code": 2,
+   "hex": "#00852B",
+   "design": "39789",
+   "name": "Brick 2x4 with 3 axle holes",
+   "color": "Green",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "39789:4",
+   "ldraw": "39789",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "39789",
+   "name": "Brick 2x4 with 3 axle holes",
+   "color": "Red",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "39789:14",
+   "ldraw": "39789",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "39789",
+   "name": "Brick 2x4 with 3 axle holes",
+   "color": "Yellow",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "39789:26",
+   "ldraw": "39789",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "39789",
+   "name": "Brick 2x4 with 3 axle holes",
+   "color": "Magenta",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 3,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "4032a:322",
+   "ldraw": "4032a",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "4032",
+   "name": "Plate round 2x2 with axle hole",
+   "color": "Medium Azure",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 6,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "41749:322",
+   "ldraw": "41749",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "41749",
+   "name": "Wedge brick curved 8x3x2, right",
+   "color": "Medium Azure",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "41750:322",
+   "ldraw": "41750",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "41750",
+   "name": "Wedge brick curved 8x3x2, left",
+   "color": "Medium Azure",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "41751:322",
+   "ldraw": "41751",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "41751",
+   "name": "Windscreen 8x6x2 curved",
+   "color": "Medium Azure",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "4282:26",
+   "ldraw": "4282",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "4282",
+   "name": "Plate 2x16",
+   "color": "Magenta",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "44126:0",
+   "ldraw": "44126",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "44126",
+   "name": "Brick curved 6x2",
+   "color": "Black",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "44375b:47",
+   "ldraw": "44375b",
+   "code": 47,
+   "hex": "#FCFCFC",
+   "design": "44375b",
+   "name": "Dish 6x6 inverted (solid studs)",
+   "color": "Trans-Clear",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "85984:14",
+   "ldraw": "85984",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "85984",
+   "name": "Slope 30° 1x2x2/3",
+   "color": "Yellow",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "98138px6:0",
+   "ldraw": "98138px6",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "98138",
+   "name": "Tile round 1x1, white circle print (black)",
+   "color": "Black",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "98138p0k:15",
+   "ldraw": "98138p0k",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "98138",
+   "name": "Tile round 1x1, eye print (white)",
+   "color": "White",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "2739a:0",
+   "ldraw": "2739a",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32005a",
+   "name": "Link 1x6 (no stoppers)",
+   "color": "Black",
+   "category": "Other",
+   "qty": {
+    "core": 3,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "3626cp8c:14",
+   "ldraw": "3626cp8c",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "3626c",
+   "name": "Figure head, female smile print",
+   "color": "Yellow",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "3626cp73:14",
+   "ldraw": "3626cp73",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "3626c",
+   "name": "Figure head, open smile with teeth",
+   "color": "Yellow",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "48267:15",
+   "ldraw": "48267",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "48267",
+   "name": "Tooth 1x3 with axle hole",
+   "color": "White",
+   "category": "Other",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "52629:15",
+   "ldraw": "52629",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "52629",
+   "name": "Ball 19 mm",
+   "color": "White",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 1
+   }
+  },
+  {
+   "key": "57539:179",
+   "ldraw": "57539",
+   "code": 179,
+   "hex": "#898788",
+   "design": "57539",
+   "name": "Flexible ribbed hose 19L",
+   "color": "Flat Silver",
+   "category": "Other",
+   "qty": {
+    "core": 2,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "62696:308",
+   "ldraw": "62696",
+   "code": 308,
+   "hex": "#352100",
+   "design": "62696",
+   "name": "Figure hair, long ponytail",
+   "color": "Dark Brown",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "85546:14",
+   "ldraw": "85546",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "85546",
+   "name": "Rubber belt large (33 mm)",
+   "color": "Yellow",
+   "category": "Other",
+   "qty": {
+    "core": 4,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "73200b:0",
+   "ldraw": "73200b",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "970c00",
+   "name": "Figure hips and legs",
+   "color": "Black",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "73200b:191",
+   "ldraw": "73200b",
+   "code": 191,
+   "hex": "#FCAC00",
+   "design": "970c38",
+   "name": "Figure hips and legs",
+   "color": "Bright Light Orange",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "76382p1v:212",
+   "ldraw": "76382p1v",
+   "code": 212,
+   "hex": "#9DC3F7",
+   "design": "973",
+   "name": "Figure torso, hoodie print",
+   "color": "Bright Light Blue",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "76382p99:321",
+   "ldraw": "76382p99",
+   "code": 321,
+   "hex": "#469BC3",
+   "design": "973",
+   "name": "Figure torso, zip hoodie print",
+   "color": "Dark Azure",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "98385:0",
+   "ldraw": "98385",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "98385",
+   "name": "Figure hair, spiked",
+   "color": "Black",
+   "category": "Other",
+   "qty": {
+    "core": 1,
+    "expansion": 0
+   }
+  },
+  {
+   "key": "65817:26",
+   "ldraw": "65817",
+   "code": 26,
+   "hex": "#901F76",
+   "design": "65817",
+   "name": "Maker plate 11x15",
+   "color": "Magenta",
+   "category": "Frames",
+   "qty": {
+    "core": 0,
+    "expansion": 1
+   }
+  },
+  {
+   "key": "18654:0",
+   "ldraw": "18654",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "18654",
+   "name": "Beam 1 (round pin connector)",
+   "color": "Black",
+   "category": "Beams",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32523:15",
+   "ldraw": "32523",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "32523",
+   "name": "Beam 3",
+   "color": "White",
+   "category": "Beams",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32526:15",
+   "ldraw": "32526",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "32526",
+   "name": "Beam 3x5 L-shape",
+   "color": "White",
+   "category": "Beams",
+   "qty": {
+    "core": 0,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "60484:14",
+   "ldraw": "60484",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "60484",
+   "name": "Beam 3x3 T-shape",
+   "color": "Yellow",
+   "category": "Beams",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "6629:15",
+   "ldraw": "6629",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "6629",
+   "name": "Beam 9 bent (6-4)",
+   "color": "White",
+   "category": "Beams",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "99773:14",
+   "ldraw": "99773",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "99773",
+   "name": "Beam triangle thin",
+   "color": "Yellow",
+   "category": "Beams",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "24119:0",
+   "ldraw": "24119",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "24119",
+   "name": "Panel curved 7x3",
+   "color": "Black",
+   "category": "Panels",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "11214:4",
+   "ldraw": "11214",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "11214",
+   "name": "Axle pin 3L (1L axle), friction",
+   "color": "Red",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "22961:15",
+   "ldraw": "22961",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "22961",
+   "name": "Axle with pin hole (pin connector hub, 1 axle)",
+   "color": "White",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32015:0",
+   "ldraw": "32015",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32015",
+   "name": "Angle connector #5 (112.5°)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32016:322",
+   "ldraw": "32016",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "32016",
+   "name": "Angle connector #3 (157.5°)",
+   "color": "Medium Azure",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "32054:4",
+   "ldraw": "32054",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "32054",
+   "name": "Pin 3L with stop bush",
+   "color": "Red",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "32123b:14",
+   "ldraw": "32123b",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "32123",
+   "name": "Half bush",
+   "color": "Yellow",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 16
+   }
+  },
+  {
+   "key": "32291:0",
+   "ldraw": "32291",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "32291",
+   "name": "Cross block 2x2 (axle/twin pin)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "3673:71",
+   "ldraw": "3673",
+   "code": 71,
+   "hex": "#969696",
+   "design": "3673",
+   "name": "Pin (no friction)",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 12
+   }
+  },
+  {
+   "key": "39888:19",
+   "ldraw": "39888",
+   "code": 19,
+   "hex": "#D7BA8C",
+   "design": "39888",
+   "name": "Pin 3L (no friction)",
+   "color": "Tan",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "41678:4",
+   "ldraw": "41678",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "41678",
+   "name": "Cross block 2x2 split (axle/twin pin)",
+   "color": "Red",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "42003:4",
+   "ldraw": "42003",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "42003",
+   "name": "Cross block 1x3 (axle/pin/pin)",
+   "color": "Red",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 12
+   }
+  },
+  {
+   "key": "42135:0",
+   "ldraw": "42135",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "42135",
+   "name": "Axle connector, reinforced",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "4274:1",
+   "ldraw": "4274",
+   "code": 1,
+   "hex": "#1E5AA8",
+   "design": "4274",
+   "name": "Half pin",
+   "color": "Blue",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 16
+   }
+  },
+  {
+   "key": "43093:1",
+   "ldraw": "43093",
+   "code": 1,
+   "hex": "#1E5AA8",
+   "design": "43093",
+   "name": "Axle pin with friction",
+   "color": "Blue",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 24
+   }
+  },
+  {
+   "key": "49130:71",
+   "ldraw": "49130",
+   "code": 71,
+   "hex": "#969696",
+   "design": "49130",
+   "name": "Pin connector 3x3 bent, 4 pins (ridges along)",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "59443:4",
+   "ldraw": "59443",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "59443",
+   "name": "Axle joiner smooth",
+   "color": "Red",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "63869:71",
+   "ldraw": "63869",
+   "code": 71,
+   "hex": "#969696",
+   "design": "63869",
+   "name": "Cross block 3x2 (axle/triple pin)",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "6536:0",
+   "ldraw": "6536",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "6536",
+   "name": "Cross block 1x2 (axle/pin)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 16
+   }
+  },
+  {
+   "key": "65489:71",
+   "ldraw": "65489",
+   "code": 71,
+   "hex": "#969696",
+   "design": "65489",
+   "name": "Cross block 1x3 with 4 pins (squared holes)",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 10
+   }
+  },
+  {
+   "key": "6553:71",
+   "ldraw": "6553",
+   "code": 71,
+   "hex": "#969696",
+   "design": "6553",
+   "name": "Axle 1.5 with perpendicular axle connector",
+   "color": "Light Bluish Gray",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 6
+   }
+  },
+  {
+   "key": "87408:0",
+   "ldraw": "87408",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "87408",
+   "name": "Toggle joint double (axle + pin holes)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "98585:0",
+   "ldraw": "98585",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "98585",
+   "name": "Barrel connector (2 pin + 3 axle holes)",
+   "color": "Black",
+   "category": "Connectors",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "15462:70",
+   "ldraw": "15462",
+   "code": 70,
+   "hex": "#5F3109",
+   "design": "15462",
+   "name": "Axle 5 with stop",
+   "color": "Reddish Brown",
+   "category": "Axles",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "3706:4",
+   "ldraw": "3706",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "3706",
+   "name": "Axle 6",
+   "color": "Red",
+   "category": "Axles",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "3708:4",
+   "ldraw": "3708",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "3708",
+   "name": "Axle 12",
+   "color": "Red",
+   "category": "Axles",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "50450:0",
+   "ldraw": "50450",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "50450",
+   "name": "Axle 32",
+   "color": "Black",
+   "category": "Axles",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "55013:72",
+   "ldraw": "55013",
+   "code": 72,
+   "hex": "#646464",
+   "design": "55013",
+   "name": "Axle 8 with stop",
+   "color": "Dark Bluish Gray",
+   "category": "Axles",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "87083:72",
+   "ldraw": "87083",
+   "code": 72,
+   "hex": "#646464",
+   "design": "87083",
+   "name": "Axle 4 with stop",
+   "color": "Dark Bluish Gray",
+   "category": "Axles",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "18938:0",
+   "ldraw": "18938",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "18938",
+   "name": "Turntable large, top (60T)",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "18939:71",
+   "ldraw": "18939",
+   "code": 71,
+   "hex": "#969696",
+   "design": "18939",
+   "name": "Turntable large, base",
+   "color": "Light Bluish Gray",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "24121:0",
+   "ldraw": "24121",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "24121",
+   "name": "Gear rack quarter circle 11x11 (35T)",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 8
+   }
+  },
+  {
+   "key": "32198a:19",
+   "ldraw": "32198a",
+   "code": 19,
+   "hex": "#D7BA8C",
+   "design": "32198",
+   "name": "Gear 20T bevel",
+   "color": "Tan",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "35185:1",
+   "ldraw": "35185",
+   "code": 1,
+   "hex": "#1E5AA8",
+   "design": "35185",
+   "name": "Gear 20T double bevel with clutch",
+   "color": "Blue",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "6589:19",
+   "ldraw": "6589",
+   "code": 19,
+   "hex": "#D7BA8C",
+   "design": "6589",
+   "name": "Gear 12T bevel",
+   "color": "Tan",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "87761:0",
+   "ldraw": "87761",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "87761",
+   "name": "Gear rack 1x7",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "99009:71",
+   "ldraw": "99009",
+   "code": 71,
+   "hex": "#969696",
+   "design": "99009",
+   "name": "Turntable small, base",
+   "color": "Light Bluish Gray",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "99010:0",
+   "ldraw": "99010",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "99010",
+   "name": "Turntable small, toothed half (28T)",
+   "color": "Black",
+   "category": "Gears",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "49295p01:0",
+   "ldraw": "49295p01",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "49295",
+   "name": "Wheel 88x14 with azure integral tyre",
+   "color": "Black",
+   "category": "Wheels",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "11215:15",
+   "ldraw": "11215",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "11215",
+   "name": "Bracket 5x2x1 1/3 with holes",
+   "color": "White",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "15535:4",
+   "ldraw": "15535",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "15535",
+   "name": "Tile round 2x2 with hole",
+   "color": "Red",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "18674:322",
+   "ldraw": "18674",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "18674",
+   "name": "Plate round 2x2 with centre stud",
+   "color": "Medium Azure",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "3003:0",
+   "ldraw": "3003",
+   "code": 0,
+   "hex": "#1B2A34",
+   "design": "3003",
+   "name": "Brick 2x2",
+   "color": "Black",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "3003:15",
+   "ldraw": "3003",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "3003",
+   "name": "Brick 2x2",
+   "color": "White",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "3003:322",
+   "ldraw": "3003",
+   "code": 322,
+   "hex": "#68C3E2",
+   "design": "3003",
+   "name": "Brick 2x2",
+   "color": "Medium Azure",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "3941:14",
+   "ldraw": "3941",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "3941",
+   "name": "Brick round 2x2 with axle hole",
+   "color": "Yellow",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "3941:43",
+   "ldraw": "3941",
+   "code": 43,
+   "hex": "#AEE9EF",
+   "design": "3941",
+   "name": "Brick round 2x2 with axle hole",
+   "color": "Trans-Light Blue",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "42022:14",
+   "ldraw": "42022",
+   "code": 14,
+   "hex": "#FAC80A",
+   "design": "42022",
+   "name": "Brick curved 6x1",
+   "color": "Yellow",
+   "category": "Bricks & plates",
+   "qty": {
+    "core": 0,
+    "expansion": 4
+   }
+  },
+  {
+   "key": "85543:15",
+   "ldraw": "85543",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "85543",
+   "name": "Rubber belt small (15 mm)",
+   "color": "White",
+   "category": "Other",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "85544:4",
+   "ldraw": "85544",
+   "code": 4,
+   "hex": "#B40000",
+   "design": "85544",
+   "name": "Rubber belt medium (24 mm)",
+   "color": "Red",
+   "category": "Other",
+   "qty": {
+    "core": 0,
+    "expansion": 2
+   }
+  },
+  {
+   "key": "95342:15",
+   "ldraw": "95342",
+   "code": 15,
+   "hex": "#F4F4F4",
+   "design": "95342",
+   "name": "Chicken",
+   "color": "White",
+   "category": "Other",
+   "qty": {
+    "core": 0,
+    "expansion": 1
+   }
+  }
+ ]
+}

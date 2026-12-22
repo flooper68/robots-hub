@@ -1,0 +1,228 @@
+import type { SimHub, Port } from "./hub";
+
+/** Where the app is served from ("/" in development; a sub-folder when built for a site). */
+const BASE = import.meta.env.BASE_URL;
+
+/**
+ * Runs real Python (CPython via Pyodide) against the simulated hub.
+ * The hub's Python modules (hub, motor, motor_pair, distance_sensor, runloop…)
+ * are thin Python wrappers that call into SimHub; every `await` resolves in
+ * simulation time when the motor actually gets there.
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Pyodide = any;
+let loading: Promise<Pyodide> | null = null;
+
+const SHIM = String.raw`
+import sys, types, asyncio
+import _sim as _simjs
+
+# an empty port fails the way it does on the hub: OSError [Errno 19] ENODEV ("no device")
+class _Sim:
+    def __getattr__(self, name):
+        f = getattr(_simjs, name)
+        def call(*a):
+            try:
+                return f(*a)
+            except Exception as e:
+                m = str(e)
+                if "ENODEV" in m:
+                    hint = m.split("ENODEV: ", 1)[-1].splitlines()[0]
+                    print(hint[:1].upper() + hint[1:] + ".")
+                    raise OSError(19, "ENODEV") from None
+                raise
+        return call
+_sim = _Sim()
+
+def _module(name):
+    m = types.ModuleType(name)
+    sys.modules[name] = m
+    return m
+
+_LETTERS = "ABCDEF"
+def _p(port):
+    if not isinstance(port, int) or not 0 <= port <= 5:
+        raise ValueError("Use a port like port.A")
+    return _LETTERS[port]
+
+# hub -------------------------------------------------------------------------
+hub = _module("hub")
+class port:
+    A, B, C, D, E, F = range(6)
+hub.port = port
+
+light_matrix = types.SimpleNamespace(
+    write=lambda text, intensity=100, time_per_character=500: _sim.write(str(text)),
+    clear=lambda: _sim.clear(),
+    show_image=lambda image: _sim.write("img:" + str(image)),
+    set_pixel=lambda x, y, intensity: None,
+)
+for _i, _n in enumerate(["HEART", "HAPPY", "SMILE", "SAD", "YES", "NO", "ARROW_N"]):
+    setattr(light_matrix, "IMAGE_" + _n, _n)
+hub.light_matrix = light_matrix
+hub.sound = types.SimpleNamespace(beep=lambda freq=440, duration=500, volume=100: _sim.beep(freq, duration, volume))
+sys.modules["hub.light_matrix"] = light_matrix
+sys.modules["hub.sound"] = hub.sound
+
+# motor -----------------------------------------------------------------------
+motor = _module("motor")
+motor.READY, motor.RUNNING, motor.STALLED = 0, 1, 2
+motor.CLOCKWISE, motor.COUNTERCLOCKWISE, motor.SHORTEST_PATH = 0, 1, 2
+def _run_for_degrees(port, degrees, velocity, *, stop=1, acceleration=1000, deceleration=1000):
+    return _sim.runForDegrees(_p(port), degrees, velocity)
+motor.run_for_degrees = _run_for_degrees
+motor.run = lambda port, velocity, *, acceleration=1000: _sim.run(_p(port), velocity)
+motor.stop = lambda port, *, stop=1: _sim.stop(_p(port))
+motor.run_for_time = lambda port, duration, velocity, **kw: _sim.runForTime(_p(port), duration, velocity)
+motor.run_to_relative_position = lambda port, position, velocity, **kw: _sim.runToRelativePosition(_p(port), position, velocity)
+def _run_to_absolute_position(port, position, velocity, *, direction=2, **kw):
+    cur = _sim.absolutePosition(_p(port))
+    delta = ((position - cur + 180) % 360) - 180
+    if direction == 0 and delta < 0: delta += 360
+    if direction == 1 and delta > 0: delta -= 360
+    return _sim.runForDegrees(_p(port), delta, abs(velocity))
+motor.run_to_absolute_position = _run_to_absolute_position
+motor.relative_position = lambda port: _sim.relativePosition(_p(port))
+motor.reset_relative_position = lambda port, position: _sim.resetRelativePosition(_p(port), position)
+motor.absolute_position = lambda port: _sim.absolutePosition(_p(port))
+motor.velocity = lambda port: _sim.velocity(_p(port))
+
+# motor_pair --------------------------------------------------------------------
+motor_pair = _module("motor_pair")
+motor_pair.PAIR_1, motor_pair.PAIR_2, motor_pair.PAIR_3 = 0, 1, 2
+motor_pair.pair = lambda pair, left, right: _sim.pair(pair, _p(left), _p(right))
+motor_pair.unpair = lambda pair: None
+motor_pair.move = lambda pair, steering, *, velocity=360, acceleration=1000: _sim.move(pair, steering, velocity)
+motor_pair.move_tank = lambda pair, left_velocity, right_velocity, **kw: _sim.moveTank(pair, left_velocity, right_velocity)
+motor_pair.move_for_degrees = lambda pair, degrees, steering, *, velocity=360, **kw: _sim.moveForDegrees(pair, degrees, steering, velocity)
+motor_pair.move_tank_for_degrees = lambda pair, degrees, left_velocity, right_velocity, **kw: _sim.moveTankForDegrees(pair, degrees, left_velocity, right_velocity)
+motor_pair.move_for_time = lambda pair, duration, steering, *, velocity=360, **kw: _sim.moveForTime(pair, duration, steering, velocity)
+motor_pair.stop = lambda pair, *, stop=1: _sim.stopPair(pair)
+
+# sensors -------------------------------------------------------------------------
+distance_sensor = _module("distance_sensor")
+distance_sensor.distance = lambda port: int(_sim.distance(_p(port)))
+distance_sensor.show = lambda port, pixels: None
+distance_sensor.clear = lambda port: None
+
+# runloop -------------------------------------------------------------------------
+runloop = _module("runloop")
+runloop._tasks = []
+def _run(*coros):
+    t = asyncio.ensure_future(asyncio.gather(*coros))
+    runloop._tasks.append(t)
+    return t
+runloop.run = _run
+runloop.sleep_ms = lambda ms: _sim.sleep(ms)
+async def _until(fn, timeout=0):
+    waited = 0
+    while not fn():
+        await _sim.sleep(10)
+        waited += 10
+        if timeout and waited >= timeout:
+            return False
+    return True
+runloop.until = _until
+async def _wait():
+    while runloop._tasks:
+        t = runloop._tasks.pop(0)
+        await t
+runloop._wait = _wait
+def _cancel():
+    for t in runloop._tasks:
+        t.cancel()
+    runloop._tasks.clear()
+runloop._cancel = _cancel
+
+# color, for programs that import it
+color = _module("color")
+for _i, _n in enumerate(["BLACK", "MAGENTA", "PURPLE", "BLUE", "AZURE", "TURQUOISE", "GREEN", "YELLOW", "ORANGE", "RED", "WHITE"]):
+    setattr(color, _n, _i)
+`;
+
+/** Load Pyodide once, from public/pyodide (a plain script tag: Vite must not bundle it). */
+export async function loadPython(): Promise<Pyodide> {
+  if (!loading) {
+    loading = new Promise<void>((res, rej) => {
+      const w = window as unknown as { loadPyodide?: unknown };
+      if (w.loadPyodide) return res();
+      const s = document.createElement("script");
+      s.src = `${BASE}pyodide/pyodide.js`;
+      s.onload = () => res();
+      s.onerror = () => rej(new Error("Couldn't load Python. Run `bun install` to copy it into public/pyodide."));
+      document.head.appendChild(s);
+    }).then(() => (window as unknown as { loadPyodide: (o: object) => Promise<Pyodide> }).loadPyodide({ indexURL: `${BASE}pyodide/` }));
+    loading.catch(() => { loading = null; });
+  }
+  return loading;
+}
+
+export interface RunHandle { done: Promise<void>; stop: () => void }
+
+/** Run a hub program. Resolves when it finishes, rejects with a readable error. */
+export async function runProgram(code: string, sim: SimHub, out: (line: string) => void): Promise<RunHandle> {
+  const py = await loadPython();
+  py.setStdout({ batched: (s: string) => out(s) });
+  py.setStderr({ batched: (s: string) => out(s) });
+  // fresh modules every run
+  await py.runPythonAsync(`
+import sys
+for _m in ["hub", "hub.light_matrix", "hub.sound", "motor", "motor_pair", "distance_sensor", "runloop", "color", "_sim"]:
+    sys.modules.pop(_m, None)
+`);
+  const P = (p: string) => p as Port;
+  py.registerJsModule("_sim", {
+    write: (t: string) => sim.write(t), clear: () => sim.clear(), beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
+    run: (p: string, v: number) => sim.run(P(p), v), stop: (p: string) => sim.stop(P(p)),
+    runForDegrees: (p: string, d: number, v: number) => sim.runForDegrees(P(p), d, v),
+    runForTime: (p: string, ms: number, v: number) => sim.runForTime(P(p), ms, v),
+    runToRelativePosition: (p: string, pos: number, v: number) => sim.runToRelativePosition(P(p), pos, v),
+    relativePosition: (p: string) => sim.relativePosition(P(p)), resetRelativePosition: (p: string, pos: number) => sim.resetRelativePosition(P(p), pos),
+    absolutePosition: (p: string) => sim.absolutePosition(P(p)), velocity: (p: string) => sim.velocity(P(p)),
+    pair: (id: number, l: string, r: string) => sim.pair(id, P(l), P(r)),
+    move: (id: number, s: number, v: number) => sim.move(id, s, v), moveTank: (id: number, l: number, r: number) => sim.moveTank(id, l, r),
+    moveForDegrees: (id: number, d: number, s: number, v: number) => sim.moveForDegrees(id, d, s, v),
+    moveTankForDegrees: (id: number, d: number, l: number, r: number) => sim.moveTankForDegrees(id, d, l, r),
+    moveForTime: (id: number, ms: number, s: number, v: number) => sim.moveForTime(id, ms, s, v),
+    stopPair: (id: number) => sim.stopPair(id),
+    distance: (p: string) => sim.distance(P(p)),
+    sleep: (ms: number) => sim.sleep(ms),
+  });
+  return start(py, code, sim);
+}
+
+async function start(py: Pyodide, code: string, sim: SimHub): Promise<RunHandle> {
+  const globals = py.globals.get("dict")();
+  await py.runPythonAsync(SHIM, { globals });
+  const user = py.globals.get("dict")();
+  let stopped = false;
+  const done = (async () => {
+    try {
+      await py.runPythonAsync(code, { globals: user, filename: "program.py" });
+      await py.runPythonAsync("import runloop\nawait runloop._wait()", { globals: user });
+    } catch (e) {
+      if (stopped) return;
+      throw new Error(cleanError(String(e)));
+    } finally {
+      sim.stopAll();
+    }
+  })();
+  return {
+    done,
+    stop: () => {
+      stopped = true;
+      try { py.runPython("import runloop\nrunloop._cancel()", { globals: user }); } catch { /* not started */ }
+      sim.stopAll();
+    },
+  };
+}
+
+/** Keep the part of a Python traceback that points at the user's code. */
+function cleanError(msg: string) {
+  const lines = msg.split("\n");
+  const i = lines.findIndex(l => l.includes('File "program.py"'));
+  // drop the simulator's own frames (File "<exec>", and the line under each)
+  const out = (i >= 0 ? lines.slice(i) : lines.slice(-3)).filter((l, k, all) => !l.includes("_pyodide") && !l.includes('File "<exec>"') && !(k > 0 && all[k - 1].includes('File "<exec>"') && /^\s{4}/.test(l)));
+  return out.join("\n").trim();
+}
