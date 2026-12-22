@@ -20,7 +20,7 @@ bun install
 bun run dev       # http://localhost:4321, the app at /app/
 bun run check     # types for the site and the app, and the app's tests
 bun run build     # both into dist/, then checks internal links
-bun run preview   # serves dist/
+bun run preview   # serves dist/, and the agents' server at /mcp
 ```
 
 ## What is where
@@ -33,7 +33,7 @@ More in the docs: [project structure](https://robots.flooper.me/docs/structure/)
 
 ## Deployment
 
-`dist/` is static and is served by Cloudflare (`wrangler.jsonc`). A push to `main` deploys it when the repository has the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them, CI only checks and builds.
+`dist/` is static and is served by Cloudflare (`wrangler.jsonc`), with a small Worker for `/mcp` and the libraries agents make there. A push to `main` deploys it when the repository has the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them, CI only checks and builds.
 
 ## Licence
 

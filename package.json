@@ -11,7 +11,7 @@
     "build": "astro build && bun run --cwd app build --outDir ../dist/app --emptyOutDir && bun run --cwd app build:agent && bun scripts/check-links.mjs",
     "check": "bun scripts/check.mjs",
     "check:links": "bun scripts/check-links.mjs",
-    "preview": "astro preview",
+    "preview": "wrangler dev",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

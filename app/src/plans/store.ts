@@ -53,6 +53,8 @@ export const mechProgramId = (id: string, program: string | number) => `m-${id}-
 const EXTRAS = (id: string) => [`missing:${id}`, ...[programId(id), ...(planById(id)?.mech?.programs ?? []).map(p => mechProgramId(id, p.id))].flatMap(p => [`code:${p}`, `prog:${p}`])];
 /** Forget what was saved about a plan: ticked parts, edited code. */
 export const dropExtras = (id: string) => EXTRAS(id).forEach(dropStore);
+/** Forget code typed in the code editor: the plan itself has the newer one. */
+export const dropCode = (plan: Plan) => [programId(plan.id), ...(plan.mech?.programs ?? []).map(p => mechProgramId(plan.id, p.id))].forEach(p => dropStore(`code:${p}`));
 /** Delete a plan, with what was saved about it. Returns a function that puts everything back. */
 export function deletePlan(id: string): () => void {
   const plan = ownPlan(id);

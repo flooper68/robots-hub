@@ -92,6 +92,31 @@ const INFO: Record<string, Info> = {
     desc: "A wheel with a rubber tyre for grip.",
     tip: "One turn moves the robot forward by the tyre's circumference: π × diameter.",
   },
+  beam2: {
+    cat: "Beams", connects: "An axle in one hole, a pin in the other", size: () => "2 holes long",
+    desc: "A short arm. On an axle it is a crank: the pin in its round hole goes round the axle.",
+    tip: "The pin is one hole from the axle, so it moves a rod by two holes.",
+  },
+  link: {
+    cat: "Beams", connects: "Pins in the holes at its ends", size: () => "5 holes between its ends",
+    desc: "A thin link, free to swing on the pins at both ends.",
+    tip: "It reaches as far as a beam with 6 holes, and has none in between.",
+  },
+  hframe: {
+    cat: "Frames", connects: "Pins in its holes", size: () => "3×5 holes",
+    desc: "A stiff frame in the shape of an H.",
+    tip: "Two beams pinned to it stay parallel.",
+  },
+  qrack: {
+    cat: "Gears", connects: "Pins and axles in its holes; its teeth mesh with a gear", size: () => "a quarter of a circle, 10 holes from its middle",
+    desc: "A curved rack. Four of them make a ring that a gear turns.",
+    tip: "Its position is the middle of the circle, not the part itself.",
+  },
+  pulley: {
+    cat: "Wheels", connects: "Axle through the cross hole; a belt round it",
+    desc: "A wheel with a groove. A belt round two of them turns both the same way.",
+    tip: "A belt can slip, so use gears where the position matters.",
+  },
 };
 
 /** Parts that only appear in the library: what their kind of part is for. */

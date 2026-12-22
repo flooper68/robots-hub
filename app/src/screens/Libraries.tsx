@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { copyOf, RobotThumb } from "../components/PlanList";
 import { MechanismThumb, myName } from "../components/MechanismList";
 import { toast } from "../components/Toasts";
-import { Dot, Icon } from "../components/ui";
+import { Dot, Icon, Seg } from "../components/ui";
 import { CAT_COLOR } from "../library/mechanisms";
 import { fileName, MAX_BYTES, newLibrary, PlanFileError, writeLibrary } from "../plans/file";
 import { fetchLibrary, findLibrary, hostOf, keepLibrary, libraryById, linkOf, removeLibrary, useLibraries, type Found, type Library } from "../plans/libraries";
 import { LONG_LINK, openHash, openLink, pack, readSource } from "../plans/link";
 import { LIMITS, type Plan } from "../plans/plan";
 import { projectOf, usePlans, withCode } from "../plans/store";
+import { useSiteTools } from "../sitetools";
+import { useStore } from "../state";
 
 const GUIDE = "https://robots.flooper.me/agent/guide.md";
 const PROMPT = `Read ${GUIDE} and make me a library with `;
+const SERVER = "https://robots.flooper.me/mcp";
 const says = (e: unknown) => (e instanceof PlanFileError ? e.message : "This library can't be read.");
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** "2 robots, 5 mechanisms" */
@@ -28,6 +31,45 @@ function save(text: string, name: string) {
   a.href = url; a.download = fileName(name).replace(".robot-plan", ".library"); a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   toast(`Saved as ${a.download}.`);
+}
+
+const Copy = ({ text, show = text, done }: { text: string; show?: string; done: string }) => (
+  <div className="promptbox"><code>{show}</code><button className="btn" onClick={() => void copyText(text, done)}><Icon name="copy" size={13} />Copy</button></div>
+);
+type Way = "address" | "page" | "computer";
+/** Three ways to let an agent build: the site's MCP server, the open page's own tools (WebMCP), and the tool for one computer. */
+function WithAgent() {
+  const [way, setWay] = useStore<Way>("agent:way", "address"), tools = useSiteTools();
+  return (
+    <>
+      <p className="body">An agent can build robots and mechanisms for you, check them, and turn the motors to see that they work.</p>
+      <Seg label="Way to connect" value={way} onChange={setWay} options={[["address", "In a chat app"], ["page", "In this page"], ["computer", "On your computer"]]} />
+      {way === "address" && <>
+        <ol className="ways">
+          <li>Copy the address of Robots Hub's MCP server.<Copy text={SERVER} done="Address copied." /></li>
+          <li>In Claude, open <b>Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>, and paste it. It needs no sign-in. Other apps that take an MCP server by its address work too.</li>
+          <li>Ask for something.<Copy text="Use Robots Hub to make me a library with " show="Use Robots Hub to make me a library with …" done="Copied. Paste it and say what you want." /></li>
+        </ol>
+        <p className="muted small">The agent gives you a link. The library is kept on this site, and deleted when nobody opens it for 180 days. <a href="/docs/make-a-library/#in-a-chat-app">More about this</a></p>
+      </>}
+      {way === "page" && <>
+        <p className={`sitetools${tools ? " on" : ""}`} role="status"><Dot color={tools ? "#12866F" : "#C4C7CC"} />{tools ? `This browser can use the page's tools. ${tools} are ready.` : "This browser doesn't offer a page's tools to an agent."}</p>
+        <ol className="ways">
+          <li>{tools ? "Open the agent that belongs to this browser." : <>Open this page in the built-in browser of the <b>ChatGPT desktop app</b>, or in <b>Opera</b>, which has its own AI.</>}</li>
+          <li>Ask for something.<Copy text="Use this page's tools to make me a mechanism that lifts and tips a bucket." done="Copied. Paste it to the agent." /></li>
+          <li>Watch it in the editor. <b>Undo</b> takes back what the agent did, one change at a time.</li>
+        </ol>
+        <p className="muted small">This is WebMCP. It is new, and few browsers have it. What the agent makes is saved in this browser, like your own. <a href="/docs/make-a-library/#in-the-page-webmcp">Which browsers, and how to turn it on in Chrome</a></p>
+      </>}
+      {way === "computer" && <>
+        <ol className="ways">
+          <li>Give this to an agent that can run commands, such as Claude Code or Codex, and say what you want.<Copy text={PROMPT} show={`${PROMPT}…`} done="Copied. Paste it and say what you want." /></li>
+          <li>It asks to download one file, which needs Node.js, and gives you a link at the end.</li>
+        </ol>
+        <p className="muted small">Nothing is uploaded: the whole library is in the link. <a href="/docs/make-a-library/#on-your-computer">More about this</a></p>
+      </>}
+    </>
+  );
 }
 
 /** The libraries opened in this browser, and how to open or make one. */
@@ -87,9 +129,7 @@ export function Libraries() {
         </section>
         <section className="libbox">
           <h2 className="h2">Make one with an agent</h2>
-          <p className="body">An agent that can run commands on your computer, such as Claude Code or Codex, can build and check a library for you. Give it this, and say what should be in it:</p>
-          <div className="promptbox"><code>{PROMPT}…</code><button className="btn" onClick={() => void copyText(PROMPT, "Copied. Paste it and say what you want.")}><Icon name="copy" size={13} />Copy</button></div>
-          <p className="muted" style={{ fontSize: 12 }}>It ends with a link that has the whole library in it, so there is nothing to host. <a href="/docs/make-a-library/">How it works</a></p>
+          <WithAgent />
         </section>
       </div></div>
     </>

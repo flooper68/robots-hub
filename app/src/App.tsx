@@ -8,6 +8,7 @@ import { Empty, project, robotById, useRobot } from "./screens/common";
 import { isPlanId } from "./plans/plan";
 import { ownPlan, planById } from "./plans/store";
 import { startLibraries } from "./plans/libraries";
+import { hasSiteTools } from "./sitetools";
 import { Libraries, LibraryPage, OpenLibrary } from "./screens/Libraries";
 import { Editor } from "./screens/Editor";
 import { Toasts } from "./components/Toasts";
@@ -48,6 +49,8 @@ function Main() {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { preloadRealParts(bootProgress).then(() => setLoaded(true), () => setLoaded(true)); }, []);
   useEffect(() => { if (loaded) bootDone(); }, [loaded]);
+  // the page's tools for agents, only where the browser has a place for them (WebMCP)
+  useEffect(() => { if (loaded && hasSiteTools()) void import("./webmcp").then(m => m.offerTools()); }, [loaded]);
   useEffect(() => {
     const on = () => setRoute(parse(location.hash));
     addEventListener("hashchange", on);

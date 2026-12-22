@@ -28,7 +28,13 @@ function useHistory(plan: Plan) {
   const past = useRef<Plan[]>([]), future = useRef<Plan[]>([]);
   const last = useRef({ tag: "", at: 0 });
   const [saved, setSaved] = useState(true);
-  const write = useCallback((p: Plan) => { setSaved(savePlan({ ...p, updated: Date.now() })); }, []);
+  const own = useRef(plan), seen = useRef(plan), outside = useRef(0);
+  const write = useCallback((p: Plan) => { own.current = { ...p, updated: Date.now() }; setSaved(savePlan(own.current)); }, []);
+  // someone else changed it: an agent through the page's tools, or another tab. That can be undone here too.
+  if (seen.current !== plan) {
+    if (own.current !== plan && seen.current.id === plan.id) { past.current = [...past.current.slice(-99), seen.current]; future.current = []; last.current = { tag: "", at: 0 }; outside.current++; }
+    seen.current = plan;
+  }
   const change = useCallback((next: Plan, tag = "") => {
     const now = Date.now();
     if (!tag || tag !== last.current.tag || now - last.current.at > 1500) past.current = [...past.current.slice(-99), plan];
@@ -45,7 +51,7 @@ function useHistory(plan: Plan) {
     write(p);
     return true;
   };
-  return { change, saved, undo: step(past, future), redo: step(future, past), canUndo: past.current.length > 0, canRedo: future.current.length > 0 };
+  return { change, saved, undo: step(past, future), redo: step(future, past), canUndo: past.current.length > 0, canRedo: future.current.length > 0, outside: outside.current };
 }
 
 /**
@@ -54,7 +60,7 @@ function useHistory(plan: Plan) {
  * somewhere, and it snaps to the holes and pins that would join it.
  */
 export function Editor({ plan }: { plan: Plan }) {
-  const { change, saved, undo, redo, canUndo, canRedo } = useHistory(plan);
+  const { change, saved, undo, redo, canUndo, canRedo, outside } = useHistory(plan);
   const { parts, steps } = plan;
   const [step, setStep] = useState(() => Math.max(0, steps.length - 1));
   const at = Math.min(step, steps.length - 1);
@@ -70,6 +76,8 @@ export function Editor({ plan }: { plan: Plan }) {
   const [choice, setChoice] = useState<Choice>({});
   const [like, setLike] = useState(() => new THREE.Quaternion());
   const [camera, setCamera] = useState(() => ({ n: 0, spec: cameraFor(parts) }));
+  // what an agent adds may be in a later step, or out of view, and the numbers of the parts may have changed
+  useEffect(() => { if (outside) { setSel(null); setHeld(null); setMarked(null); setStep(steps.length - 1); setCamera(c => ({ n: c.n + 1, spec: cameraFor(parts) })); } }, [outside]); // eslint-disable-line react-hooks/exhaustive-deps
   const [side, setSide] = useState<"steps" | "about">("steps");
   const what = plan.mech ? "mechanism" : "plan", home = plan.mech ? "#/mechanisms" : "#/robot";
   const view = useRef(new THREE.Vector3(0, -0.4, -0.8));
