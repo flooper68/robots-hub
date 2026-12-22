@@ -78,6 +78,8 @@ export interface Mechanism {
   /** Joints that close a loop (a linkage): kept by the solver, not by the tree. */
   loops: Relation[];
   issues: string[];
+  /** The same issues that point at single parts, for screens that name them. */
+  faults: { kind: "unfit" | "empty"; parts: number[] }[];
   /** Placement indices in each body. */
   members: Map<number, number[]>;
 }
@@ -113,6 +115,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
   const nodeKey = new Map<string, number>();
   const nodePlacement: number[] = [];
   const issues: string[] = [];
+  const faults: Mechanism["faults"] = [];
   const conns: WConn[] = [];
   const raw: Relation[] = [];
   let rootNode = -1;
@@ -164,7 +167,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
       if (overlap < 0.2) continue;
       (maleHits.get(m) ?? maleHits.set(m, new Set()).get(m)!).add(f.placement);
       if (m.kind === "axle" && f.kind === "axleHole") uf.union(m.node, f.node);
-      else if (m.kind === "pin" && f.kind === "axleHole") issues.push(`A round pin of part #${m.placement} is in a cross-shaped hole of part #${f.placement}; it won't fit.`);
+      else if (m.kind === "pin" && f.kind === "axleHole") faults.push({ kind: "unfit", parts: [m.placement, f.placement] }), issues.push(`A round pin of part #${m.placement} is in a cross-shaped hole of part #${f.placement}; it won't fit.`);
       else if (m.kind === "pin") raw.push({ a: m.node, b: f.node, type: "revolute", p: m.P.clone(), dir: m.A.clone() });
       else cylContacts.push({ m, f });
     }
@@ -173,7 +176,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
     const pl = placements[m.placement];
     if (pl.part === "axle" || pl.part === "cable") continue;
     const hits = maleHits.get(m)?.size ?? 0;
-    if (hits < 1) issues.push(`Pin #${m.placement} (${pl.part}) isn't in any hole.`);
+    if (hits < 1) faults.push({ kind: "empty", parts: [m.placement] }), issues.push(`Pin #${m.placement} (${pl.part}) isn't in any hole.`);
   }
 
   // --- 2. axles turning in round holes: does something stop them sliding? ----
@@ -335,7 +338,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
   const wheels: WheelInfo[] = conns.filter(c => c.kind === "wheel").map(c => ({ body: find(c), center: c.P.clone(), axis: c.A.clone(), r: c.r ?? 1, grounded: Math.abs(c.P.y - (c.r ?? 1)) < 0.2 }));
   const sensors: SensorInfo[] = conns.filter(c => c.kind === "sensor").map(c => ({ body: find(c), pos: c.P.clone(), dir: c.A.clone(), placement: c.placement }));
 
-  return { bodyOf, bodies, root, joints, jointOfChild, couplings, wheels, sensors, floating, loops, issues, members };
+  return { bodyOf, bodies, root, joints, jointOfChild, couplings, wheels, sensors, floating, loops, issues, faults, members };
 }
 
 /**

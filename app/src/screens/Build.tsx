@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { PartDialog, type DialogPart } from "../components/PartDialog";
 import { partKey } from "../projects/bom";
 import { Split } from "../components/Split";
 import { Icon, PlayIcon } from "../components/ui";
 import { buildSteps, useProgress } from "../progress";
-import { ModelThumb, Thumb } from "../scene/Thumbs";
+import { Thumb } from "../scene/Thumbs";
+import { NewPlan, PlanRow, RobotThumb, saveFile, useImport } from "../components/PlanList";
+import { usePlans } from "../plans/store";
 import { PROJECTS } from "../projects";
 import { MechChip, ModelPreview, project, RobotCrumb, stepNo } from "./common";
 
@@ -78,23 +80,50 @@ export function Build() {
   );
 }
 
-/** Build: every robot you can make, one row each. */
+/** Build: every robot you can make, and the plans you made yourself, one row each. */
 export function Robots() {
+  const plans = usePlans();
+  const files = useImport();
+  const [making, setMaking] = useState(false);
+  const close = useCallback(() => setMaking(false), []);
+  const mine = (
+    <section aria-label="Your plans">
+      <div className="grouphead">Your plans <span className="n">{plans.length}</span>
+        {plans.length > 1 && <button className="linkbtn" style={{ marginLeft: "auto" }} onClick={() => saveFile(plans)}>Export all</button>}
+      </div>
+      {plans.map(p => <PlanRow key={p.id} plan={p} />)}
+      {!plans.length && (
+        <button className="promo" onClick={() => setMaking(true)}>
+          <span className="icontile"><Icon name="plus" /></span>
+          <span style={{ display: "flex", flexDirection: "column", gap: 2 }}><b style={{ fontWeight: 500 }}>Make a plan of your own</b><span className="muted" style={{ fontSize: 12 }}>From an empty table or a copy of a robot. It is saved in this browser, and you can export it to a file.</span></span>
+          <Icon name="arrow" />
+        </button>
+      )}
+    </section>
+  );
   return (
     <>
       <header className="header">
         <span className="title">Robots</span>
         <span className="sub">{PROJECTS.length} robots, all from the core and expansion sets</span>
+        <div className="right">
+          <button className="btn" onClick={files.open}><Icon name="import" size={13} />Import</button>
+          <button className="btn primary" onClick={() => setMaking(true)}><Icon name="plus" size={13} width={2.2} />New plan</button>
+        </div>
       </header>
+      {files.ui}
+      {making && <NewPlan onClose={close} />}
       <div className="content">
         <div className="pane" style={{ flex: 1 }}>
+          {files.error}
+          {plans.length > 0 && mine}
           <div className="grouphead">Robots <span className="n">{PROJECTS.length}</span></div>
           {PROJECTS.map(r => {
             const motors = r.placements.filter(p => p.part === "motorM" || p.part === "motorL").length;
             const sensors = r.placements.filter(p => p.part === "distance").length;
             return (
               <a key={r.id} className="robotrow" href={`#/robot/${r.id}`}>
-                <span className="img"><ModelThumb id={"robot:" + r.id} placements={r.placements.filter(p => !p.prop && p.part !== "cable" && !r.steps[p.step]?.program)} /></span>
+                <span className="img"><RobotThumb robot={r} /></span>
                 <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                   <span style={{ fontWeight: 600, fontSize: 15 }}>{r.name}</span>
                   <span className="body" style={{ fontSize: 13 }}>{r.blurb}</span>
@@ -110,6 +139,7 @@ export function Robots() {
               </a>
             );
           })}
+          {plans.length === 0 && mine}
         </div>
       </div>
     </>

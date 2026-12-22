@@ -7,6 +7,10 @@ import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
 import { usePhysics } from "../sim/usePhysics";
 import { buildSteps } from "../progress";
+import { toast } from "../components/Toasts";
+import { saveFile } from "../components/PlanList";
+import { projectToPlan } from "../plans/plan";
+import { freeName, planById, savePlan } from "../plans/store";
 import { programCamera, programStep, project } from "./common";
 
 /**
@@ -44,6 +48,12 @@ export function Overview() {
   }, []);
   function stop() { handle.current?.stop(); setState("idle"); setLine(""); }
 
+  const plan = planById(project.id);
+  function duplicate() {
+    const p = projectToPlan(project, freeName(`My ${project.name.toLowerCase()}`));
+    if (savePlan(p)) toast(`Copied as “${p.name}”.`); else toast("This browser didn't save the copy. Export it to a file to keep it.", { bad: true });
+    location.hash = `#/edit/${p.id}`;
+  }
   const steps = buildSteps(project);
   const devices = project.components.filter(c => c.port);
   const motors = project.placements.filter(p => p.part === "motorM" || p.part === "motorL").length;
@@ -56,7 +66,12 @@ export function Overview() {
           <a href="#/build" className="muted">Robots</a><span className="sep">/</span>
           <span style={{ fontWeight: 500 }}>{project.name}</span>
         </nav>
-        <div className="right"><a className="btn primary" href={`#/play/${steps[0]}`}><PlayIcon />Start building</a></div>
+        <div className="right">
+          {plan
+            ? <><a className="btn" href={`#/edit/${plan.id}`}><Icon name="pencil" size={13} />Edit</a><button className="btn" onClick={() => saveFile([plan])}><Icon name="export" size={13} />Export</button></>
+            : <button className="btn" onClick={duplicate}><Icon name="copy" size={13} />Copy to your plans</button>}
+          <a className="btn primary" href={`#/play/${steps[0]}`}><PlayIcon />Start building</a>
+        </div>
       </header>
       <div className="content">
         <Split id="overview" initial={400} min={320} max={620}>
@@ -91,7 +106,7 @@ export function Overview() {
                 <span className="chip">{project.time}</span>
                 <span className="chip">{partCount} parts</span>
                 <span className="chip">{motors} motor{motors === 1 ? "" : "s"}</span>
-                <span className="chip">{project.programs.length} programs</span>
+                <span className="chip">{project.programs.length} program{project.programs.length === 1 ? "" : "s"}</span>
                 <span className="chip">{project.level}</span>
               </span>
             </div>
@@ -115,7 +130,7 @@ export function Overview() {
               <h2 className="h2">Next</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <a className="linkcard" href={`#/play/${steps[0]}`}><Icon name="build" /><span><b style={{ fontWeight: 500 }}>Build it</b><br /><span className="note">{steps.length} small steps, one part at a time</span></span><span className="muted">→</span></a>
-                <a className="linkcard" href="#/program"><Icon name="program" /><span><b style={{ fontWeight: 500 }}>Program it</b><br /><span className="note">{project.programs.length} programs, from the one above to challenges</span></span><span className="muted">→</span></a>
+                <a className="linkcard" href="#/program"><Icon name="program" /><span><b style={{ fontWeight: 500 }}>Program it</b><br /><span className="note">{plan ? "Write Python for it and run it on the model" : `${project.programs.length} programs, from the one above to challenges`}</span></span><span className="muted">→</span></a>
                 <a className="linkcard" href="#/anatomy"><Icon name="anatomy" /><span><b style={{ fontWeight: 500 }}>See how it works</b><br /><span className="note">Every part, named, with what it does</span></span><span className="muted">→</span></a>
               </div>
             </section>

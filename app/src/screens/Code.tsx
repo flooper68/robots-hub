@@ -234,7 +234,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
         <div>
           <a className="btn ghost" href={bench.back.href}><Icon name="back" />{bench.back.label}</a>
           <span className="vdiv" />
-          {!program.id.startsWith("m-") && <span className="mono muted" style={{ fontSize: 12 }}>{program.id}</span>}<span style={{ fontWeight: 500 }}>{program.title}</span>
+          {!/^(m|plan)-/.test(program.id) && <span className="mono muted" style={{ fontSize: 12 }}>{program.id}</span>}<span style={{ fontWeight: 500 }}>{program.title}</span>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button className="btn primary tool" onClick={run} disabled={running} style={{ paddingLeft: 10 }}><PlayIcon />{running ? "Running…" : "Run"}<span className="kbd-d">⌘↵</span></button>

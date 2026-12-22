@@ -19,7 +19,7 @@ Both fixes came from building the real thing. A guide is hooked round one mast, 
 - **Motor behaviour.** Torque and friction are approximate. Acceleration is ignored, and so is the battery.
 - **Collisions while driving.** The forklift, rover and windmill don't check for them. The rover can drive through its box if the program tells it to.
 - **Sensor trouble.** The distance sensor is exact to the millimetre, and sees only the box or the pallet. A real one is noisier and sees your furniture.
-- **Cables.** They are drawn, but they don't pull, catch or fall out.
+- **Cables.** They are drawn on the built-in robots, but they don't pull, catch or fall out.
 - **The hub's Python.** Here it is full CPython with its standard library. An `import` that works on screen can fail on the hub.
 
 ## What it is good for
