@@ -20,7 +20,7 @@ const nX: V = [-1, 0, 0], nY: V = [0, -1, 0];
 export const PALETTE: Record<string, string> = { "322": PLASTIC.azure, "14": PLASTIC.yellow, "15": PLASTIC.white, "0": PLASTIC.black, "71": PLASTIC.lightGrey, "72": PLASTIC.darkGrey, "19": PLASTIC.tan, "4": PLASTIC.red, "1": PLASTIC.blue };
 
 // liftarm: LDraw length along z (centred), holes along y, width x → ours: length +x from hole 0, holes z, width y
-export const BEAM_ID: Record<number, string> = { 3: "32523", 5: "32316", 7: "32524", 9: "40490", 11: "32525", 13: "41239", 15: "32278" };
+export const BEAM_ID: Record<number, string> = { 1: "18654", 3: "32523", 5: "32316", 7: "32524", 9: "40490", 11: "32525", 13: "41239", 15: "32278" };
 export function RealBeam({ n, color }: { n: number; color?: string }) {
   return <LDrawPart id={BEAM_ID[n]} color={color ?? PLASTIC.black} colors={PALETTE} align={ldrawBasis(Y, Z, X, [(n - 1) / 2, 0, 0])} />;
 }
