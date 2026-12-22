@@ -33,8 +33,9 @@ export const PlayIcon = ({ size = 12 }: { size?: number }) => (
 export const StopIcon = ({ size = 12 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" /></svg>
 );
-export const ForkliftMark = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#18191B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4v14h9M5 11h6M18 4v16" /></svg>
+/** The logo: a head made of kit parts. Same drawing as the site's favicon. */
+export const Mark = () => (
+  <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F2C94C" /><rect x="3.5" y="5" width="25" height="14" rx="7" fill="#18191B" /><circle cx="10.5" cy="12" r="3.5" fill="#F2C94C" /><path d="M17.8 12h7.4M21.5 8.3v7.4" stroke="#F2C94C" strokeWidth="2.7" /><rect x="8.5" y="21.5" width="15" height="5.5" rx="2.75" fill="#18191B" /></svg>
 );
 
 export type Status = "done" | "progress" | "todo" | "missing";

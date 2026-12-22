@@ -3,7 +3,7 @@ import { useProgress } from "../progress";
 import { PROJECTS } from "../projects";
 import { MECHANISMS } from "../library/mechanisms";
 import { ModelThumb } from "../scene/Thumbs";
-import { ForkliftMark, Icon } from "./ui";
+import { Icon, Mark } from "./ui";
 
 export type Section = "robots" | "overview" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "audit";
 const ROBOT_SECTIONS: Section[] = ["overview", "build", "program", "anatomy", "checklist"];
@@ -49,7 +49,7 @@ export function Sidebar({ section }: { section: Section }) {
   }
   return (
     <aside className="side" aria-label="Sidebar">
-      <div className="logo"><div className="logo-tile"><ForkliftMark /></div><b>Robots Hub</b></div>
+      <div className="logo"><Mark /><b>Robots Hub</b></div>
       <nav className="navgroup" aria-label="Main">
         {item("#/build", "Robots", "model", "robots", String(PROJECTS.length))}
       </nav>

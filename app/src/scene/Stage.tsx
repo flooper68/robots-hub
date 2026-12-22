@@ -43,6 +43,13 @@ function CameraRig({ spec, resetKey, autoRotate }: { spec: CameraSpec; resetKey:
   );
 }
 
+/** Development only: lets scripts/landing/*.mjs read the scene (for the website's 3D model and videos). */
+function DevHandle() {
+  const state = useThree();
+  useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __stage: unknown }).__stage = { ...state, THREE }; }, [state]);
+  return null;
+}
+
 /** Pulses every highlighted material together. */
 function HighlightPulse() {
   useFrame(({ clock }) => {
@@ -86,6 +93,7 @@ export function Stage({ children, camera, resetKey, autoRotate = false, shadowSi
       </Environment>
       <ContactShadows position={[0, 0.005, 0]} opacity={0.42} scale={shadowSize} blur={2.2} far={18} resolution={1024} color="#1b2a33" />
       <HighlightPulse />
+      <DevHandle />
       <CameraRig spec={camera} resetKey={resetKey} autoRotate={autoRotate} />
       {children}
     </Canvas>

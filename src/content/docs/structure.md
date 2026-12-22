@@ -18,6 +18,8 @@ Both end up in `dist/`, which is served as static files. There is no server code
 | `src/content/docs/` | These pages, in Markdown |
 | `src/config/docs.ts` | Their order in the menu |
 | `src/lib/credits.ts` | Reads part authors and licences from the packed files at build time |
+| `src/scripts/` | The landing page's 3D forklift, build steps and videos |
+| `scripts/landing/` | Exports that forklift and its recorded run from the app, and records the videos |
 | `scripts/check-links.mjs` | Fails the build on a broken internal link |
 
 ## The app
