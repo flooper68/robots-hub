@@ -45,6 +45,8 @@ export type HubEvent =
 
 export class SimHub {
   time = 0;
+  /** Goes up whenever something a program may be waiting for has happened. */
+  woke = 0;
   motors: Partial<Record<Port, Motor>> = {};
   pairs = new Map<number, [Port, Port]>();
   matrix = "";
@@ -96,10 +98,11 @@ export class SimHub {
     }
     const due = this.timers.filter(t => t.at <= this.time);
     this.timers = this.timers.filter(t => t.at > this.time);
+    this.woke += due.length;
     due.forEach(t => t.done());
   }
 
-  private finish(m: Motor) { m.mode = "idle"; m.speed = 0; const d = m.done; m.done = undefined; d?.(); }
+  private finish(m: Motor) { m.mode = "idle"; m.speed = 0; const d = m.done; m.done = undefined; if (d) { this.woke++; d(); } }
 
   // --- motor ---------------------------------------------------------------
   run(port: Port, velocity: number) { const m = this.m(port); this.finish(m); m.mode = "run"; m.speed = velocity; }

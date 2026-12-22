@@ -17,7 +17,6 @@ import { Stage } from "../scene/Stage";
 import { Trace } from "../scene/Trace";
 import { dynOptions, pointAt } from "../library/mech/kit";
 import { Dynamics, loadRapier } from "../sim/dynamics";
-import { USES } from "../library/mech/uses";
 import { ModelThumb, Thumb } from "../scene/Thumbs";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
@@ -309,19 +308,19 @@ function MechanismDetail({ m }: { m: Mechanism }) {
               </div>
               {log.length > 0 && <pre className="minilog">{log.join("\n")}</pre>}
             </section>
-            {USES[m.id] && (
+            {m.uses && (
               <section className="asec" style={{ padding: 0 }}>
                 <h2 className="h2">Where it's used</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {USES[m.id].examples.map(([t, d]) => (
+                  {m.uses.examples.map(([t, d]) => (
                     <div key={t} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                       <b style={{ fontWeight: 500 }}>{t}</b>
                       <span className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>{d}</span>
                     </div>
                   ))}
                 </div>
-                {USES[m.id].history && (
-                  <div className="historybox"><span className="eyebrow">A bit of history</span><span>{USES[m.id].history}</span></div>
+                {m.uses.history && (
+                  <div className="historybox"><span className="eyebrow">A bit of history</span><span>{m.uses.history}</span></div>
                 )}
               </section>
             )}

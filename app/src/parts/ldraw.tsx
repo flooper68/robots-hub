@@ -1,6 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
-import { LDrawLoader } from "three/examples/jsm/loaders/LDrawLoader.js";
 import { getMaterial, LookContext, type Finish } from "./materials";
 
 /** Where the app is served from ("/" in development; a sub-folder when built for a site). */
@@ -12,25 +11,9 @@ const BASE = import.meta.env.BASE_URL;
  * The parts are © their LDraw authors, CC BY 2.0 / 4.0.
  */
 
-
 interface Template {
   meshes: { geometry: THREE.BufferGeometry; slots: { code: string; hex: string; start: number; count: number }[] }[];
   edges: THREE.BufferGeometry[];
-  conditional: THREE.LineSegments[];
-}
-
-let loaderPromise: Promise<LDrawLoader> | null = null;
-function getLoader() {
-  if (!loaderPromise) {
-    loaderPromise = (async () => {
-      const loader = new LDrawLoader();
-      loader.smoothNormals = true;
-      (loader as unknown as { setPartsLibraryPath: (p: string) => void }).setPartsLibraryPath(`${BASE}ldraw/lib/`); // sub-files, for the ones it asks for before reading them from the pack
-      await loader.preloadMaterials(`${BASE}ldraw/LDConfig.ldr`);
-      return loader;
-    })();
-  }
-  return loaderPromise;
 }
 
 /** Keep only triangles / lines whose centre passes `keep` (LDraw coordinates, LDU). */
@@ -76,7 +59,6 @@ function splitTemplate(t: Template, keep: (c: THREE.Vector3) => boolean): Templa
       return { geometry: g, slots: m.slots };
     }).filter(m => m.geometry.getAttribute("position").count > 0),
     edges: t.edges.map(e => filterGeometry(e, keep, 2)),
-    conditional: [],
   };
 }
 
@@ -93,53 +75,30 @@ export function loadPiece(id: string, select?: { name: string; keep: (c: THREE.V
   return t;
 }
 
-/**
- * Load a packed part. The loader looks for references like s\\x.dat and 48\\x.dat under
- * parts/ and p/, where the sub-files inside the pack aren't, and would ask the server for
- * hundreds of files that don't exist. Mapping those names to themselves keeps it in the pack.
- */
-async function loadPack(loader: LDrawLoader, url: string): Promise<THREE.Group> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  const text = await res.text();
-  const { fileMap } = loader as unknown as { fileMap: Record<string, string> };
-  for (const [, ref] of text.matchAll(/^\s*1(?:\s+\S+){13}\s+((?:s|48)[\\/].*?)\s*$/gm)) {
-    const name = ref.replace(/\\/g, "/");
-    fileMap[name] = name;
-  }
-  return new Promise((resolve, reject) => (loader as unknown as { parse: (t: string, ok: (g: THREE.Group) => void, fail: (e: unknown) => void) => void }).parse(text, resolve, reject));
+/** Read a prepared shape (scripts/bake-shapes.ts): a header, then positions and normals as whole numbers. */
+async function readShape(res: Response): Promise<Template> {
+  const buf = await new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const len = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len))) as { step: number; meshes: { n: number; slots: Template["meshes"][number]["slots"] }[]; edges: number[] };
+  let at = 4 + len;
+  const read = (n: number, wide: boolean, by: number) => {
+    const raw = wide ? new Int16Array(buf, at, n * 3) : new Int8Array(buf, at, n * 3), out = new Float32Array(n * 3);
+    for (let i = 0; i < raw.length; i++) out[i] = raw[i] / by;
+    at += raw.byteLength + ((4 - (raw.byteLength % 4)) % 4);
+    return new THREE.BufferAttribute(out, 3);
+  };
+  const meshes = head.meshes.map(({ n, slots }) => {
+    const geometry = new THREE.BufferGeometry().setAttribute("position", read(n, true, head.step)).setAttribute("normal", read(n, false, 127));
+    slots.forEach((s, i) => geometry.addGroup(s.start, s.count, i));
+    return { geometry, slots };
+  });
+  return { meshes, edges: head.edges.map(n => new THREE.BufferGeometry().setAttribute("position", read(n, true, head.step))) };
 }
 
 function loadTemplate(id: string): Promise<Template> {
   let t = templates.get(id);
   if (!t) {
-    t = getLoader().then(loader => loadPack(loader, `${BASE}ldraw/${id}.mpd`).then(group => {
-        group.updateMatrixWorld(true);
-        const tpl: Template = { meshes: [], edges: [], conditional: [] };
-        group.traverse(o => {
-          const m = o as THREE.Mesh & THREE.LineSegments;
-          if ((m as THREE.Mesh).isMesh) {
-            const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
-            const mats = Array.isArray(m.material) ? m.material : [m.material];
-            const groups = g.groups.length ? g.groups : [{ start: 0, count: g.index ? g.index.count : g.getAttribute("position").count, materialIndex: 0 }];
-            tpl.meshes.push({
-              geometry: g,
-              slots: groups.map(gr => {
-                const mat = mats[gr.materialIndex ?? 0] as THREE.MeshStandardMaterial;
-                return { code: String(mat.userData.code ?? "16"), hex: "#" + mat.color.getHexString(), start: gr.start, count: gr.count };
-              }),
-            });
-          } else if ((m as THREE.LineSegments).isLineSegments) {
-            const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
-            if ((m as unknown as { isConditionalLine?: boolean }).isConditionalLine || (m.material as THREE.Material).type === "ShaderMaterial") {
-              const c = new THREE.LineSegments(g, m.material);
-              (c as unknown as { isConditionalLine: boolean }).isConditionalLine = true;
-              tpl.conditional.push(c);
-            } else tpl.edges.push(g);
-          }
-        });
-        return tpl;
-      }));
+    const url = `${BASE}ldraw/${id}.shape`;
+    t = fetch(url).then(res => { if (!res.ok) throw new Error(`${url}: ${res.status}`); return readShape(res); });
     templates.set(id, t);
   }
   return t;

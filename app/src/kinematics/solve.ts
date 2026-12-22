@@ -17,6 +17,7 @@ export interface MotorAngles { [port: string]: number }
 
 const down = new THREE.Vector3(0, -1, 0);
 
+const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
 interface Roller { body: number; joint: TreeJoint; r: number; lateral: number; fwd: number; centre: THREE.Vector3; axis: THREE.Vector3; steered: boolean }
 
 export class Solver {
@@ -212,6 +213,32 @@ export class Solver {
   /** How far the loops are from closing, all together (studs): 0 when every pin sits in its hole. */
   loopError() { return Math.hypot(...this.residual([])); }
 
+  /**
+   * Bodies that can still move with every motor held still, as the model stands now: a swinging bar, a
+   * linkage with a joint too many. Wheels on the floor don't count.
+   */
+  freedom(): number[] {
+    const held = new Set(this.passive.map(j => j.child)), J = this.passive, h = 1e-4, r0: number[] = [], r1: number[] = [];
+    const out = this.mech.joints.filter(j => j.type !== "motor" && !held.has(j.child) && (!this.coupled.gain.has(j.child) || this.coupled.loose.has(j.child)) && !this.mech.wheels.some(w => w.body === j.child && w.grounded)).map(j => j.child);
+    if (!J.length) return out;
+    this.residual(r0);
+    const cols = J.map(j => { const v = this.value.get(j.child) ?? 0; this.value.set(j.child, v + h); this.poses(); this.residual(r1); this.value.set(j.child, v); return r1.map((x, i) => (x - r0[i]) / h); });
+    this.poses();
+    const rank = (list: number[][]) => {
+      const basis: number[][] = [];
+      for (const c of list) {
+        const a = [...c];
+        for (let twice = 0; twice < 2; twice++) for (const b of basis) { const d = a.reduce((s, x, i) => s + x * b[i], 0); for (let i = 0; i < a.length; i++) a[i] -= d * b[i]; }
+        const n = Math.hypot(...a);
+        if (n > 2e-3) basis.push(a.map(x => x / n));
+      }
+      return basis.length;
+    };
+    const all = rank(cols);
+    if (all < J.length) J.forEach((j, k) => { if (rank(cols.filter((_, i) => i !== k)) === all) out.push(j.child); });
+    return out;
+  }
+
   /** How far each loop joint is from closing (two numbers per loop: pins stay in their holes). */
   private residual(out: number[]) {
     out.length = 0;
@@ -222,6 +249,10 @@ export class Solver {
       const d = pa.sub(pb);
       if (r.type === "prismatic" || r.type === "cylindrical") { const dir = r.dir.clone().transformDirection(this.matrix.get(r.b)!); d.sub(dir.multiplyScalar(d.dot(dir))); }
       out.push(d.x, d.y, d.z);
+      // a pin keeps its line, a slide doesn't turn at all
+      const Ma = this.matrix.get(r.a)!, Mb = this.matrix.get(r.b)!;
+      if (r.type === "prismatic") { for (const e of AXES) { const x = e.clone().transformDirection(Ma).cross(e.clone().transformDirection(Mb)); out.push(x.x, x.y, x.z); } }
+      else { const x = r.dir.clone().transformDirection(Ma).cross(r.dir.clone().transformDirection(Mb)); out.push(x.x, x.y, x.z); }
     }
     for (const row of this.meshed) { let s = 0; row.c.forEach((k, j) => { s += k * (this.value.get(j) ?? 0); }); out.push(s); }
     return out;
