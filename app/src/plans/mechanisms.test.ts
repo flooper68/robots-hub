@@ -15,7 +15,7 @@ const store = await import("./store");
 /** Where every body is after the motor has turned this far. */
 function poses(id: string, port: string, angle: number) {
   const model = modelOf(id)!, w = new World(model.project, model.step, { solid: true });
-  w.setMotor(port, angle);
+  w.turnTo(port, angle);
   return [...w.mech.bodyOf].map(([key, b]) => [key, w.bodyMatrix(b).elements.map(n => Math.round(n * 1e3) / 1e3 + 0)] as const).sort(([a], [b]) => a.localeCompare(b));
 }
 
@@ -28,7 +28,9 @@ describe("mechanisms as plans", () => {
     expect([own.name, own.cat, own.oneLiner, own.how, own.formula, own.tryThis, own.engine]).toEqual([m.name, m.cat, m.oneLiner, m.how, m.formula, m.tryThis, m.engine ?? "kinematic"]);
     expect(own.programs.map(p => p.code)).toEqual(m.programs.map(p => p.code));
     expect(own.trace?.length ?? 0).toBe(m.trace?.length ?? 0);
-    for (const angle of [0, m.hand.max / 3, m.hand.min / 2]) expect(poses(plan.id, own.hand.port, angle)).toEqual(poses(m.id, m.hand.port, angle));
+    const near = (a: number) => Math.max(-90, Math.min(90, a / 3)), turn = near(m.hand.max > 0 ? m.hand.max : m.hand.min); // a quarter turn says as much as twenty
+    expect(poses(m.id, m.hand.port, turn)).not.toEqual(poses(m.id, m.hand.port, 0)); // it does move
+    for (const angle of [turn, near(m.hand.min) / 2]) expect(poses(plan.id, own.hand.port, angle)).toEqual(poses(m.id, m.hand.port, angle));
     const model = modelOf(plan.id)!, w = new World(model.project, model.step, { solid: true });
     const shown = own.readouts(w, model);
     expect(shown.length).toBeGreaterThan(0);

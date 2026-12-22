@@ -3,6 +3,7 @@ import { MechanismCard, myName, NewMechanism } from "../components/MechanismList
 import { NOT_SAVED, saveFile, useImport } from "../components/PlanList";
 import { toast } from "../components/Toasts";
 import { mechanismToPlan } from "../library/copy";
+import { takeCopy } from "./Libraries";
 import { Split } from "../components/Split";
 import { AppliedCheck, Dot, Icon, PlayIcon, Seg, StopIcon } from "../components/ui";
 import { KIT } from "../library/kit";
@@ -20,7 +21,7 @@ import { USES } from "../library/mech/uses";
 import { ModelThumb, Thumb } from "../scene/Thumbs";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
-import { freeName, mechProgramId, planById, savePlan, usePlans } from "../plans/store";
+import { freeName, libraryOf, mechProgramId, ownPlan, planById, savePlan, usePlans } from "../plans/store";
 import { readStore, useStore } from "../state";
 import { AnatomyView, type Piece } from "./Anatomy";
 import { project, stepNo } from "./common";
@@ -213,8 +214,9 @@ function MechanismDetail({ m }: { m: Mechanism }) {
   }
   const stop = () => { handle.current?.stop(); setRunning(null); };
   const reset = () => { stop(); world.resetToBuilt(); setHand(0); setLog([]); setTraceKey(k => k + 1); };
-  const plan = planById(m.id), turns = model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === m.hand.port);
+  const plan = ownPlan(m.id), from = libraryOf(m.id), turns = model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === m.hand.port);
   function copy() {
+    if (from) { location.hash = `#/edit/${takeCopy(planById(m.id)!).id}`; return; }
     const p = mechanismToPlan(m, freeName(myName(m.name)));
     if (savePlan(p)) toast(`Copied as “${p.name}”.`); else toast(NOT_SAVED, { bad: true });
     location.hash = `#/edit/${p.id}`;
@@ -225,7 +227,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
     <>
       <header className="header">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <a href="#/mechanisms" className="muted">Mechanisms</a><span className="sep">/</span>
+          {from ? <a href={`#/library/${from.id}`} className="muted">{from.name}</a> : <a href="#/mechanisms" className="muted">Mechanisms</a>}<span className="sep">/</span>
           <span style={{ fontWeight: 500 }}>{m.name}</span>
         </nav>
         <span className="chip lg"><Dot color={CAT_COLOR[m.cat]} />{m.cat}</span>

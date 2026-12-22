@@ -30,7 +30,14 @@ function changed(next: Plan[]) { plans = next; subs.forEach(f => f()); }
 if (typeof window !== "undefined") window.addEventListener("storage", e => { if (e.key === null || e.key.startsWith(PREFIX)) changed(load()); });
 
 export const allPlans = list;
-export const planById = (id: string) => list().find(p => p.id === id);
+/** One of your own: it can be changed. */
+export const ownPlan = (id: string) => list().find(p => p.id === id);
+/** Plans of the libraries you have opened (libraries.ts). They are shown like your own, and only read. */
+let shared = new Map<string, { plan: Plan; library: { id: string; name: string } }>();
+export function setShared(next: typeof shared) { shared = next; changed([...list()]); }
+export const libraryOf = (id: string) => (ownPlan(id) ? undefined : shared.get(id)?.library);
+/** One of your own, or of a library you have opened. */
+export const planById = (id: string) => ownPlan(id) ?? shared.get(id)?.plan;
 export function usePlans(): Plan[] {
   return useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, list);
 }
@@ -44,9 +51,11 @@ export function savePlan(plan: Plan): boolean {
 /** The name a mechanism's program goes by in the code editor. */
 export const mechProgramId = (id: string, program: string | number) => `m-${id}-${program}`;
 const EXTRAS = (id: string) => [`missing:${id}`, ...[programId(id), ...(planById(id)?.mech?.programs ?? []).map(p => mechProgramId(id, p.id))].flatMap(p => [`code:${p}`, `prog:${p}`])];
+/** Forget what was saved about a plan: ticked parts, edited code. */
+export const dropExtras = (id: string) => EXTRAS(id).forEach(dropStore);
 /** Delete a plan, with what was saved about it. Returns a function that puts everything back. */
 export function deletePlan(id: string): () => void {
-  const plan = planById(id);
+  const plan = ownPlan(id);
   const extras = EXTRAS(id).map(k => [k, readStore<unknown>(k, null)] as const);
   changed(list().filter(p => p.id !== id));
   try { localStorage.removeItem(PREFIX + id); } catch { /* blocked */ }
@@ -80,5 +89,6 @@ export const exportText = (which: Plan[]) => writePlans(which.map(withCode));
 const projects = new WeakMap<Plan, Project>();
 /** The plan as a robot; the same object until the plan changes. */
 export function projectOf(plan: Plan): Project {
-  return projects.get(plan) ?? projects.set(plan, planToProject(plan)).get(plan)!;
+  const from = libraryOf(plan.id);
+  return projects.get(plan) ?? projects.set(plan, { ...planToProject(plan), ...(from && { level: from.name }) }).get(plan)!;
 }

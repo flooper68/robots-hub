@@ -52,7 +52,7 @@ export interface Plan {
   mech?: PlanMechanism;
 }
 
-export const LIMITS = { programs: 12, how: 6, turn: 7200, name: 60, blurb: 240, title: 80, text: 600, lines: 20, steps: 100, parts: 1500, reach: 400, code: 60_000 };
+export const LIMITS = { plans: 200, programs: 12, how: 6, turn: 7200, name: 60, blurb: 240, title: 80, text: 600, lines: 20, steps: 100, parts: 1500, reach: 400, code: 60_000 };
 
 export const newId = () => "plan-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join("");
 export const isPlanId = (id: string) => id.startsWith("plan-");

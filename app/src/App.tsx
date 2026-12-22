@@ -6,7 +6,9 @@ import { bootDone, bootProgress } from "./boot";
 import { ThumbFactory } from "./scene/Thumbs";
 import { Empty, project, robotById, useRobot } from "./screens/common";
 import { isPlanId } from "./plans/plan";
-import { planById } from "./plans/store";
+import { ownPlan, planById } from "./plans/store";
+import { startLibraries } from "./plans/libraries";
+import { Libraries, LibraryPage, OpenLibrary } from "./screens/Libraries";
 import { Editor } from "./screens/Editor";
 import { Toasts } from "./components/Toasts";
 import { Overview } from "./screens/Overview";
@@ -26,9 +28,12 @@ import { PROJECTS } from "./projects";
 /**
  * Hash routes: #/build · #/play/<step> · #/program ·
  * #/code/<program> · #/mechanisms[/<id>] · #/parts[/<key>] · #/parts/checklist ·
+ * #/libraries · #/library/<id> · #/open/<address or packed library> ·
  * #/edit/<plan> · #/anatomy[/<ref>] · #/audit
  */
+startLibraries();
 function parse(hash: string) {
+  if (hash.startsWith("#/open/")) return { section: "open", a: hash.slice(7), b: undefined };
   const [, section, a, b] = hash.replace(/^#/, "").split("/");
   return { section: section || "build", a: a && decodeURIComponent(a), b };
 }
@@ -57,7 +62,7 @@ function Main() {
     : route.section === "code" ? (plan ? robotById(plan) : PROJECTS.find(p => p.programs.some(x => x.id === route.a))) : undefined;
   const wrongRobot = !!pick && pick.id !== project.id;
   useEffect(() => { if (pick && wrongRobot) setRobot(pick.id); }, [pick, wrongRobot, setRobot]);
-  const editing = route.section === "edit" ? own : undefined;
+  const editing = route.section === "edit" && plan ? ownPlan(plan) : undefined;
   useEffect(() => { if (editing && !editing.mech) setRobot(editing.id); }, [editing?.id, setRobot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!loaded) return null; // the loader in index.html is still showing
@@ -86,15 +91,19 @@ function Main() {
     nav = section === "mechanisms" ? "mechanisms" : "robots";
   }
   // a mechanism has one page of its own, and an empty one has nothing to show there yet
+  else if (own && !ownPlan(own.id) && section === "edit") { location.replace(`#/${own.mech ? "mechanisms" : "robot"}/${plan}`); return null; }
   else if (own?.mech && (section !== "mechanisms" || !own.parts.length)) { location.replace(`#/${own.parts.length ? "mechanisms" : "edit"}/${plan}`); return null; }
   else if (own && !own.mech && section === "mechanisms") { location.replace(`#/robot/${plan}`); return null; }
   // a robot with no parts yet has nothing to show: go and add some
   else if (plan && !project.placements.length) { location.replace(`#/edit/${plan}`); return null; }
   else if (section === "program") { page = <Programs key={project.id} />; nav = "program"; }
-  else if (section === "mechanisms") { page = a ? <MechanismPage id={a} /> : <Mechanisms />; nav = "mechanisms"; }
+  else if (section === "mechanisms") { page = a ? <MechanismPage id={a} /> : <Mechanisms />; nav = a && plan && !ownPlan(plan) ? "libraries" : "mechanisms"; }
   else if (section === "parts" && a === "checklist") { page = <PartsChecklist />; nav = "checklist"; }
   else if (section === "parts") { page = <PartsLibrary selected={a} />; nav = "parts"; }
   else if (section === "anatomy") { page = <Anatomy key={project.id} selected={a} />; nav = "anatomy"; }
+  else if (section === "libraries") { page = <Libraries />; nav = "libraries"; }
+  else if (section === "library" && a) { page = <LibraryPage key={a} id={a} />; nav = "libraries"; }
+  else if (section === "open") { page = <OpenLibrary from={a ?? ""} />; nav = "libraries"; }
   else if (section === "audit") { page = <div className="pane" style={{ padding: 24 }}><Audit /></div>; nav = "audit"; }
   else if (section === "build" && a) page = <Build key={project.id} />;
   else if (section === "robot" && a) { page = <Overview key={project.id} />; nav = "overview"; }

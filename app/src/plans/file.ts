@@ -77,15 +77,33 @@ export function readPlan(x: unknown): Plan {
   return { id, name, blurb: text(o.blurb, LIMITS.blurb), created: time(o.created), updated: time(o.updated), steps, parts, ...(code !== undefined && { code }), ...(o.mech !== undefined && { mech: readMech(o.mech, name, parts) }) };
 }
 
-/** The plans in a file. Throws a PlanFileError that says what is wrong. */
-export function readPlans(source: string): Plan[] {
+function readFile(source: string): Obj & { plans: unknown[] } {
   let data: unknown;
   try { data = JSON.parse(source); } catch { bad("This isn't a plan file. It should be the .json file that Export saves."); }
   const o = obj(data);
   if (!o || o.format !== FORMAT || !Array.isArray(o.plans)) return bad("This isn't a plan file. It should be the .json file that Export saves.");
   if (typeof o.version !== "number" || o.version > VERSION) return bad("This file was made by a newer version of Robots Hub.");
   if (!o.plans.length) return bad("There are no plans in this file.");
-  return o.plans.map(readPlan);
+  if (o.plans.length > LIMITS.plans) return bad(`There are ${o.plans.length} plans in this file. The most is ${LIMITS.plans}.`);
+  return o as Obj & { plans: unknown[] };
+}
+/** The plans in a file. Throws a PlanFileError that says what is wrong. */
+export const readPlans = (source: string): Plan[] => readFile(source).plans.map(readPlan);
+
+/** Who made a collection of plans and mechanisms, and what is in it. The same file as any other, with a `library` part. */
+export interface LibraryInfo { /** stays the same in every version of the library */ id: string; name: string; by: string; about: string }
+export const newLibrary = (name: string, by = "", about = ""): LibraryInfo => ({ id: newId().slice(5), name, by, about });
+export const writeLibrary = (library: LibraryInfo, plans: Plan[]) => JSON.stringify({ format: FORMAT, version: VERSION, library, plans }, null, 1);
+/** A library, or any file with plans in it. */
+export function readLibrary(source: string): { info: LibraryInfo; plans: Plan[] } {
+  const o = readFile(source), l = obj(o.library) ?? {}, plans = o.plans.map(readPlan);
+  return {
+    info: {
+      id: typeof l.id === "string" && /^[a-z0-9]{1,20}$/.test(l.id) ? l.id : "", name: text(l.name, LIMITS.name) || (plans.length === 1 ? plans[0].name : "Untitled library"),
+      by: text(l.by, LIMITS.name), about: text(l.about, LIMITS.text),
+    },
+    plans,
+  };
 }
 
 export const fileName = (name: string, mechanism = false) => `${name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plan"}${mechanism ? ".mechanism" : ".robot-plan"}.json`;

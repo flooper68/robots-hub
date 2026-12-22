@@ -128,6 +128,13 @@ export class World {
     if (m) { m.angle = deg; m.mode = "idle"; this.reached[port] = deg; } // a turn by hand isn't a stall
   }
 
+  /** Turn a motor all the way to an angle, outside of time. In small steps, so a linkage keeps to its side. True when nothing was in the way. */
+  turnTo(port: string, deg: number): boolean {
+    const from = this.hub.angles()[port] ?? 0, n = Math.max(1, Math.ceil(Math.abs(deg - from) / 3));
+    for (let i = 1; i <= n; i++) { this.setMotor(port, from + ((deg - from) * i) / n); this.tick(0); }
+    return Math.abs((this.reached[port] ?? 0) - deg) < 0.5;
+  }
+
   /** A loose prop moved by the physics (a ball): its pose, rest → now; null when it doesn't move on its own. */
   propMatrix(i: number) { return this.dyn?.propMatrix(i) ?? null; }
 

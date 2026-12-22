@@ -1,5 +1,6 @@
-import { isPlan, project as currentProject } from "../screens/common";
-import { usePlans } from "../plans/store";
+import { project as currentProject } from "../screens/common";
+import { useLibraries } from "../plans/libraries";
+import { libraryOf, ownPlan, usePlans } from "../plans/store";
 import { modelKey } from "./PlanList";
 import { useProgress } from "../progress";
 import { PROJECTS } from "../projects";
@@ -7,7 +8,7 @@ import { MECHANISMS } from "../library/mechanisms";
 import { ModelThumb } from "../scene/Thumbs";
 import { Icon, Mark } from "./ui";
 
-export type Section = "robots" | "overview" | "edit" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "audit";
+export type Section = "robots" | "overview" | "edit" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "libraries" | "audit";
 const ROBOT_SECTIONS: Section[] = ["overview", "build", "program", "anatomy", "checklist"];
 
 /** Back to the site around the app: its home page, docs and credits. */
@@ -24,7 +25,7 @@ const SiteLinks = () => (
 export function Sidebar({ section }: { section: Section }) {
   const project = currentProject, all = usePlans();
   const plans = all.filter(p => !p.mech);
-  const pr = useProgress(project);
+  const pr = useProgress(project), libraries = useLibraries().length, from = libraryOf(project.id);
   const item = (to: string, name: string, icon: string, sec: Section, count?: string) => (
     <a href={to} className="navitem" aria-current={section === sec ? "page" : undefined}>
       <Icon name={icon} />{name}{count && <span className="count">{count}</span>}
@@ -33,7 +34,7 @@ export function Sidebar({ section }: { section: Section }) {
   if (ROBOT_SECTIONS.includes(section)) {
     return (
       <aside className="side" aria-label={`${project.name} sidebar`}>
-        <a href="#/build" className="btn ghost sideback"><Icon name="back" />Robots</a>
+        <a href={from ? `#/library/${from.id}` : "#/build"} className="btn ghost sideback"><Icon name="back" />{from?.name ?? "Robots"}</a>
         <div className="robothead">
           <span className="img"><ModelThumb id={modelKey(project)} placements={project.placements.filter(p => !p.prop && p.part !== "cable" && !project.steps[p.step]?.program)} /></span>
           <b>{project.name}</b>
@@ -42,7 +43,7 @@ export function Sidebar({ section }: { section: Section }) {
         <nav className="navgroup" aria-label={project.name}>
           {item(`#/robot/${project.id}`, "Overview", "model", "overview")}
           {item(`#/build/${project.id}`, "Build", "build", "build", `${project.steps.filter(s => !s.tray && !s.program).length} steps`)}
-          {isPlan(project) && item(`#/edit/${project.id}`, "Edit plan", "pencil", "edit")}
+          {ownPlan(project.id) && item(`#/edit/${project.id}`, "Edit plan", "pencil", "edit")}
           {item("#/program", "Program", "program", "program", `${project.programs.length}`)}
           {item("#/anatomy", "Anatomy", "anatomy", "anatomy", `${project.components.length}`)}
           {item("#/parts/checklist", "Parts list", "parts", "checklist", `${pr.readyParts}/${pr.parts.length}`)}
@@ -61,6 +62,7 @@ export function Sidebar({ section }: { section: Section }) {
         <div className="navlabel">Library</div>
         {item("#/mechanisms", "Mechanisms", "mechanisms", "mechanisms", String(MECHANISMS.length + all.length - plans.length))}
         {item("#/parts", "All parts", "parts", "parts")}
+        {item("#/libraries", "Libraries", "libraries", "libraries", libraries ? String(libraries) : undefined)}
       </nav>
       <SiteLinks />
     </aside>

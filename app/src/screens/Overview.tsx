@@ -10,7 +10,8 @@ import { buildSteps } from "../progress";
 import { toast } from "../components/Toasts";
 import { saveFile } from "../components/PlanList";
 import { projectToPlan } from "../plans/plan";
-import { freeName, planById, savePlan } from "../plans/store";
+import { freeName, libraryOf, ownPlan, planById, savePlan } from "../plans/store";
+import { takeCopy } from "./Libraries";
 import { programCamera, programStep, project } from "./common";
 
 /**
@@ -48,8 +49,9 @@ export function Overview() {
   }, []);
   function stop() { handle.current?.stop(); setState("idle"); setLine(""); }
 
-  const plan = planById(project.id);
+  const plan = ownPlan(project.id), from = libraryOf(project.id);
   function duplicate() {
+    if (from) { location.hash = `#/edit/${takeCopy(planById(project.id)!).id}`; return; }
     const p = projectToPlan(project, freeName(`My ${project.name.toLowerCase()}`));
     if (savePlan(p)) toast(`Copied as “${p.name}”.`); else toast("This browser didn't save the copy. Export it to a file to keep it.", { bad: true });
     location.hash = `#/edit/${p.id}`;
@@ -63,7 +65,7 @@ export function Overview() {
     <>
       <header className="header">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <a href="#/build" className="muted">Robots</a><span className="sep">/</span>
+          {from ? <a href={`#/library/${from.id}`} className="muted">{from.name}</a> : <a href="#/build" className="muted">Robots</a>}<span className="sep">/</span>
           <span style={{ fontWeight: 500 }}>{project.name}</span>
         </nav>
         <div className="right">

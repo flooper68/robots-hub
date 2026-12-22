@@ -14,12 +14,19 @@ const lookFrom = ({ pos, target }: { pos: V3; target: V3 }): V3 => [pos[0] - tar
 /** "My gear train", but "My Watt's linkage": a person's name keeps its capital. */
 export const myName = (name: string) => `My ${/'s /.test(name) ? name : name[0].toLowerCase() + name.slice(1)}`;
 
+/** Its picture, drawn again when it changes. */
+export function MechanismThumb({ plan }: { plan: Plan }) {
+  const robot = projectOf(plan);
+  if (!plan.parts.length) return <span className="nothumb"><Icon name="mechanisms" size={26} width={1.2} /></span>;
+  return <ModelThumb id={`mech:${plan.id}:${plan.updated}`} dir={lookFrom(robot.camera)} placements={robot.placements.filter(p => p.part !== "cable")} />;
+}
+
 /** One of your own, among the library's cards. */
 export function MechanismCard({ plan }: { plan: Plan }) {
-  const mech = plan.mech!, empty = !plan.parts.length, robot = projectOf(plan);
+  const mech = plan.mech!, empty = !plan.parts.length;
   return (
     <div className="card owncard">
-      <div className="img" style={{ height: 150 }}>{empty ? <span className="nothumb"><Icon name="mechanisms" size={26} width={1.2} /></span> : <ModelThumb id={`mech:${plan.id}:${plan.updated}`} dir={lookFrom(robot.camera)} placements={robot.placements.filter(p => p.part !== "cable")} />}</div>
+      <div className="img" style={{ height: 150 }}><MechanismThumb plan={plan} /></div>
       <div className="bd">
         <span className="n"><a className="planlink" style={{ fontSize: 13 }} href={`#/${empty ? "edit" : "mechanisms"}/${plan.id}`}>{plan.name}</a></span>
         <span className="l">{empty ? "No parts yet." : plan.blurb || "A mechanism you made."}</span>
