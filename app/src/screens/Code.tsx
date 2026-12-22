@@ -48,7 +48,7 @@ function tuneFor(line: string, start: number, v: number): Tune {
   };
   if ((call === "move_for_degrees" && arg === 2) || (call === "move" && arg === 1)) return {
     label: "steering", unit: "", min: -100, max: 100, step: 5,
-    meaning: x => x === 0 ? "Steering 0: both wheels at the same speed, straight ahead." : Math.abs(x) === 100 ? `Steering ${x}: the wheels turn opposite ways and the forklift spins ${x > 0 ? "right" : "left"} on the spot.` : `Steering ${x}: the ${x > 0 ? "right" : "left"} wheel goes slower, so it curves ${x > 0 ? "right" : "left"}.`,
+    meaning: x => x === 0 ? "Steering 0: both wheels at the same speed, straight ahead." : Math.abs(x) === 100 ? `Steering ${x}: the wheels turn opposite ways and the robot spins ${x > 0 ? "right" : "left"} on the spot.` : `Steering ${x}: the ${x > 0 ? "right" : "left"} wheel goes slower, so it curves ${x > 0 ? "right" : "left"}.`,
   };
   if (call === "run_for_degrees" && arg === 1) return lift ? {
     label: "degrees", unit: "°", min: -720, max: 720, step: 10,
@@ -58,7 +58,7 @@ function tuneFor(line: string, start: number, v: number): Tune {
   if (call === "beep" && arg === 0) return { label: "pitch", unit: "Hz", min: 100, max: 2000, step: 10, meaning: x => `A ${x} Hz beep. Higher numbers sound higher.` };
   if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: 2000, step: 50, meaning: x => `The beep lasts ${(x / 1000).toFixed(2)} s.` };
   if (/[<>]=?\s*$/.test(before) && /\bd\b|distance/.test(line)) return {
-    label: "distance", unit: "mm", min: 40, max: 2000, step: 10,
+    label: "distance", unit: "mm", min: 50, max: 2000, step: 10,
     meaning: x => `Stop when the box is closer than ${(x / 10).toFixed(1)} cm. The sensor can't see closer than 5 cm.`,
   };
   const r = Math.max(10, Math.abs(v) * 2);
@@ -338,8 +338,11 @@ const REFERENCE: [string, string][] = [
   ["motor_pair.pair(pair, left, right)", "Join two motors so one command drives both wheels. Call once at the start."],
   ["motor_pair.move(pair, steering, velocity=…)", "Start both wheels and keep going until motor_pair.stop. Steering 0 is straight."],
   ["await motor_pair.move_for_degrees(pair, degrees, steering, velocity=…)", "Turn both wheels by degrees. Negative drives backward; steering 100 spins on the spot."],
-  ["await motor.run_for_degrees(port, degrees, velocity)", "Turn one motor by degrees. On port C, negative lifts the forks and positive lowers them."],
+  ["await motor.run_for_degrees(port, degrees, velocity)", "Turn one motor by degrees. Negative turns it the other way."],
   ["distance_sensor.distance(port.D)", "Distance to the nearest object in millimetres, or -1 if nothing is in range (5 cm to 2 m)."],
+  ["color_sensor.reflection(port.E)", "How much light comes back from what is in front of it: dark is near 0, white near 100."],
+  ["force_sensor.pressed(port.F)", "True while something pushes the button in."],
+  ["motion_sensor.tilt_angles()", "Yaw, pitch and roll of the hub, in tenths of a degree."],
   ["await runloop.sleep_ms(ms)", "Wait without stopping the motors."],
   ["light_matrix.write(text)", "Show text on the hub's 5×5 lights."],
 ];

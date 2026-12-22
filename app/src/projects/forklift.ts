@@ -14,7 +14,7 @@ import { routeCable } from "./route";
 // the pins and axles are in (src/kinematics), driven only by the motors on ports
 // A, B (wheels) and C (lift).
 //
-// The rover uses steps 1–9 and the grabber steps 1–13, parts and words: keep them true for those two as well.
+// The rover and the grabber use steps 1–9, parts and words: keep them true for those two as well.
 // ---------------------------------------------------------------------------
 const Q = Math.PI / 2;
 const BASE_Y = 3.5; // hub's lowest side holes, and the side beams
