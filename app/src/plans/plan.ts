@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { shapesOf, type Shape } from "../kinematics/collide";
 import { placementMatrix } from "../kinematics/assemble";
 import { phaseGears } from "../kinematics/phase";
-import { SENSOR } from "../parts/specs";
 import type { Cat, MechProgram } from "../library/mech/kit";
 import type { Component, MotorControl, PartRef, Placement, Project, Step, V3 } from "../projects/types";
 import { countNames, DEVICES, nameOf } from "./parts";
@@ -64,9 +63,6 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** Solid shapes of a part, including the ones the physics doesn't need. */
 export function solidOf(p: PartRef, sub?: string): Shape[] {
-  if (p.part === "distance") return [{ kind: "box", c: v((SENSOR.front + SENSOR.back) / 2, 0, 0), h: v((SENSOR.front - SENSOR.back) / 2 - 0.05, SENSOR.h / 2 - 0.05, SENSOR.w / 2 - 0.05) }];
-  if (p.part === "rack") return [{ kind: "box", c: v(0.1, 0, 0), h: v(0.35, 6.45, 0.45) }];
-  if (p.part === "axlePin") return [{ kind: "cyl", c: v(0, 0, 0), r: 0.22, h: 0.95 }];
   return shapesOf(p as Placement, sub);
 }
 /** All solids: a motor's housing and its rotor. */

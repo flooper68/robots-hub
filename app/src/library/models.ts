@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { PLASTIC } from "../parts/materials";
 import type { Placement, Project, Step, V3 } from "../projects/types";
 import { partName } from "../parts/catalog";
+import { FASTENERS } from "../parts/more";
 import { phaseGears } from "../kinematics/phase";
 import { orient } from "../projects/forklift";
 import { mechanismById } from "./mechanisms";
@@ -190,7 +191,6 @@ export class Build {
 }
 const round = (v: number) => Math.round(v * 1e6) / 1e6;
 
-const FASTENERS = new Set(["pin", "longPin", "axle", "bush"]);
 const STEP_GOAL: Record<string, (p: Placement) => string> = {
   beam: () => "A beam: part of the frame, or one of the moving bars.",
   hub: () => "The hub: the body everything is pinned to.",

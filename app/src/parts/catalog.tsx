@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import type { PartRef, V3 } from "../projects/types";
 import { Axle, AxlePin, Beam, Cable, LBeam } from "./basic";
-import { Block, Crate, Pallet } from "./props";
+import { MORE } from "./more";
+import { Block, Crate, Pallet, Tape } from "./props";
 import { PLASTIC } from "./materials";
 import { Gear } from "./gears";
 import { SPECS } from "./specs";
-import { AXLE_ID, BEAM_ID, GEAR_ID, LBEAM_ID, PALETTE, RealAny, RealAxle, RealBeam2, RealLink, RealPulley, RealBeam, RealBush, RealDistanceSensor, RealGear, RealHub, RealLBeam, RealLongPin, RealMotor, RealPin, RealHFrame, RealQuarterRack, RealRack, RealWheel } from "./real";
+import { AXLE_ID, BEAM_ID, GEAR_ID, LBEAM_ID, PALETTE, RealAny, RealFastener, RealMore, RealAxle, RealBeam2, RealLink, RealPulley, RealBeam, RealBush, RealDistanceSensor, RealGear, RealHub, RealLBeam, RealLongPin, RealMotor, RealPin, RealHFrame, RealQuarterRack, RealRack, RealWheel } from "./real";
 import { AXLE_COLOR, Belt } from "./basic";
 import type { PartSpec } from "../kinematics/assemble";
 import { loadPiece } from "./ldraw";
@@ -49,7 +50,7 @@ export const CATALOG: Record<string, Entry> = {
   link: { name: () => "Link 6", render: () => <RealLink />, tray: [-Q, 0, 0], order: 14 },
   pulley: { name: () => "Pulley", render: () => <RealPulley />, tray: [Q, 0, 0], order: 17 },
   belt: { name: () => "Rubber belt", render: a => <Belt len={+a.len} r={+(a.r ?? 1.1)} color={(a.color as string) ?? PLASTIC.yellow} crossed={!!a.crossed} />, order: 18 },
-  rack: { name: a => `Gear rack ${a.n}`, render: () => <RealRack />, tray: [0, 0, Q], order: 16 },
+  rack: { name: a => `Gear rack ${a.n}`, render: a => <RealRack n={+a.n} />, tray: [0, 0, Q], order: 16 },
   hframe: { name: () => "H-frame 3×5", render: a => <RealHFrame color={a.color as string | undefined} />, order: 12 },
   qrack: { name: () => "Quarter-circle gear rack", render: a => <RealQuarterRack color={a.color as string | undefined} />, order: 16 },
   axle: {
@@ -61,6 +62,14 @@ export const CATALOG: Record<string, Entry> = {
   longPin: { name: () => "Long pin (3)", render: () => <RealLongPin />, tray: [0, Q, 0], order: 32 },
   cable: { name: () => "Cable", render: a => <Cable pts={a.pts as string} />, order: 98 },
   axlePin: { name: () => "Blue axle-pin", render: () => <AxlePin />, tray: [0, Q, 0], order: 31 },
+  smoothPin: { name: () => "Smooth pin", render: () => <RealFastener part="smoothPin" />, tray: [0, Q, 0], order: 30 },
+  smoothLongPin: { name: () => "Smooth long pin (3)", render: () => <RealFastener part="smoothLongPin" />, tray: [0, Q, 0], order: 32 },
+  smoothAxlePin: { name: () => "Smooth axle-pin", render: () => <RealFastener part="smoothAxlePin" />, tray: [0, Q, 0], order: 31 },
+  axlePin3: { name: () => "Long axle-pin (3)", render: () => <RealFastener part="axlePin3" />, tray: [0, Q, 0], order: 31 },
+  halfBush: { name: () => "Half bush", render: () => <RealFastener part="halfBush" />, tray: [Q, 0, 0], order: 21 },
+  ...Object.fromEntries(Object.entries(MORE).map(([part, m]): [string, Entry] => [part, { name: a => (a.color && hasColours(part) ? m.name(a) + col(a) : m.name(a)), render: (a, body) => <RealMore part={part} args={a} body={body} />, tray: m.tray, order: m.order }])),
+  // a line or a coloured patch on the floor (scenery)
+  tape: { name: () => "Tape", render: a => <Tape {...(a as Record<string, number>)} color={a.color as string | undefined} />, order: 99 },
   // any other part of the set, drawn straight from the LDraw library
   ld: { name: a => String(a.name ?? a.id), render: a => <RealAny id={String(a.id)} hex={(a.hex as string) || undefined} />, order: 60 },
   pallet: { name: () => "Pallet", render: () => <Pallet />, order: 99 },
@@ -68,6 +77,9 @@ export const CATALOG: Record<string, Entry> = {
   // scenery for the dynamic models: a ramp, a bin wall, a table edge (not a set part)
   block: { name: () => "Block", render: a => <Block x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />, order: 99 },
 };
+
+/** Extra parts that come in more than one colour. */
+const hasColours = (part: string) => part === "tbeam" || part === "block3";
 
 /** The LDraw files that draw a part, and its LDraw colour (when it comes in several). */
 const CODE_OF = Object.fromEntries(Object.entries(PALETTE).map(([code, hex]) => [hex, +code]));
@@ -89,14 +101,23 @@ export function partLdraw(p: PartRef): { ids: string[]; code?: number } {
     case "link": return { ids: ["2739a"] };
     case "pulley": return { ids: ["4185b"] };
     case "belt": return { ids: ["85546"] };
-    case "rack": return { ids: ["64781"] };
+    case "rack": return { ids: [+(a.n ?? 13) === 7 ? "87761" : "64781"] };
+    case "smoothPin": return { ids: ["3673"] };
+    case "smoothLongPin": return { ids: ["39888"] };
+    case "smoothAxlePin": return { ids: ["3749"] };
+    case "axlePin3": return { ids: ["18651"] };
+    case "axlePin": return { ids: ["43093"] };
+    case "halfBush": return { ids: ["32123b"] };
     case "qrack": return { ids: ["24121"] };
     case "hframe": return { ids: ["14720"] };
     case "pin": return { ids: ["61332", "2780"] };
     case "longPin": return { ids: ["6558"] };
     case "bush": return { ids: ["3713"] };
     case "ld": return { ids: [String(a.id)], code: a.code !== undefined ? +a.code : undefined };
-    default: return { ids: [] };
+    default: {
+      const m = Object.hasOwn(MORE, p.part) ? MORE[p.part] : undefined;
+      return { ids: m ? [m.id(a)] : [], code };
+    }
   }
 }
 

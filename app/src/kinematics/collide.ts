@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { HUB_SIZE, MOTOR } from "../parts/specs";
+import { FASTENERS, MORE, TURNTABLE } from "../parts/more";
+import { HUB_SIZE, MOTOR, SENSOR } from "../parts/specs";
 import type { Placement } from "../projects/types";
 import { placementMatrix, type Mechanism } from "./assemble";
 
@@ -41,9 +42,17 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
     // just inside the pitch circle, so meshing gears don't count
     case "gear": return [cyl(v(0, 0, 0), +a.teeth / 16 - 0.08, 0.4)];
     case "axle": return [cyl(v(0, 0, 0), 0.22, +a.length / 2 - 0.05)];
-    case "pin": return [cyl(v(0, 0, 0), 0.22, 0.95)];
-    case "longPin": return [cyl(v(0, 0, 0), 0.22, 1.45)];
-    case "bush": return [cyl(v(0, 0, 0), 0.4, 0.22)];
+    case "pin": case "smoothPin": case "axlePin": case "smoothAxlePin": return [cyl(v(0, 0, 0), 0.22, 0.95)];
+    case "longPin": case "smoothLongPin": case "axlePin3": return [cyl(v(0, 0, 0), 0.22, 1.45)];
+    case "bush": return [cyl(v(0, 0, 0), 0.4, 0.45)];
+    case "halfBush": return [cyl(v(0, 0, 0), 0.4, 0.22)];
+    // the bar behind the teeth
+    case "rack": return [box(v(0.1, 0, 0), v(0.35, +a.n / 2 - 0.05, 0.45))];
+    case "distance": return [box(v((SENSOR.front + SENSOR.back) / 2, 0, 0), v((SENSOR.front - SENSOR.back) / 2 - 0.05, SENSOR.h / 2 - 0.05, SENSOR.w / 2 - 0.05))];
+    case "turntable": {
+      const t = TURNTABLE[+a.teeth], some = (k: "base" | "top") => t[k].map(([r, h, z]) => cyl(v(0, 0, z), r, h));
+      return sub === "top" || sub === "base" ? some(sub) : [...some("base"), ...some("top")];
+    }
     case "pulley": return [cyl(v(0, 0, 0), 0.9, 0.22)];
     case "wheel": return [cyl(v(0, 0, 0), +a.d / 16, +a.w / 16)];
     case "ball": return [{ kind: "sphere", c: v(0, 0, 0), r: 19 / 16 }];
@@ -63,7 +72,7 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
       return [box(v((MOTOR.front - (MOTOR.length - MOTOR.front)) / 2, 0, -MOTOR.height / 2), v(MOTOR.length / 2 - 0.05, w / 2 - 0.05, MOTOR.height / 2 - 0.05))];
     }
     case "hub": return [box(v(0, 0, 0), v(HUB_SIZE.L / 2 - 0.05, HUB_SIZE.H / 2 - 0.05, HUB_SIZE.W / 2 - 0.05))];
-    default: return [];
+    default: return Object.hasOwn(MORE, p.part) ? MORE[p.part].boxes(a).map(([x, y, z, hx, hy, hz]) => box(v(x, y, z), v(hx, hy, hz))) : [];
   }
 }
 
@@ -128,7 +137,7 @@ export class Collider {
       const pts = shapes.flatMap(s => sample(s));
       const centre = pts.reduce((m, q) => m.add(q), v(0, 0, 0)).divideScalar(pts.length);
       const radius = Math.max(...pts.map(q => q.distanceTo(centre)));
-      this.parts.push({ i, body, fastener: ["pin", "longPin", "axle", "bush", "axlePin"].includes(p.part), teeth: ["gear", "rack", "qrack"].includes(p.part), local: placementMatrix(p), shapes, pts, radius, centre });
+      this.parts.push({ i, body, fastener: FASTENERS.has(p.part), teeth: ["gear", "rack", "qrack", "turntable"].includes(p.part), local: placementMatrix(p), shapes, pts, radius, centre });
     }
     const addLine = (a: number, b: number, p: THREE.Vector3, d: THREE.Vector3) => {
       for (const k of [`${a}:${b}`, `${b}:${a}`]) { if (!this.lines.has(k)) this.lines.set(k, []); this.lines.get(k)!.push({ p, d }); }

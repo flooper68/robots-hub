@@ -106,6 +106,18 @@ distance_sensor.distance = lambda port: int(_sim.distance(_p(port)))
 distance_sensor.show = lambda port, pixels: None
 distance_sensor.clear = lambda port: None
 
+color_sensor = _module("color_sensor")
+color_sensor.color = lambda port: int(_sim.colour(_p(port)).colour)
+color_sensor.reflection = lambda port: int(_sim.colour(_p(port)).light)
+def _rgbi(port):
+    c = _sim.colour(_p(port))
+    return tuple(int(x * 1024 / 255) for x in c.rgb) + (int(c.light * 1024 / 100),)
+color_sensor.rgbi = _rgbi
+force_sensor = _module("force_sensor")
+force_sensor.force = lambda port: int(round(_sim.force(_p(port)) * 10))
+force_sensor.raw = lambda port: int(round(_sim.force(_p(port)) * 100))
+force_sensor.pressed = lambda port: _sim.force(_p(port)) > 0.2
+
 # runloop -------------------------------------------------------------------------
 runloop = _module("runloop")
 runloop._tasks = []
@@ -139,6 +151,7 @@ runloop._cancel = _cancel
 color = _module("color")
 for _i, _n in enumerate(["BLACK", "MAGENTA", "PURPLE", "BLUE", "AZURE", "TURQUOISE", "GREEN", "YELLOW", "ORANGE", "RED", "WHITE"]):
     setattr(color, _n, _i)
+color.UNKNOWN = -1
 `;
 
 /** Load Pyodide once, from public/pyodide (a plain script tag: Vite must not bundle it). */
@@ -168,7 +181,7 @@ export async function runProgram(code: string, sim: SimHub, out: (line: string) 
   // fresh modules every run
   await py.runPythonAsync(`
 import sys
-for _m in ["hub", "hub.light_matrix", "hub.sound", "motor", "motor_pair", "distance_sensor", "runloop", "color", "_sim"]:
+for _m in ["hub", "hub.light_matrix", "hub.sound", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "_sim"]:
     sys.modules.pop(_m, None)
 `);
   const P = (p: string) => p as Port;
@@ -187,6 +200,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "motor", "motor_pair", "dista
     moveForTime: (id: number, ms: number, s: number, v: number) => sim.moveForTime(id, ms, s, v),
     stopPair: (id: number) => sim.stopPair(id),
     distance: (p: string) => sim.distance(P(p)),
+    colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
     sleep: (ms: number) => sim.sleep(ms),
   });
   return start(py, code, sim);

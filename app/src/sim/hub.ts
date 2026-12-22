@@ -25,6 +25,10 @@ export interface HubDevices {
   motors: Port[];
   /** Distance sensor reading in mm (-1 = nothing in range) for a port. */
   distance?: (port: Port) => number;
+  /** What the colour sensor sees: the hub's colour number (−1 nothing), light thrown back 0–100, red, green and blue 0–255. */
+  colour?: (port: Port) => { colour: number; light: number; rgb: number[] };
+  /** Newtons on the force sensor's button, 0–10. */
+  force?: (port: Port) => number;
 }
 
 const DEFAULT_SPEED = 360;
@@ -165,6 +169,14 @@ export class SimHub {
   distance(port: Port) {
     if (!this.devices.distance) throw new Error(`ENODEV: no distance sensor on port ${port}`);
     return this.devices.distance(port);
+  }
+  colour(port: Port) {
+    if (!this.devices.colour) throw new Error(`ENODEV: no colour sensor on port ${port}`);
+    return this.devices.colour(port);
+  }
+  force(port: Port) {
+    if (!this.devices.force) throw new Error(`ENODEV: no force sensor on port ${port}`);
+    return this.devices.force(port);
   }
   write(text: string) { this.matrix = String(text); this.emit(); this.onEvent?.({ type: "write", text: String(text) }); }
   clear() { this.matrix = ""; this.emit(); }

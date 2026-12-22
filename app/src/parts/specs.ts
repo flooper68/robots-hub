@@ -4,6 +4,7 @@ import type { V3 } from "../projects/types";
 import { BEAM } from "./geometry";
 import { pitchRadius, RACK_HOLE_TO_PITCH } from "./gears";
 import { MM } from "./materials";
+import { MORE } from "./more";
 
 /**
  * Where each part connects, in the same frame its 3D model is drawn in.
@@ -48,6 +49,12 @@ export const SPECS: Record<string, (a: Args) => PartSpec> = {
   },
   pin: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, 0], axis: Z, len: 2 }] }),
   longPin: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, 0], axis: Z, len: 3 }] }),
+  // the same pins without friction ridges: they turn freely, for hinges
+  smoothPin: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, 0], axis: Z, len: 2 }] }),
+  smoothLongPin: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, 0], axis: Z, len: 3 }] }),
+  smoothAxlePin: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, -0.5], axis: Z, len: 1 }, { kind: "axle", pos: [0, 0, 0.5], axis: Z, len: 1 }] }),
+  axlePin3: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, -1], axis: Z, len: 1 }, { kind: "axle", pos: [0, 0, 0.5], axis: Z, len: 2 }] }),
+  halfBush: () => ({ fastener: true, connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 0.5 }] }),
   axlePin: () => ({ fastener: true, connectors: [{ kind: "pin", pos: [0, 0, -0.5], axis: Z, len: 1 }, { kind: "axle", pos: [0, 0, 0.5], axis: Z, len: 1 }] }),
   axle: a => ({ fastener: true, connectors: [{ kind: "axle", pos: [0, 0, 0], axis: Z, len: +a.length }] }),
   bush: () => ({ fastener: true, connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 0.95 }] }),
@@ -57,13 +64,14 @@ export const SPECS: Record<string, (a: Args) => PartSpec> = {
    * Gear rack 1 × 13 (64781), centred: runs along y (±6.5), teeth face −x with
    * their pitch line a quarter stud in front of the centre line. Cross holes
    * (axis z) 5 studs either side of the middle; round pin holes (axis x) at the ends.
+   * The 1 × 7 rack (87761) is the same, with its cross holes 2 studs from the middle.
    */
   rack: a => {
-    const half = +a.n / 2;
+    const half = +a.n / 2, at = half - 1.5;
     return {
       connectors: [
-        { kind: "axleHole", pos: [0, -5, 0], axis: Z, len: 1 },
-        { kind: "axleHole", pos: [0, 5, 0], axis: Z, len: 1 },
+        { kind: "axleHole", pos: [0, -at, 0], axis: Z, len: 1 },
+        { kind: "axleHole", pos: [0, at, 0], axis: Z, len: 1 },
         hole([0, -(half - 0.5), 0], X, 1), hole([0, half - 0.5, 0], X, 1),
         { kind: "rack", pos: [-RACK_HOLE_TO_PITCH, -half, 0], axis: [-1, 0, 0], dir: Y, len: +a.n },
       ],
@@ -135,6 +143,8 @@ export const SPECS: Record<string, (a: Args) => PartSpec> = {
     };
   },
 };
+
+for (const [part, m] of Object.entries(MORE)) SPECS[part] = m.spec;
 
 function motorSpec(size: "M" | "L"): PartSpec {
   const { width } = MOTOR[size];

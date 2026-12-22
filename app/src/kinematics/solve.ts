@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import type { Mechanism, TreeJoint } from "./assemble";
+import { couple, type Coupled } from "./couple";
 
 /**
  * Moves a mechanism from its motors' angles. Nothing else is an input:
  * - motor joints turn by the motor angle (positive = clockwise looking at the rotor face, like the real motors)
- * - gears and racks follow the gear that drives them
- * - wheels touching the floor that are turned by motors move the chassis
+ * - gears and racks follow the gear that drives them (couple.ts)
+ * - wheels touching the floor that are turned by motors move the chassis; a wheel that has been
+ *   steered pulls it round
  * - free wheels roll with the chassis
  * - slides stop where the rack runs out of teeth; a blocked motor stalls
  * - linkages (loops of joints) close: the free joints in a loop take whatever
@@ -14,6 +16,8 @@ import type { Mechanism, TreeJoint } from "./assemble";
 export interface MotorAngles { [port: string]: number }
 
 const down = new THREE.Vector3(0, -1, 0);
+
+interface Roller { body: number; joint: TreeJoint; r: number; lateral: number; fwd: number; centre: THREE.Vector3; axis: THREE.Vector3; steered: boolean }
 
 export class Solver {
   readonly mech: Mechanism;
@@ -27,8 +31,9 @@ export class Solver {
   /** Straight-line distance the chassis has moved since it was placed (studs). */
   travelled() { return Math.hypot(this.chassis.x - this.start.x, this.chassis.z - this.start.z); }
   private pivot = new THREE.Vector3();
-  private drive: { body: number; joint: TreeJoint; r: number; lateral: number; fwd: number }[] = [];
-  private free: { body: number; joint: TreeJoint; r: number; lateral: number; fwd: number }[] = [];
+  private drive: Roller[] = [];
+  private free: Roller[] = [];
+  readonly coupled: Coupled;
   private lastDrive = new Map<number, number>();
   /** Joints with no input of their own that sit in a loop: solved to close it. */
   private passive: TreeJoint[] = [];
@@ -37,6 +42,7 @@ export class Solver {
 
   constructor(mech: Mechanism) {
     this.mech = mech;
+    this.coupled = couple(mech);
     const driveWheels = mech.wheels.filter(w => w.grounded && this.chainHasMotor(w.body));
     if (driveWheels.length) {
       this.pivot.set(0, 0, 0);
@@ -51,29 +57,41 @@ export class Solver {
       if (!j) continue;
       // forward travel of the chassis per radian of wheel turn about the joint axis
       const fwd = -new THREE.Vector3().crossVectors(j.dir, down).x * w.r;
-      const entry = { body: w.body, joint: j, r: w.r, lateral: w.center.z - this.pivot.z, fwd };
+      const steered = this.chain(w.body).some(q => q !== j && Math.abs(q.dir.y) > 0.9 && q.type !== "prismatic");
+      const entry = { body: w.body, joint: j, r: w.r, lateral: w.center.z - this.pivot.z, fwd, centre: w.center.clone(), axis: w.axis.clone(), steered };
       (this.chainHasMotor(w.body) ? this.drive : this.free).push(entry);
     }
-    // free joints on the way from each loop to the chassis
-    const set = new Set<TreeJoint>();
-    for (const r of mech.loops) for (const b0 of [r.a, r.b]) {
-      for (let j = mech.jointOfChild.get(b0); j; j = mech.jointOfChild.get(j.parent)) if (j.type !== "motor") set.add(j);
+    // free joints on the way from each loop to the chassis, unless the gears settle them
+    const set = new Set<TreeJoint>(), settled = (j: TreeJoint) => this.coupled.gain.has(j.child) && !this.coupled.loose.has(j.child);
+    for (const r of mech.loops) for (const b0 of [r.a, r.b]) for (const j of this.chain(b0)) if (j.type !== "motor") set.add(j);
+    // gears that a linkage moves come along: their joints and equations join the loop's
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const row of this.coupled.open) {
+        const js = [...row.c.keys()].map(c => mech.jointOfChild.get(c)!);
+        if (this.meshed.includes(row) || !js.some(j => set.has(j) && !settled(j))) continue;
+        this.meshed.push(row); js.forEach(j => j.type !== "motor" && set.add(j)); grew = true;
+      }
     }
-    const followers = new Set(mech.couplings.map(c => c.follower));
-    this.passive = [...set].filter(j => !followers.has(j.child) && !mech.wheels.some(w => w.body === j.child));
+    this.passive = [...set].filter(j => !settled(j) && !(mech.wheels.some(w => w.body === j.child && w.grounded) && !this.meshed.some(r => r.c.has(j.child))));
     this.update({});
   }
 
-  private chainHasMotor(body: number) {
-    for (let j = this.mech.jointOfChild.get(body); j; j = this.mech.jointOfChild.get(j.parent)) if (j.type === "motor") return true;
-    return false;
-  }
+  /** The joints from a body up to the chassis. */
+  private chain(body: number) { const out: TreeJoint[] = []; for (let j = this.mech.jointOfChild.get(body); j; j = this.mech.jointOfChild.get(j.parent)) out.push(j); return out; }
+  /** Is this wheel's own turning driven: by a motor on its axle, or through gears? */
+  private chainHasMotor(body: number) { const j = this.mech.jointOfChild.get(body); return !!j && (j.type === "motor" || (this.coupled.gain.get(body)?.size ?? 0) > 0); }
+  /** Equations of gears that are moved by a linkage, solved with it. */
+  private meshed: Coupled["open"] = [];
+  /** The motor angles last used, in radians by motor joint: where a rack that runs out of teeth stops from. */
+  private turned = new Map<number, number>();
 
   /** Move the chassis to a start position (in studs, relative to where it was built). */
   place(dx: number, dz = 0, yaw = 0) {
     this.chassis = { x: this.pivot.x + dx, z: this.pivot.z + dz, yaw };
     this.start = { x: this.chassis.x, z: this.chassis.z };
     this.lastDrive.clear();
+    this.turned.clear();
   }
 
   /**
@@ -97,83 +115,74 @@ export class Solver {
   private step(motors: MotorAngles): MotorAngles {
     const m = this.mech;
     const reached: MotorAngles = { ...motors };
-    // motors
-    for (const j of m.joints) {
-      if (j.type === "motor") this.value.set(j.child, -THREE.MathUtils.degToRad(motors[j.port ?? ""] ?? 0) * j.sign);
-    }
-    // gears, belts and racks: each follows a gear whose angle is already known, outward from the motors
-    const known = new Set([m.root, ...m.joints.filter(j => j.type === "motor").map(j => j.child)]);
-    for (let pass = 0; pass < m.couplings.length + 1; pass++) {
-      let moved = false;
-      for (const c of m.couplings) {
-        if (!known.has(c.driver) || known.has(c.follower)) continue;
-        const jd = m.jointOfChild.get(c.driver), jf = m.jointOfChild.get(c.follower);
-        if (!jf) continue;
-        const ff = Math.sign(c.followerAxis.dot(jf.dir)) || 1;
-        const fd = jd ? Math.sign(c.driverAxis.dot(jd.dir)) || 1 : 1;
-        const driverAngle = jd ? (this.value.get(c.driver) ?? 0) * fd : 0; // a gear fixed to the frame doesn't turn
-        let theta: number;
-        if (jd && jd.parent === jf.parent) theta = driverAngle; // both axles in the same frame
-        else {
-          // a planet: its axle is on a carrier that turns about the driver's frame; it meshes with
-          // the driver, so it turns by the driver's angle relative to the carrier (sun and planet)
-          const jc = m.jointOfChild.get(jf.parent);
-          const frame = jd ? jd.parent : c.driver;
-          if (!jc || jc.parent !== frame || !known.has(jf.parent) || c.kind === "rack") continue;
-          const carrierAngle = (this.value.get(jf.parent) ?? 0) * (Math.sign(c.driverAxis.dot(jc.dir)) || 1);
-          theta = driverAngle - carrierAngle;
-        }
-        known.add(c.follower); moved = true;
-        let s = c.k * theta; // follower motion along / about its own axis
-        if (c.kind === "rack") {
-          // can't leave the teeth, can't push the carriage through the floor
-          let lo = c.slideMin ?? -Infinity, hi = c.slideMax ?? Infinity;
-          const minY = this.restMinY.get(c.follower);
-          if (minY !== undefined && Math.abs(c.followerAxis.y) > 0.9) {
-            if (c.followerAxis.y > 0) lo = Math.max(lo, -minY); else hi = Math.min(hi, minY);
-          }
-          if (s < lo || s > hi) {
-            s = Math.min(hi, Math.max(lo, s));
-            const th = s / c.k / fd;
-            if (jd) {
-              this.value.set(c.driver, th);
-              if (jd.type === "motor" && jd.port) reached[jd.port] = -THREE.MathUtils.radToDeg(th * jd.sign);
-            }
-          }
-        }
-        const v = s * ff;
-        this.value.set(c.follower, v);
-      }
-      if (!moved) break;
-    }
-    // chassis from the driven wheels
-    if (this.drive.length >= 2) {
-      // (two wheels can share a body, e.g. on one axle: keep their history apart)
-      const d = this.drive.map((w, i) => {
-        const now = this.value.get(w.body) ?? 0;
-        const was = this.lastDrive.get(i) ?? now;
-        this.lastDrive.set(i, now);
-        return { travel: (now - was) * w.fwd, lateral: w.lateral };
-      });
-      // travel_i = v + ω·z_i  (least squares)
-      const n = d.length, sz = d.reduce((a, x) => a + x.lateral, 0), szz = d.reduce((a, x) => a + x.lateral * x.lateral, 0);
-      const st = d.reduce((a, x) => a + x.travel, 0), szt = d.reduce((a, x) => a + x.travel * x.lateral, 0);
-      const det = n * szz - sz * sz;
-      const omega = det ? (n * szt - sz * st) / det : 0;
-      const v = (st - omega * sz) / n;
-      const yawMid = this.chassis.yaw + omega / 2;
-      this.chassis.x += Math.cos(yawMid) * v;
-      this.chassis.z -= Math.sin(yawMid) * v;
-      this.chassis.yaw += omega;
-      // free wheels roll with the chassis
-      for (const w of this.free) {
-        const travel = v + omega * w.lateral;
-        this.value.set(w.body, (this.value.get(w.body) ?? 0) + travel / w.fwd);
+    // motors, then everything geared to them
+    const now = new Map<number, number>(), port = new Map<number, TreeJoint>();
+    for (const j of m.joints) if (j.type === "motor") { now.set(j.child, -THREE.MathUtils.degToRad(motors[j.port ?? ""] ?? 0) * j.sign); port.set(j.child, j); }
+    const { gain, racks, loose } = this.coupled;
+    const settle = (turn: Map<number, number>, j: number) => turn.get(j) ?? [...(gain.get(j) ?? [])].reduce((s, [q, g]) => s + g * (turn.get(q) ?? 0), 0);
+    for (const row of racks) {
+      if ([...row.c.keys()].some(j => loose.has(j))) continue;
+      // can't leave the teeth, can't push the carriage through the floor
+      const c = row.coupling, slide = (turn: Map<number, number>) => [...row.c].reduce((s, [j, k]) => s + (m.jointOfChild.get(j)!.type === "prismatic" || m.jointOfChild.get(j)!.type === "cylindrical" ? k * settle(turn, j) : 0), 0);
+      let lo = c.slideMin ?? -Infinity, hi = c.slideMax ?? Infinity;
+      const minY = this.restMinY.get(c.follower);
+      if (minY !== undefined && Math.abs(c.followerAxis.y) > 0.9) { if (c.followerAxis.y > 0) lo = Math.max(lo, -minY); else hi = Math.min(hi, minY); }
+      const s = slide(now), stop = Math.min(hi, Math.max(lo, s));
+      if (s === stop) continue;
+      // the motors that move it get only as far as the teeth do
+      const from = new Map([...now].map(([q]) => [q, this.turned.get(q) ?? 0])), s0 = slide(from), t = Math.abs(s - s0) < 1e-9 ? 0 : Math.max(0, Math.min(1, (stop - s0) / (s - s0)));
+      const moves = new Set([...row.c.keys()].flatMap(j => (now.has(j) ? [j] : [...(gain.get(j)?.keys() ?? [])])));
+      for (const q of moves) {
+        const v = from.get(q)! + (now.get(q)! - from.get(q)!) * t, j = port.get(q)!;
+        now.set(q, v);
+        if (j.port) reached[j.port] = -THREE.MathUtils.radToDeg(v * j.sign);
       }
     }
+    now.forEach((v, q) => { this.value.set(q, v); this.turned.set(q, v); });
+    const looped = new Set(this.passive.map(j => j.child));
+    for (const j of gain.keys()) if (!looped.has(j)) this.value.set(j, settle(now, j));
     this.poses();
-    if (this.passive.length && m.loops.length) { this.closeLoops(); this.poses(); }
+    if (this.passive.length && (m.loops.length || this.meshed.length)) { this.closeLoops(); this.poses(); }
+    if (this.drive.length && (this.drive.length >= 2 || this.free.some(w => w.steered) || this.drive[0].steered)) { this.roll(); this.poses(); }
     return reached;
+  }
+
+  /**
+   * Move the chassis by what its wheels did since last time: a driven wheel moves it by its turn, and no
+   * driven or steered wheel slides sideways. The best fit of (forward, sideways, turn) to all of them.
+   */
+  private roll() {
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], g = [0, 0, 0];
+    const add = (row: number[], want: number, weight: number) => { for (let i = 0; i < 3; i++) { g[i] += weight * row[i] * want; for (let j = 0; j < 3; j++) A[i][j] += weight * row[i] * row[j]; } };
+    const back = this.matrix.get(this.mech.root)!.clone().invert();
+    const heading = (w: Roller) => {
+      if (!w.steered) return { x: w.centre.x - this.pivot.x, z: w.lateral, a: w.axis };
+      const M = back.clone().multiply(this.matrix.get(w.joint.parent)!); // where steering has turned it to
+      const c = w.centre.clone().applyMatrix4(M);
+      return { x: c.x - this.pivot.x, z: c.z - this.pivot.z, a: w.axis.clone().transformDirection(M) };
+    };
+    // a point (x, z) of the chassis moves by (vx + ω·z, vz − ω·x) for a turn ω about the vertical
+    const along = (x: number, z: number, dx: number, dz: number) => [dx, dz, dx * z - dz * x];
+    this.drive.forEach((w, i) => {
+      const now = this.value.get(w.body) ?? 0, was = this.lastDrive.get(i) ?? now, h = heading(w);
+      this.lastDrive.set(i, now); // (two wheels can share a body, e.g. on one axle: keep their history apart)
+      const f = new THREE.Vector3().crossVectors(down, h.a).normalize(), rest = new THREE.Vector3().crossVectors(down, w.axis).normalize(); // which way it rolls
+      const sign = Math.sign(rest.x * w.fwd) || 1;
+      add(along(h.x, h.z, f.x, f.z), sign * Math.abs(w.fwd) * (now - was) * 1, 1);
+      add(along(h.x, h.z, h.a.x, h.a.z), 0, 4);
+    });
+    for (const w of this.free) if (w.steered) { const h = heading(w); add(along(h.x, h.z, h.a.x, h.a.z), 0, 4); }
+    for (let i = 0; i < 3; i++) A[i][i] += 1e-9;
+    const d = solveLinear(A, g);
+    if (!d) return;
+    const [vx, vz, omega] = d, yaw = this.chassis.yaw + omega / 2, c = Math.cos(yaw), n = Math.sin(yaw);
+    this.chassis.x += c * vx + n * vz; this.chassis.z += -n * vx + c * vz; this.chassis.yaw += omega;
+    // free wheels roll with the chassis
+    for (const w of this.free) {
+      const h = heading(w), f = new THREE.Vector3().crossVectors(down, h.a).normalize(), rest = new THREE.Vector3().crossVectors(down, w.axis).normalize();
+      const r = along(h.x, h.z, f.x, f.z), travel = r[0] * vx + r[1] * vz + r[2] * omega;
+      this.value.set(w.body, (this.value.get(w.body) ?? 0) + travel / ((Math.sign(rest.x * w.fwd) || 1) * Math.abs(w.fwd)));
+    }
   }
 
   /** Every body's pose from the joint values, parents first. */
@@ -214,6 +223,7 @@ export class Solver {
       if (r.type === "prismatic" || r.type === "cylindrical") { const dir = r.dir.clone().transformDirection(this.matrix.get(r.b)!); d.sub(dir.multiplyScalar(d.dot(dir))); }
       out.push(d.x, d.y, d.z);
     }
+    for (const row of this.meshed) { let s = 0; row.c.forEach((k, j) => { s += k * (this.value.get(j) ?? 0); }); out.push(s); }
     return out;
   }
 

@@ -9,10 +9,10 @@ import { placementMatrix } from "./assemble";
  * Visual only: a gear's connectors don't change when it's turned about its axis.
  *
  * Tooth positions come from the models (scripts/tooth-phase.mjs): every gear has
- * a tooth tip at angle 0 of its own frame; the rack's tips are at y = 0.2 + 0.4 k.
+ * a tooth tip at angle 0 of its own frame; the rack's tips are at y = 0.2 + 0.4 k (the short rack's at 0.4 k).
  * Sets `args.phase` (radians) on each gear placement.
  */
-const RACK_TIP0 = 0.2;
+const tip0 = (n: number) => (n === 7 ? 0 : 0.2);
 const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const mod = (a: number, m: number) => ((a % m) + m) % m;
 
@@ -26,7 +26,7 @@ export function phaseGears(placements: Placement[]) {
   });
   const racks = placements.filter(p => p.part === "rack").map(p => {
     const M = placementMatrix(p), R = new THREE.Matrix3().setFromMatrix4(M);
-    return { M, inv: M.clone().invert(), D: Y.clone().applyMatrix3(R).normalize(), face: X.clone().applyMatrix3(R).negate().normalize() };
+    return { M, tip: tip0(+(p.args?.n ?? 13)), inv: M.clone().invert(), D: Y.clone().applyMatrix3(R).normalize(), face: X.clone().applyMatrix3(R).negate().normalize() };
   });
   /** Angle of a world direction in a gear's own frame (before any phase). */
   const angleIn = (g: G, d: THREE.Vector3) => Math.atan2(d.dot(g.ey), d.dot(g.ex));
@@ -39,7 +39,7 @@ export function phaseGears(placements: Placement[]) {
     const u = rk.face.clone(); // from the gear centre toward the rack
     if (u.dot(g.P.clone().sub(new THREE.Vector3().applyMatrix4(rk.M))) > 0) u.negate();
     const cy = local.y; // where along the rack the contact is
-    const sRack = mod(RACK_TIP0 - cy, RACK_TOOTH); // nearest rack tip, measured along the rack from the contact
+    const sRack = mod(rk.tip - cy, RACK_TOOTH); // nearest rack tip, measured along the rack from the contact
     const eps = Math.sign(g.A.clone().cross(u).dot(rk.D)) || 1;
     const rEff = RACK_TOOTH / g.t; // arc per radian that matches the rack's 3.2 mm teeth
     // a gear gap must face a rack tip

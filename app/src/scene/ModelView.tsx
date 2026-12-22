@@ -67,6 +67,9 @@ const placementOf = (o: THREE.Object3D | null) => {
   return null;
 };
 
+/** Scenery a fork can lift. */
+const PAYLOAD = new Set(["pallet", "crate"]);
+
 /**
  * Draws the model as rigid bodies. Each body's pose comes from the World's
  * solver every frame; nothing here decides how anything moves.
@@ -140,7 +143,6 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
     if (payloadRef.current) {
       payloadRef.current.matrix.identity(); payloadRef.current.updateMatrixWorld(true);
       world.payloadBox = new THREE.Box3().setFromObject(payloadRef.current);
-      world.payloadObject = payloadRef.current;
     }
   }, [world, showProps, project, step]);
 
@@ -207,9 +209,15 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
           </LookContext.Provider>
         </group>
       )}
-      {showProps && props.length > 0 && (
+      {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball */}
+      {showProps && props.filter(x => !PAYLOAD.has(x.p.part)).map(({ p, i }) => (
+        <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
+          <Placed p={p} index={i} />
+        </group>
+      ))}
+      {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (
         <group ref={payloadRef} matrixAutoUpdate={false} userData={{ body: "payload" }}>
-          {props.map(({ p, i }) => (
+          {props.filter(x => PAYLOAD.has(x.p.part)).map(({ p, i }) => (
             <group key={i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
               <Placed p={p} index={i} />
             </group>

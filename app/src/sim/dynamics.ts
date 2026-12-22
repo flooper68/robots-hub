@@ -2,6 +2,7 @@ import type RAPIER_NS from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { placementMatrix, type Mechanism, type TreeJoint } from "../kinematics/assemble";
 import { shapesOf as solidShapes } from "../kinematics/collide";
+import { FASTENERS } from "../parts/more";
 import type { Placement } from "../projects/types";
 
 type R = typeof RAPIER_NS;
@@ -111,7 +112,7 @@ export class Dynamics {
     // scenery blocks in the model (ramps, walls) are fixed obstacles
     const scenery = [...(opts.scenery ?? [])];
     placements.forEach((p, i) => {
-      if (p.part !== "block" || !include(i)) return;
+      if (p.part !== "block" || p.args?.loose || (!p.prop && !include(i))) return;
       const a = p.args ?? {};
       scenery.push({ c: p.pos, h: [+a.x / 2, +a.y / 2, +a.z / 2], rot: p.rot });
     });
@@ -142,7 +143,6 @@ export class Dynamics {
     for (const r of [...mech.joints.map(j => ({ a: j.parent, b: j.child })), ...mech.loops]) {
       for (const [x, y] of [[r.a, r.b], [r.b, r.a]]) { if (!joinedTo.has(x)) joinedTo.set(x, new Set()); joinedTo.get(x)!.add(y); }
     }
-    const FASTENER = new Set(["pin", "longPin", "axle", "bush", "axlePin"]);
     const groupOf = (b: number, fastener: boolean) => {
       let filter = 0xffff & ~bit.get(b)!;
       if (fastener) for (const o of joinedTo.get(b) ?? []) filter &= ~bit.get(o)!;
@@ -161,7 +161,7 @@ export class Dynamics {
         const at = s.at.clone().applyMatrix4(M), q = pq.clone().multiply(s.rot ?? new THREE.Quaternion());
         s.desc.setTranslation(at.x, at.y, at.z).setRotation(q).setFriction(friction).setRestitution(p.part === "ball" ? 0.3 : 0)
           .setDensity(p.part === "ball" ? 0.4 : +(p.args?.density ?? 1))
-          .setCollisionGroups(groupOf(b, FASTENER.has(p.part)));
+          .setCollisionGroups(groupOf(b, FASTENERS.has(p.part)));
         W.createCollider(s.desc, body);
         if (contact) body.enableCcd(true);
         // a ball on a table slows down as it rolls (Rapier has no rolling resistance)
@@ -171,11 +171,14 @@ export class Dynamics {
     }
     // loose things in the scene (a ball): real bodies, where the scene puts them
     placements.forEach((p, i) => {
-      if (!p.prop || p.part !== "ball") return; // scenery is there whatever the build step
-      const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5));
+      const block = p.part === "block" && p.args?.loose;
+      if (!p.prop || (p.part !== "ball" && !block)) return; // scenery is there whatever the build step
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]))), a = p.args ?? {};
+      const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(q).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5));
       body.enableCcd(true);
-      W.createCollider(R.ColliderDesc.ball(19 / 16).setDensity(0.4).setFriction(friction).setRestitution(0.3).setCollisionGroups(groups(1 << 15, 0xffff)), body);
-      this.props.set(i, { body, rest: new THREE.Vector3(...p.pos) });
+      const shape = block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
+      W.createCollider(shape.setFriction(friction).setCollisionGroups(groups(1 << 15, 0xffff)), body);
+      this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
     });
     // the scenery props are fixed obstacles
     placements.forEach(p => {
@@ -351,8 +354,8 @@ export class Dynamics {
       body.setTranslation({ x: 0, y: 0, z: 0 }, true); body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
-    for (const { body, rest } of this.props.values()) {
-      body.setTranslation(rest, true); body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    for (const { body, rest, q } of this.props.values()) {
+      body.setTranslation(rest, true); body.setRotation(q, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
     this.unwrap.clear(); this.acc = 0;
@@ -375,14 +378,14 @@ export class Dynamics {
   private startPos = new THREE.Vector3();
   private startRot = new THREE.Quaternion();
   private freeRoot = false;
-  private props = new Map<number, { body: RAPIER_NS.RigidBody; rest: THREE.Vector3 }>();
+  private props = new Map<number, { body: RAPIER_NS.RigidBody; rest: THREE.Vector3; q: THREE.Quaternion }>();
   /** A loose prop's pose (rest → now), or null if it isn't one. */
   propMatrix(i: number) {
     const p = this.props.get(i);
     if (!p) return null;
     const t = p.body.translation(), r = p.body.rotation();
     return new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion(r.x, r.y, r.z, r.w), new THREE.Vector3(1, 1, 1))
-      .multiply(new THREE.Matrix4().makeTranslation(-p.rest.x, -p.rest.y, -p.rest.z));
+      .multiply(new THREE.Matrix4().compose(p.rest, p.q, new THREE.Vector3(1, 1, 1)).invert());
   }
   /** How far the robot's root has moved along the floor from its start (studs). */
   travelled(root: number) {

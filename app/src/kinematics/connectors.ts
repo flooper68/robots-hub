@@ -26,13 +26,15 @@ export interface Connector {
   len?: number;
   /** Pitch radius for gears, outer radius for wheels. */
   r?: number;
+  /** A pin that is moulded onto a block: it may stay out of any hole. */
+  optional?: boolean;
   /** Rack: direction the rack runs (its axis is the teeth's facing direction). */
   dir?: V3;
 }
 
-/** Joint between two sub-bodies of the same part, e.g. a motor's rotor. */
+/** Joint between two sub-bodies of the same part: a motor's rotor, or the free halves of a turntable ("hinge"). */
 export interface InternalJoint {
-  kind: "motor";
+  kind: "motor" | "hinge";
   a: string;
   b: string;
   pos: V3;
