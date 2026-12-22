@@ -33,7 +33,7 @@ export function checkPlan(plan: Plan): Problem[] {
     : { id: `unfit:${f.parts}`, level: "problem", parts: f.parts, text: `${name(f.parts[0])} is in a cross hole of ${name(f.parts[1])}. Only axles fit there.` });
   const lonely = new Set(m.faults.filter(f => f.kind === "empty").map(f => f.parts[0]));
   // loose bodies that hang together are one problem, not several
-  const adrift = new Set(m.floating.flatMap(b => m.members.get(b) ?? []).filter(i => !lonely.has(i)));
+  const adrift = new Set(m.floating.flatMap(b => m.members.get(b) ?? []).filter(i => !lonely.has(i) && parts[i].part !== "ball")); // a ball is meant to be loose
   const links = touching(parts);
   while (adrift.size) {
     const mine: number[] = [], next = [adrift.values().next().value as number];
@@ -55,7 +55,7 @@ export function checkPlan(plan: Plan): Problem[] {
 
   const hubs = parts.map((p, i) => (p.part === "hub" ? i : -1)).filter(i => i >= 0);
   const plugged = parts.map((p, i) => ({ p, i })).filter(x => needsPort(x.p.part));
-  if (plugged.length && !hubs.length) out.push({ id: "hub", level: "problem", parts: plugged.map(x => x.i), text: "There is no hub to plug the motors and sensors into." });
+  if (plugged.length && !hubs.length && !plan.mech) out.push({ id: "hub", level: "problem", parts: plugged.map(x => x.i), text: "There is no hub to plug the motors and sensors into." });
   for (const x of plugged) if (!x.p.args?.port) out.push({ id: `port:${x.i}`, level: "problem", parts: [x.i], text: `${name(x.i)} has no port.` });
   for (const port of PORTS) {
     const on = plugged.filter(x => x.p.args?.port === port).map(x => x.i);
@@ -64,6 +64,8 @@ export function checkPlan(plan: Plan): Problem[] {
 
   const byShape = new Map<string, number[]>();
   parts.forEach((p, i) => { if (p.part !== "cable") byShape.set(shapeKey(p), [...(byShape.get(shapeKey(p)) ?? []), i]); });
+  const four = parts.flatMap((p, i) => (p.part === "beam" && p.args?.n === 4 ? [i] : []));
+  if (four.length) out.push({ id: "beam4", level: "note", parts: four, text: "The two sets have no beam with 4 holes." });
   for (const [key, list] of byShape) {
     const have = inSets(parts[list[0]]);
     if (have !== null && list.length > have) out.push({ id: `kit:${key}`, level: "note", parts: list, text: `Uses ${list.length} × ${name(list[0]).replace(/ \(.*\)$/, "")}. The two sets have ${have}.` });

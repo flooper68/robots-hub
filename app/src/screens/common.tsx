@@ -13,7 +13,7 @@ import { Dot } from "../components/ui";
 /** A built-in robot or one of the plans in this browser. */
 export function robotById(id?: string): Project | undefined {
   const plan = id && isPlanId(id) ? planById(id) : undefined;
-  return plan ? projectOf(plan) : PROJECTS.find(p => p.id === id);
+  return plan && !plan.mech ? projectOf(plan) : PROJECTS.find(p => p.id === id);
 }
 export const isPlan = (p: Project) => isPlanId(p.id);
 /** In a sentence: "the forklift", or a plan by its name. */

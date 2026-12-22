@@ -210,6 +210,7 @@ export function ldrawBasis(ex: [number, number, number], ey: [number, number, nu
 }
 
 /** Load a list of parts before showing a scene that needs their exact shapes. */
-export function preloadParts(list: { id: string; select?: { name: string; keep: (c: THREE.Vector3) => boolean } }[]) {
-  return Promise.all(list.map(x => loadPiece(x.id, x.select)));
+export function preloadParts(list: { id: string; select?: { name: string; keep: (c: THREE.Vector3) => boolean } }[], onProgress?: (done: number, total: number) => void) {
+  let done = 0;
+  return Promise.all(list.map(x => loadPiece(x.id, x.select).then(t => { onProgress?.(++done, list.length); return t; })));
 }

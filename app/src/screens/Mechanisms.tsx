@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MechanismCard, myName, NewMechanism } from "../components/MechanismList";
+import { NOT_SAVED, saveFile, useImport } from "../components/PlanList";
+import { toast } from "../components/Toasts";
+import { mechanismToPlan } from "../library/copy";
 import { Split } from "../components/Split";
 import { AppliedCheck, Dot, Icon, PlayIcon, Seg, StopIcon } from "../components/ui";
 import { KIT } from "../library/kit";
@@ -16,7 +20,8 @@ import { USES } from "../library/mech/uses";
 import { ModelThumb, Thumb } from "../scene/Thumbs";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
-import { useStore } from "../state";
+import { freeName, mechProgramId, planById, savePlan, usePlans } from "../plans/store";
+import { readStore, useStore } from "../state";
 import { AnatomyView, type Piece } from "./Anatomy";
 import { project, stepNo } from "./common";
 
@@ -81,15 +86,33 @@ function piecesOf(m: Mechanism, model: Model, world: World): Piece[] {
 export function Mechanisms() {
   const [filter, setFilter] = useStore<"All" | Cat>("mech:filter", "All");
   const list = MECHANISMS.filter(x => filter === "All" || x.cat === filter);
+  const own = usePlans().filter(p => p.mech), mine = own.filter(p => filter === "All" || p.mech!.cat === filter);
+  const files = useImport("mechanisms");
+  const [making, setMaking] = useState(false);
+  const close = useCallback(() => setMaking(false), []);
   return (
     <>
       <header className="header">
         <span className="title">Mechanisms</span>
         <span className="sub">Small working machines from the set's parts. Drive them, read the numbers, then combine them.</span>
-        <div className="right"><Seg label="Filter" value={filter} onChange={setFilter} options={[["All", "All"], ...CATS.map(c => [c, c] as [Cat, string])]} /></div>
+        <div className="right">
+          <button className="btn" onClick={files.open}><Icon name="import" size={13} />Import</button>
+          <button className="btn primary" onClick={() => setMaking(true)}><Icon name="plus" size={13} width={2.2} />New mechanism</button>
+        </div>
       </header>
+      {files.ui}
+      {making && <NewMechanism onClose={close} cat={filter === "All" ? undefined : filter} />}
       <div className="content">
-        <div className="pane" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+        <div className="pane mechlist">
+          {files.error}
+          <div style={{ display: "flex" }}><Seg label="Filter" value={filter} onChange={setFilter} options={[["All", "All"], ...CATS.map(c => [c, c] as [Cat, string])]} /></div>
+          {mine.length > 0 && (
+            <section aria-label="Your mechanisms" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <h2 className="h2" style={{ display: "flex", alignItems: "center", gap: 8 }}>Your mechanisms<span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{mine.length}</span>
+                {own.length > 1 && <button className="linkbtn" style={{ marginLeft: "auto", fontWeight: 400 }} onClick={() => saveFile(own)}>Export all</button>}</h2>
+              <div className="mechgrid">{mine.map(p => <MechanismCard key={p.id} plan={p} />)}</div>
+            </section>
+          )}
           <div className="recipe">
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontWeight: 600 }}>Your forklift is a combination</b><span className="muted" style={{ fontSize: 12 }}>Four blocks, plus one you can add</span></div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
@@ -109,7 +132,7 @@ export function Mechanisms() {
           {(filter === "All" ? CATS : [filter]).map(cat => (
             <section key={cat} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <h2 className="h2" style={{ display: "flex", alignItems: "center", gap: 8 }}><Dot color={CAT_COLOR[cat]} />{cat}<span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{list.filter(x => x.cat === cat).length}</span></h2>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
+              <div className="mechgrid">
                 {list.filter(x => x.cat === cat).map(x => {
                   const model = modelOf(x.id)!;
                   return (
@@ -136,6 +159,7 @@ type Tab = "model" | "anatomy" | "build";
 
 /** One mechanism: its working model, anatomy and build steps, with the explanation and programs beside it. */
 export function MechanismPage({ id }: { id: string }) {
+  usePlans(); // your own can change in another tab
   const m = mechanismById(id) ?? MECHANISMS[0];
   return <MechanismDetail key={m.id} m={m} />;
 }
@@ -179,7 +203,9 @@ function MechanismDetail({ m }: { m: Mechanism }) {
     const out = (s: string) => alive.current && setLog(l => [...l.slice(-3), s]);
     try {
       await loadPython();
-      handle.current = await runProgram(m.programs[k].code, world.hub, out);
+      // your own mechanism runs its programs as you left them in the code editor
+      const p = m.programs[k];
+      handle.current = await runProgram(p.id ? readStore(`code:${mechProgramId(m.id, p.id)}`, p.code) : p.code, world.hub, out);
       await handle.current.done;
       out("✓ Finished");
     } catch (e) { out("✗ " + String((e as Error).message ?? e)); }
@@ -187,6 +213,12 @@ function MechanismDetail({ m }: { m: Mechanism }) {
   }
   const stop = () => { handle.current?.stop(); setRunning(null); };
   const reset = () => { stop(); world.resetToBuilt(); setHand(0); setLog([]); setTraceKey(k => k + 1); };
+  const plan = planById(m.id), turns = model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === m.hand.port);
+  function copy() {
+    const p = mechanismToPlan(m, freeName(myName(m.name)));
+    if (savePlan(p)) toast(`Copied as “${p.name}”.`); else toast(NOT_SAVED, { bad: true });
+    location.hash = `#/edit/${p.id}`;
+  }
   const angle = running !== null ? world.hub.angles()[m.hand.port] ?? 0 : hand;
 
   return (
@@ -200,6 +232,9 @@ function MechanismDetail({ m }: { m: Mechanism }) {
         {m.engine === "dynamic" && <span className="chip lg" title="Simulated with gravity, contact and friction">{physics === "loading" ? "Loading physics…" : "Gravity + contact"}</span>}
         <div className="right">
           <Seg label="View" value={tab} onChange={setTab} options={[["model", "Working model"], ["anatomy", "Anatomy"], ["build", "Build steps"]]} />
+          {plan
+            ? <><button className="btn" onClick={() => saveFile([plan])}><Icon name="export" size={13} />Export</button><a className="btn primary" href={`#/edit/${plan.id}`}><Icon name="pencil" size={13} />Edit</a></>
+            : <button className="btn" onClick={copy}><Icon name="copy" size={13} />Copy to yours</button>}
         </div>
       </header>
       <div className="content">
@@ -213,7 +248,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
                   </div>
                   <div className="viewport">
                     <Stage camera={model.camera} resetKey={m.id} shadowSize={50}>
-                        <ModelView world={world} highlight={false} showProps />
+                        <ModelView world={world} highlight={false} showProps labels={false} />
                         <WorldTicker world={world} />
                         {m.trace?.map((t, k) => <Trace key={t.tag + k} at={() => pointAt(world, model, t.tag, t.hole)} color={k === 0 ? "#E5484D" : "#2569C2"} resetKey={traceKey} />)}
                     </Stage>
@@ -222,7 +257,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
                     {m.readouts(world, model).map(r => <div key={r.k}><dt>{r.k}</dt><dd className="mono" style={{ color: RC[r.c] }}>{r.v}</dd></div>)}
                   </dl>
                 </div>
-                <div className="ctrlbar">
+                {turns && <div className="ctrlbar">
                   <label style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                     <span style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                       <span style={{ color: "var(--text-2)" }}>Turn by hand · {m.hand.label}</span>
@@ -231,7 +266,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
                     <input type="range" min={m.hand.min} max={m.hand.max} step={5} disabled={running !== null} style={{ accentColor: "var(--orange)" }}
                       value={angle} onChange={e => { const v = +e.target.value; world.setMotor(m.hand.port, v); setHand(v); }} />
                   </label>
-                </div>
+                </div>}
               </>
             )}
             {tab === "anatomy" && <AnatomyView id={`mech-${m.id}`} world={world} pieces={pieces} camera={model.camera} selected={piece} onSelect={setPiece} compact />}
@@ -243,22 +278,22 @@ function MechanismDetail({ m }: { m: Mechanism }) {
               <h1 className="h1p">{m.name}</h1>
               <p className="lead" style={{ fontSize: 14 }}>{m.oneLiner}</p>
             </div>
-            <section className="asec" style={{ padding: 0 }}>
+            {(m.how.length > 0 || m.formula) && <section className="asec" style={{ padding: 0 }}>
               <h2 className="h2">How it works</h2>
-              <ul className="dolist">{m.how.map((h, i) => <li key={i}>{h}</li>)}</ul>
-              <code className="formula">{m.formula}</code>
-            </section>
-            <section className="asec" style={{ padding: 0 }}>
+              {m.how.length > 0 && <ul className="dolist">{m.how.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+              {m.formula && <code className="formula">{m.formula}</code>}
+            </section>}
+            {m.tryThis && <section className="asec" style={{ padding: 0 }}>
               <h2 className="h2">Try this</h2>
               <p className="body">{m.tryThis}</p>
               {m.note && <p className="muted" style={{ fontSize: 12 }}>{m.note}</p>}
-            </section>
+            </section>}
             <section className="asec" style={{ padding: 0 }}>
               <h2 className="h2">Programs</h2>
               <span className="muted" style={{ fontSize: 12, marginTop: -4 }}>Real Python, run on the model: every motor turn moves the parts it's connected to.</span>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {m.programs.map((p, k) => (
-                  <div key={p.title} className="progrow">
+                  <div key={p.id ?? p.title} className="progrow">
                     {running === k
                       ? <button className="btn sq" style={{ width: 32, height: 32 }} aria-label={`Stop ${p.title}`} onClick={stop}><StopIcon /></button>
                       : <button className="btn primary sq" style={{ width: 32, height: 32 }} aria-label={`Run ${p.title}`} onClick={() => run(k)}><PlayIcon /></button>}

@@ -3,13 +3,14 @@ import * as THREE from "three";
 import { saveFile } from "../components/PlanList";
 import { Split } from "../components/Split";
 import { clearToast, toast } from "../components/Toasts";
-import { Icon, PlayIcon, PORT_COLOR } from "../components/ui";
+import { Icon, PlayIcon, PORT_COLOR, Seg } from "../components/ui";
 import { phaseGears } from "../kinematics/phase";
 import { checkPlan, type Problem } from "../plans/checks";
 import { COLOURS, hasColour, nameOf, needsPort, PALETTE_PARTS, paletteCat, paletteCats, PORTS, sizesOf, SMALL } from "../plans/parts";
-import { cameraFor, emptyStep, LIMITS, raise, writtenFor, type Plan, type PlanPart, type PlanStep } from "../plans/plan";
+import { cameraFor, emptyStep, LIMITS, raise, starterProgram, writtenFor, type Plan, type PlanMechanism, type PlanPart, type PlanStep } from "../plans/plan";
 import { fitAt, nearestSpot, nextConn, onTable, quatOf, rotOf, spotsFor, turned, worldConns, type Choice, type Fit, type Spot } from "../plans/snap";
 import { savePlan } from "../plans/store";
+import { CATS, type Cat } from "../library/mech/kit";
 import { partKey } from "../projects/bom";
 import type { PartRef, Placement, V3 } from "../projects/types";
 import { EditScene, type Hit } from "../scene/EditStage";
@@ -69,6 +70,8 @@ export function Editor({ plan }: { plan: Plan }) {
   const [choice, setChoice] = useState<Choice>({});
   const [like, setLike] = useState(() => new THREE.Quaternion());
   const [camera, setCamera] = useState(() => ({ n: 0, spec: cameraFor(parts) }));
+  const [side, setSide] = useState<"steps" | "about">("steps");
+  const what = plan.mech ? "mechanism" : "plan", home = plan.mech ? "#/mechanisms" : "#/robot";
   const view = useRef(new THREE.Vector3(0, -0.4, -0.8));
   const stage = useRef<HTMLElement>(null);
 
@@ -105,10 +108,10 @@ export function Editor({ plan }: { plan: Plan }) {
     const p: PlanPart = { ...withPort(held.ref), pos: f.pos, ...(f.rot.some(Boolean) && { rot: f.rot }), step: at };
     setLike(f.q);
     if (held.from !== undefined) {
-      setParts(parts.map((o, i) => (i === held.from ? { ...p, step: o.step } : o)));
+      setParts(parts.map((o, i) => (i === held.from ? { ...p, step: o.step, ...(o.trace && { trace: o.trace }) } : o)));
       setSel(held.from); setHeld(null);
     } else {
-      if (parts.length >= LIMITS.parts) { toast(`A plan can have ${LIMITS.parts} parts at most.`, { bad: true }); return; }
+      if (parts.length >= LIMITS.parts) { toast(`A ${what} can have ${LIMITS.parts} parts at most.`, { bad: true }); return; }
       setParts([...parts, p]);
       if (!SMALL.has(held.ref.part)) { setHeld(null); setSel(parts.length); }
     }
@@ -212,16 +215,16 @@ export function Editor({ plan }: { plan: Plan }) {
   const inHand = useMemo(() => (held && fit ? { ref: held.ref, fit } : null), [held, fit]);
   const label = held ? null : over !== null && parts[over] ? `${nameOf(parts[over])} · step ${parts[over].step + 1}` : null;
 
-  const pick = (i: number) => { setHeld(null); setSel(i); setMarked(null); if (parts[i].step > at) setStep(parts[i].step); };
+  const pick = (i: number) => { setSide("steps"); setHeld(null); setSel(i); setMarked(null); if (parts[i].step > at) setStep(parts[i].step); };
 
   return (
     <div className="fullscreen">
       <header className="header-full editorhead">
         <div>
-          <a className="btn ghost" href={parts.length ? `#/robot/${plan.id}` : "#/build"}><Icon name="close" />Exit</a>
+          <a className="btn ghost" href={parts.length ? `${home}/${plan.id}` : plan.mech ? home : "#/build"}><Icon name="close" />Exit</a>
           <span className="vdiv" />
-          <input className="nameinput" value={plan.name} maxLength={LIMITS.name} aria-label="Plan name" onChange={e => change({ ...plan, name: e.target.value }, "name")}
-            onBlur={() => { if (!plan.name.trim()) change({ ...plan, name: "Untitled plan" }, "name"); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+          <input className="nameinput" value={plan.name} maxLength={LIMITS.name} aria-label={plan.mech ? "Mechanism name" : "Plan name"} onChange={e => change({ ...plan, name: e.target.value }, "name")}
+            onBlur={() => { if (!plan.name.trim()) change({ ...plan, name: `Untitled ${what}` }, "name"); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
         </div>
         <div style={{ display: "flex", gap: 4 }}>
           <button className="btn ghost sqs" disabled={!canUndo} onClick={() => { letGo(); setSel(null); undo(); }} title="Undo (⌘Z)" aria-label="Undo"><Icon name="undo" /></button>
@@ -230,7 +233,7 @@ export function Editor({ plan }: { plan: Plan }) {
         <div>
           <span className={"savestate" + (saved ? "" : " bad")} role="status">{saved ? <><Icon name="tick" size={13} width={2.2} />Saved in this browser</> : <><Icon name="warn" size={13} width={2} />Not saved: export it</>}</span>
           <button className="btn" onClick={() => saveFile([plan])}><Icon name="export" size={13} />Export</button>
-          <a className="btn primary" aria-disabled={!parts.length} href={parts.length ? `#/play/1` : undefined}><PlayIcon />Build it</a>
+          <a className="btn primary" aria-disabled={!parts.length} href={parts.length ? (plan.mech ? `${home}/${plan.id}` : "#/play/1") : undefined}><PlayIcon />{plan.mech ? "Try it" : "Build it"}</a>
         </div>
       </header>
       <div className="content">
@@ -252,10 +255,12 @@ export function Editor({ plan }: { plan: Plan }) {
                 : <div className={"hoverpill" + (label ? " on" : "")}>{label ?? (parts.length ? "Click a part to change it" : "")}</div>}
             </section>
             <aside className="editside">
-              <Steps plan={plan} at={at} onStep={i => { setStep(i); setSel(null); }} change={change} />
+              {plan.mech && <div className="sidetabs"><Seg label="Panel" value={side} onChange={v => { setSide(v); setSel(null); }} options={[["steps", "Steps and parts"], ["about", "About it"]]} /></div>}
+              {(!plan.mech || side === "steps") && <Steps plan={plan} at={at} onStep={i => { setStep(i); setSel(null); }} change={change} />}
               <div className="pane" style={{ flex: 1 }}>
-                {picked !== null && !held
-                  ? <PartPanel key={picked} part={parts[picked]} steps={steps} onChange={(patch, tag) => setPart(picked, patch, tag)} onSpin={(axis, deg) => spin(picked, axis, deg)}
+                {plan.mech && side === "about" && picked === null ? <MechPanel plan={plan} mech={plan.mech} change={change} />
+                  : picked !== null && !held
+                  ? <PartPanel key={picked} part={parts[picked]} steps={steps} moving={!!plan.mech} onChange={(patch, tag) => setPart(picked, patch, tag)} onSpin={(axis, deg) => spin(picked, axis, deg)}
                       onMove={() => take(bare(parts[picked]), picked, quatOf(parts[picked].rot))} onCopy={() => take(copyRef(parts[picked]), undefined, quatOf(parts[picked].rot))} onDelete={() => remove(picked)} onClose={() => setSel(null)} />
                   : <StepPanel key={at} plan={plan} at={at} change={change} onPick={pick} onPoint={setMarked} />}
               </div>
@@ -433,21 +438,63 @@ function StepPanel({ plan, at, change, onPick, onPoint }: { plan: Plan; at: numb
           </button>
         ))}
       </div>
-      <label className="field planblurb"><span>About the whole plan</span><textarea className="input" rows={2} value={plan.blurb} maxLength={LIMITS.blurb} placeholder="One or two sentences for the list of robots" onChange={e => change({ ...plan, blurb: e.target.value }, "blurb")} /></label>
+      {!plan.mech && <label className="field planblurb"><span>About the whole plan</span><textarea className="input" rows={2} value={plan.blurb} maxLength={LIMITS.blurb} placeholder="One or two sentences for the list of robots" onChange={e => change({ ...plan, blurb: e.target.value }, "blurb")} /></label>}
+    </div>
+  );
+}
+
+/** What a mechanism's page says beside the model, and its programs. */
+function MechPanel({ plan, mech, change }: { plan: Plan; mech: PlanMechanism; change: Change }) {
+  const set = (patch: Partial<PlanMechanism>, tag = "") => change({ ...plan, mech: { ...mech, ...patch } }, tag);
+  const [lines, setLines] = useState<string | null>(null);
+  const program = (id: string, patch: { title?: string; desc?: string }, tag: string) => set({ programs: mech.programs.map(p => (p.id === id ? { ...p, ...patch } : p)) }, `${tag}:${id}`);
+  const add = () => {
+    let id = 1;
+    while (mech.programs.some(p => p.id === String(id))) id++;
+    set({ programs: [...mech.programs, { ...starterProgram(plan.parts, String(id)), title: `Program ${mech.programs.length + 1}` }] });
+  };
+  return (
+    <div className="inspector">
+      <label className="field"><span>What it does, in a sentence</span><textarea className="input" rows={2} value={plan.blurb} maxLength={LIMITS.blurb} placeholder="Turns a spin into a push." onChange={e => change({ ...plan, blurb: e.target.value }, "blurb")} /></label>
+      <label className="field"><span>Kind</span><select className="input" value={mech.cat} onChange={e => set({ cat: e.target.value as Cat })}>{CATS.map(c => <option key={c}>{c}</option>)}</select></label>
+      <label className="field"><span>How it works, one point per line</span>
+        <textarea className="input" rows={4} value={lines ?? mech.how.join("\n")} onBlur={() => setLines(null)}
+          onChange={e => { setLines(e.target.value); set({ how: e.target.value.split("\n").map(x => x.slice(0, LIMITS.text)).filter(x => x.trim()).slice(0, LIMITS.how) }, "how"); }} /></label>
+      <label className="field"><span>Formula (optional)</span><input className="input" value={mech.formula} maxLength={LIMITS.blurb} placeholder="ratio = 36 ÷ 12 = 3" onChange={e => set({ formula: e.target.value }, "formula")} /></label>
+      <label className="field"><span>Something to try (optional)</span><textarea className="input" rows={2} value={mech.tryThis} maxLength={LIMITS.text} onChange={e => set({ tryThis: e.target.value }, "try")} /></label>
+      <label className="checkline"><input type="checkbox" checked={!!mech.dynamic} onChange={e => set({ dynamic: e.target.checked || undefined })} />
+        <span>Gravity and contact<small>Parts fall, and push what they touch. Without it, only pins, axles, gears and belts move them.</small></span></label>
+      <div className="field">
+        <span>Programs</span>
+        {mech.programs.map(p => (
+          <div key={p.id} className="progedit">
+            <input className="input" value={p.title} maxLength={LIMITS.title} aria-label="Program title" onChange={e => program(p.id, { title: e.target.value }, "ptitle")} />
+            <input className="input" value={p.desc} maxLength={LIMITS.text} aria-label={`What ${p.title} does`} placeholder="What it does" onChange={e => program(p.id, { desc: e.target.value }, "pdesc")} />
+            <span className="rowactions">
+              <a className="linkbtn" href={plan.parts.length ? `#/code/m-${plan.id}/${mech.programs.indexOf(p)}` : undefined} aria-disabled={!plan.parts.length}>Edit code →</a>
+              <button className="linkbtn" style={{ marginLeft: "auto", color: "var(--muted)" }} disabled={mech.programs.length === 1} onClick={() => set({ programs: mech.programs.filter(x => x !== p) })}>Remove</button>
+            </span>
+          </div>
+        ))}
+        {mech.programs.length < LIMITS.programs && <button className="btn" style={{ alignSelf: "flex-start" }} onClick={add}><Icon name="plus" size={12} width={2} />Add a program</button>}
+      </div>
     </div>
   );
 }
 
 const DEG = 180 / Math.PI;
 /** The selected part: where it is and what it is. */
-function PartPanel({ part, steps, onChange, onSpin, onMove, onCopy, onDelete, onClose }: {
-  part: PlanPart; steps: PlanStep[]; onChange: (p: Partial<PlanPart>, tag?: string) => void; onSpin: (axis: THREE.Vector3, deg: number) => void;
+function PartPanel({ part, steps, moving, onChange, onSpin, onMove, onCopy, onDelete, onClose }: {
+  part: PlanPart; steps: PlanStep[]; /** in a mechanism, where a path can be drawn */ moving: boolean; onChange: (p: Partial<PlanPart>, tag?: string) => void; onSpin: (axis: THREE.Vector3, deg: number) => void;
   onMove: () => void; onCopy: () => void; onDelete: () => void; onClose: () => void;
 }) {
   const sizes = sizesOf(part);
   const size = sizes.findIndex(([, a]) => Object.entries(a).every(([k, v]) => part.args?.[k] === v));
   const setArgs = (a: Record<string, string | number>) => onChange({ args: { ...part.args, ...a } });
   const rot = part.rot ?? [0, 0, 0];
+  // beams start at their first hole and run along x
+  const last = part.part === "beam" ? +(part.args?.n ?? 1) - 1 : part.part === "beam2" ? 1 : part.part === "link" ? 5 : 0;
+  const far: V3 | null = last ? [last, 0, 0] : null;
   return (
     <div className="inspector">
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -470,6 +517,9 @@ function PartPanel({ part, steps, onChange, onSpin, onMove, onCopy, onDelete, on
           <div className="swatches">{COLOURS.map(([n, c]) => <button key={c} style={{ background: c }} title={n} aria-label={n} aria-pressed={part.args?.color === c} onClick={() => setArgs({ color: c })} />)}</div></div>
       )}
       <label className="field"><span>Added in</span><select className="input" value={part.step} onChange={e => onChange({ step: +e.target.value })}>{steps.map((s, i) => <option key={i} value={i}>{i + 1}. {s.title || `Step ${i + 1}`}</option>)}</select></label>
+      {moving && far && (
+        <label className="checkline"><input type="checkbox" checked={!!part.trace?.length} onChange={e => onChange({ trace: e.target.checked ? [far] : undefined })} />Draw the path of its last hole</label>
+      )}
       {part.part !== "cable" && (
         <>
           <div className="field"><span>Position, in holes (8 mm)</span>

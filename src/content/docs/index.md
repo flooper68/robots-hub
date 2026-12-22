@@ -11,7 +11,7 @@ The kit is LEGO® Education SPIKE™ Prime: the core set (45678) and its expansi
 
 - **Four robots**: a forklift, a rover, a windmill and a grabber. Each has build steps, a parts list, an anatomy view and three programs.
 - **37 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
-- **Your own plans**: robots you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/).
+- **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
 - **All parts**: the elements of both sets, with their 3D shapes.
 
 | Robot | Build steps | Parts | Motors | Sensor | Time |

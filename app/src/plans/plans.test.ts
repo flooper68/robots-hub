@@ -53,7 +53,7 @@ describe("files", () => {
     expect(() => readPlans('{"format":"robots-hub-plans","version":1,"plans":[]}')).toThrow("no plans");
     expect(broken(p => { p.parts[2].part = "laser"; })).toThrow("Part 3 of “Windmill” can't be used: “laser” isn't a part");
     expect(broken(p => { p.parts[0].part = "constructor"; })).toThrow("isn't a part");
-    expect(broken(p => { p.parts[3].args = { n: 4 }; })).toThrow("“beam” has a n that doesn't exist (4)");
+    expect(broken(p => { p.parts[3].args = { n: 6 }; })).toThrow("“beam” has a n that doesn't exist (6)");
     expect(broken(p => { p.parts[0].pos = [0, null, 0]; })).toThrow("no usable position");
     expect(broken(p => { p.parts[0].step = 99; })).toThrow("step that isn't there");
     expect(broken(p => { p.steps = []; })).toThrow("no steps");

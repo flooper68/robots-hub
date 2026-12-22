@@ -1,6 +1,7 @@
+import { CATS } from "../library/mech/kit";
 import type { V3 } from "../projects/types";
-import { readPart } from "./parts";
-import { LIMITS, newId, type Plan, type PlanPart, type PlanStep } from "./plan";
+import { PORTS, readPart } from "./parts";
+import { LIMITS, newId, starterProgram, type Plan, type PlanMechanism, type PlanPart, type PlanStep } from "./plan";
 
 /**
  * Plans as text: one JSON format for a file on disk and for the browser's
@@ -21,6 +22,25 @@ function vec(x: unknown, max: number): V3 | null {
 
 export function writePlans(plans: Plan[]): string {
   return JSON.stringify({ format: FORMAT, version: VERSION, plans }, null, 1);
+}
+
+function readMech(x: unknown, name: string, parts: PlanPart[]): PlanMechanism {
+  const o = obj(x) ?? bad(`What “${name}” says about its mechanism can't be read.`);
+  const cat = CATS.find(c => c === o.cat) ?? bad(`“${name}” has a category that doesn't exist.`);
+  const seen = new Set<string>();
+  const programs = (Array.isArray(o.programs) ? o.programs : []).slice(0, LIMITS.programs).map((p, i) => {
+    const q = obj(p) ?? bad(`Program ${i + 1} of “${name}” can't be read.`);
+    let id = typeof q.id === "string" && /^[a-z0-9]{1,12}$/.test(q.id) ? q.id : String(i + 1);
+    for (let n = 1; seen.has(id); n++) id = `p${n}`;
+    seen.add(id);
+    return { id, title: text(q.title, LIMITS.title) || `Program ${i + 1}`, desc: text(q.desc, LIMITS.text), code: typeof q.code === "string" ? q.code.slice(0, LIMITS.code) : "" };
+  });
+  const h = obj(o.hand), turn = (n: unknown) => typeof n === "number" && Math.abs(n) <= LIMITS.turn;
+  const hand = h && PORTS.includes(h.port as string) && turn(h.min) && turn(h.max) && (h.min as number) < (h.max as number) ? { port: h.port as string, min: h.min as number, max: h.max as number } : undefined;
+  return {
+    cat, how: (Array.isArray(o.how) ? o.how : []).slice(0, LIMITS.how).map(l => text(l, LIMITS.text)).filter(Boolean), formula: text(o.formula, LIMITS.blurb), tryThis: text(o.tryThis, LIMITS.text),
+    ...(o.dynamic === true && { dynamic: true }), ...(hand && { hand }), programs: programs.length ? programs : [starterProgram(parts)],
+  };
 }
 
 export function readPlan(x: unknown): Plan {
@@ -49,11 +69,12 @@ export function readPlan(x: unknown): Plan {
     const rot = q.rot === undefined ? undefined : vec(q.rot, 100) ?? bad(`${where} has no usable rotation.`);
     const step = q.step;
     if (typeof step !== "number" || !Number.isInteger(step) || step < 0 || step >= steps.length) return bad(`${where} belongs to a step that isn't there.`);
-    return { ...ref, pos, ...(rot && { rot }), step };
+    const trace = Array.isArray(q.trace) ? q.trace.slice(0, 4).map(t => vec(t, 40)).filter(t => t !== null) : [];
+    return { ...ref, pos, ...(rot && { rot }), step, ...(trace.length && { trace }) };
   });
   const id = typeof o.id === "string" && /^plan-[a-z0-9]{1,20}$/.test(o.id) ? o.id : newId();
   const code = typeof o.code === "string" ? o.code.slice(0, LIMITS.code) : undefined;
-  return { id, name, blurb: text(o.blurb, LIMITS.blurb), created: time(o.created), updated: time(o.updated), steps, parts, ...(code !== undefined && { code }) };
+  return { id, name, blurb: text(o.blurb, LIMITS.blurb), created: time(o.created), updated: time(o.updated), steps, parts, ...(code !== undefined && { code }), ...(o.mech !== undefined && { mech: readMech(o.mech, name, parts) }) };
 }
 
 /** The plans in a file. Throws a PlanFileError that says what is wrong. */
@@ -67,4 +88,4 @@ export function readPlans(source: string): Plan[] {
   return o.plans.map(readPlan);
 }
 
-export const fileName = (name: string) => `${name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plan"}.robot-plan.json`;
+export const fileName = (name: string, mechanism = false) => `${name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plan"}${mechanism ? ".mechanism" : ".robot-plan"}.json`;

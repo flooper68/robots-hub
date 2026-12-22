@@ -109,7 +109,7 @@ export function EditScene({ parts, upTo, phases, marked, hidden, hand, spots, sp
   const m = useMemo(() => hand && placementMatrix({ part: hand.ref.part, step: 0, pos: hand.fit.pos, rot: hand.fit.rot }), [hand]);
   return (
     <>
-      <Grid position={[0, 0.004, 0]} args={[80, 80]} cellSize={1} cellThickness={0.6} cellColor="#dfe2e7" sectionSize={8} sectionThickness={0.9} sectionColor="#cfd4db" fadeDistance={90} fadeStrength={1.6} infiniteGrid />
+      <Grid position={[0, 0.004, 0]} args={[80, 80]} cellSize={1} cellThickness={0.6} cellColor="#d2d6dd" sectionSize={8} sectionThickness={0.9} sectionColor="#bcc2cb" fadeDistance={90} fadeStrength={1.6} infiniteGrid />
       <group ref={model}>
         {parts.map((p, i) => i !== hidden && p.step <= upTo && <EditPart key={i} p={p} index={i} look={marked.has(i) ? "highlight" : "normal"} phase={phases[i]} />)}
       </group>

@@ -22,7 +22,8 @@ const SiteLinks = () => (
  * a view of its own (build, programs, anatomy, parts) with a way back.
  */
 export function Sidebar({ section }: { section: Section }) {
-  const project = currentProject, plans = usePlans();
+  const project = currentProject, all = usePlans();
+  const plans = all.filter(p => !p.mech);
   const pr = useProgress(project);
   const item = (to: string, name: string, icon: string, sec: Section, count?: string) => (
     <a href={to} className="navitem" aria-current={section === sec ? "page" : undefined}>
@@ -58,7 +59,7 @@ export function Sidebar({ section }: { section: Section }) {
       </nav>
       <nav className="navgroup" aria-label="Library">
         <div className="navlabel">Library</div>
-        {item("#/mechanisms", "Mechanisms", "mechanisms", "mechanisms", String(MECHANISMS.length))}
+        {item("#/mechanisms", "Mechanisms", "mechanisms", "mechanisms", String(MECHANISMS.length + all.length - plans.length))}
         {item("#/parts", "All parts", "parts", "parts")}
       </nav>
       <SiteLinks />

@@ -19,33 +19,37 @@ export const RobotThumb = ({ robot }: { robot: Project }) => shown(robot).length
 export function saveFile(plans: Plan[]) {
   const url = URL.createObjectURL(new Blob([exportText(plans)], { type: "application/json" }));
   const a = document.createElement("a");
-  a.href = url; a.download = plans.length === 1 ? fileName(plans[0].name) : "robot-plans.json";
+  a.href = url; a.download = plans.length === 1 ? fileName(plans[0].name, !!plans[0].mech) : plans.every(p => p.mech) ? "mechanisms.json" : "robot-plans.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  toast(`Exported ${plans.length === 1 ? `“${plans[0].name}”` : `${plans.length} plans`} as ${a.download}.`);
+  toast(`Exported ${plans.length === 1 ? `“${plans[0].name}”` : `${plans.length} ${plans.every(p => p.mech) ? "mechanisms" : "plans"}`} as ${a.download}.`);
 }
-const NOT_SAVED = "This browser didn't save the plan. It will be gone when you close the tab, so export it to a file.";
+export const NOT_SAVED = "This browser didn't save it. It will be gone when you close the tab, so export it to a file.";
 export const copyOf = (plan: Plan) => { const { plans, saved } = addPlans([withCode(plan)]); if (!saved) toast(NOT_SAVED, { bad: true }); return plans[0]; };
 export function removePlan(plan: Plan) { const undo = deletePlan(plan.id); toast(`Deleted “${plan.name}”.`, { undo }); }
 
-/** Read plan files into this browser. */
-async function take(files: File[], onError: (m: string | null) => void) {
+type Kind = "robots" | "mechanisms";
+const kindOf = (p: Plan): Kind => (p.mech ? "mechanisms" : "robots");
+/** Read files into this browser. One file can hold both kinds, and each goes to its own page. */
+async function take(files: File[], here: Kind, onError: (m: string | null) => void) {
   onError(null);
   const errors: string[] = [];
   let added: Plan[] = [], saved = true;
   for (const f of files) {
     try {
-      if (f.size > MAX_BYTES) throw new PlanFileError("The file is too big to be a plan.");
+      if (f.size > MAX_BYTES) throw new PlanFileError("The file is too big to be one of ours.");
       const r = addPlans(readPlans(await f.text()));
       added = [...added, ...r.plans]; saved &&= r.saved;
     } catch (e) { errors.push(`${f.name}: ${e instanceof PlanFileError ? e.message : "The file can't be read."}`); }
   }
   if (errors.length) onError(errors.join("\n"));
-  if (added.length) toast(saved ? `Imported ${added.map(p => `“${p.name}”`).join(", ")}.` : NOT_SAVED, { bad: !saved });
+  const away = added.filter(p => kindOf(p) !== here);
+  const where = !away.length ? "" : away.length === added.length ? ` ${away.length > 1 ? "They are" : "It is"} on the ${here === "robots" ? "Mechanisms" : "Robots"} page.` : ` ${away.map(p => `“${p.name}”`).join(", ")} ${away.length > 1 ? "are" : "is"} on the ${here === "robots" ? "Mechanisms" : "Robots"} page.`;
+  if (added.length) toast(saved ? `Imported ${added.map(p => `“${p.name}”`).join(", ")}.${where}` : NOT_SAVED, { bad: !saved });
 }
 
 /** Import: a button, and files dropped anywhere on the page. */
-export function useImport() {
+export function useImport(here: Kind) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -55,16 +59,16 @@ export function useImport() {
     const enter = (e: DragEvent) => { if (files(e)) { depth++; setOver(true); } };
     const leave = (e: DragEvent) => { if (files(e) && --depth <= 0) { depth = 0; setOver(false); } };
     const on = (e: DragEvent) => { if (files(e)) e.preventDefault(); };
-    const drop = (e: DragEvent) => { if (!files(e)) return; e.preventDefault(); depth = 0; setOver(false); void take([...e.dataTransfer!.files], setError); };
+    const drop = (e: DragEvent) => { if (!files(e)) return; e.preventDefault(); depth = 0; setOver(false); void take([...e.dataTransfer!.files], here, setError); };
     addEventListener("dragenter", enter); addEventListener("dragleave", leave); addEventListener("dragover", on); addEventListener("drop", drop);
     return () => { removeEventListener("dragenter", enter); removeEventListener("dragleave", leave); removeEventListener("dragover", on); removeEventListener("drop", drop); };
-  }, []);
+  }, [here]);
   return {
     open: () => input.current?.click(),
     ui: (
       <>
-        <input ref={input} type="file" accept=".json,application/json" multiple hidden aria-label="Plan files" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void take(f, setError); }} />
-        {over && <div className="droparea"><div><Icon name="import" size={22} />Drop a plan file to import it</div></div>}
+        <input ref={input} type="file" accept=".json,application/json" multiple hidden aria-label={here === "robots" ? "Plan files" : "Mechanism files"} onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void take(f, here, setError); }} />
+        {over && <div className="droparea"><div><Icon name="import" size={22} />Drop a {here === "robots" ? "plan" : "mechanism"} file to import it</div></div>}
       </>
     ),
     error: error && (
@@ -123,6 +127,18 @@ export function NewPlan({ onClose, from }: { onClose: () => void; from?: string 
   );
 }
 
+/** What you can do with something you made: edit, export, duplicate, delete. */
+export function PlanActions({ plan }: { plan: Plan }) {
+  return (
+    <span className="rowactions">
+      <a className="btn" href={`#/edit/${plan.id}`} aria-label={`Edit ${plan.name}`}><Icon name="pencil" size={13} />Edit</a>
+      <button className="btn sqs" onClick={() => saveFile([plan])} title="Export to a file" aria-label={`Export ${plan.name} to a file`}><Icon name="export" size={14} /></button>
+      <button className="btn sqs" onClick={() => toast(`Made “${copyOf(plan).name}”.`)} title="Duplicate" aria-label={`Duplicate ${plan.name}`}><Icon name="copy" size={14} /></button>
+      <button className="btn sqs" onClick={() => removePlan(plan)} title="Delete" aria-label={`Delete ${plan.name}`}><Icon name="trash" size={14} /></button>
+    </span>
+  );
+}
+
 /** One plan in the list of robots. */
 export function PlanRow({ plan }: { plan: Plan }) {
   const r = projectOf(plan), empty = !plan.parts.length;
@@ -139,12 +155,7 @@ export function PlanRow({ plan }: { plan: Plan }) {
           <span className="chip">{r.time}</span>
         </span>
       </span>
-      <span className="rowactions">
-        <a className="btn" href={`#/edit/${plan.id}`} aria-label={`Edit ${plan.name}`}><Icon name="pencil" size={13} />Edit</a>
-        <button className="btn sqs" onClick={() => saveFile([plan])} title="Export to a file" aria-label={`Export ${plan.name} to a file`}><Icon name="export" size={14} /></button>
-        <button className="btn sqs" onClick={() => toast(`Made “${copyOf(plan).name}”.`)} title="Duplicate" aria-label={`Duplicate ${plan.name}`}><Icon name="copy" size={14} /></button>
-        <button className="btn sqs" onClick={() => removePlan(plan)} title="Delete" aria-label={`Delete ${plan.name}`}><Icon name="trash" size={14} /></button>
-      </span>
+      <PlanActions plan={plan} />
     </div>
   );
 }

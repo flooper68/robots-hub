@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { highlightMaterials } from "../parts/materials";
 import type { V3 } from "../projects/types";
+import { Floor, keepAbove } from "./Floor";
 
 export interface CameraSpec { pos: V3; target: V3 }
 
@@ -28,6 +29,8 @@ function CameraRig({ spec, resetKey, autoRotate }: { spec: CameraSpec; resetKey:
       camera.position.set(...p); controls.current?.target.set(...t); controls.current?.update();
     };
   }, [camera]);
+  // after the controls have moved the camera, before the frame is drawn
+  useFrame(() => { if (controls.current) keepAbove(controls.current); });
   return (
     <OrbitControls
       ref={controls}
@@ -36,7 +39,6 @@ function CameraRig({ spec, resetKey, autoRotate }: { spec: CameraSpec; resetKey:
       dampingFactor={0.08}
       minDistance={6}
       maxDistance={140}
-      maxPolarAngle={Math.PI * 0.495}
       autoRotate={autoRotate}
       autoRotateSpeed={0.8}
     />
@@ -91,6 +93,7 @@ export function Stage({ children, camera, resetKey, autoRotate = false, shadowSi
         <Lightformer form="rect" intensity={0.8} position={[12, 3, -6]} rotation-y={-Math.PI / 2} scale={[12, 6, 1]} />
         <Lightformer form="ring" color="#bfe8ff" intensity={0.6} position={[0, 2, -14]} scale={6} />
       </Environment>
+      <Floor />
       <ContactShadows position={[0, 0.005, 0]} opacity={0.42} scale={shadowSize} blur={2.2} far={18} resolution={1024} color="#1b2a33" />
       <HighlightPulse />
       <DevHandle />

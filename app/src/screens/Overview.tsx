@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
-import { Icon, PlayIcon, PORT_COLOR, StopIcon } from "../components/ui";
+import { GearWait, Icon, PlayIcon, PORT_COLOR, StopIcon } from "../components/ui";
 import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
@@ -83,7 +83,7 @@ export function Overview() {
               </Stage>
             </div>
             <div className="showcasebar" role="status">
-              <span className={"dot" + (state === "running" ? " live" : "")} />
+              {state === "loading" ? <GearWait /> : <span className={"dot" + (state === "running" ? " live" : "")} />}
               <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                 <b style={{ fontWeight: 600 }}>{showcase.title}</b>
                 <span className="muted" style={{ fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
