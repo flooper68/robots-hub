@@ -6,6 +6,7 @@ import { PartView, partReady, trayRotation } from "../parts/catalog";
 import { partKey } from "../projects/bom";
 import type { PartRef, Placement } from "../projects/types";
 import { placementMatrix } from "../kinematics/assemble";
+import { GearWait } from "../components/ui";
 
 /**
  * Part pictures for cards and lists. One hidden canvas renders each requested
@@ -35,7 +36,7 @@ export function useThumb(p: PartRef): string | undefined {
 }
 
 const Img = ({ url, size }: { url?: string; size?: number }) =>
-  url ? <img src={url} alt="" style={size ? { width: size, height: size * 0.75, objectFit: "contain" } : undefined} /> : <span className="thumb-wait" aria-hidden="true" />;
+  url ? <img src={url} alt="" style={size ? { width: size, height: size * 0.75, objectFit: "contain" } : undefined} /> : <span className="thumb-wait"><GearWait size={28} /></span>;
 
 export function Thumb({ part, size }: { part: PartRef; size?: number }) {
   return <Img url={useThumb(part)} size={size} />;

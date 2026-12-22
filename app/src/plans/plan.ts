@@ -3,6 +3,7 @@ import { shapesOf, type Shape } from "../kinematics/collide";
 import { placementMatrix } from "../kinematics/assemble";
 import { phaseGears } from "../kinematics/phase";
 import { SENSOR } from "../parts/specs";
+import type { Cat, MechProgram } from "../library/mech/kit";
 import type { Component, MotorControl, PartRef, Placement, Project, Step, V3 } from "../projects/types";
 import { countNames, DEVICES, nameOf } from "./parts";
 
@@ -23,6 +24,20 @@ export interface PlanPart extends PartRef {
   step: number;
   pos: V3;
   rot?: V3;
+  /** In a mechanism: points of this part, in its own holes, whose path is drawn as it moves. */
+  trace?: V3[];
+}
+/** What makes a plan a mechanism for the library instead of a robot. */
+export interface PlanMechanism {
+  cat: Cat;
+  how: string[];
+  formula: string;
+  tryThis: string;
+  /** Moved by gravity and contact too, not only by its joints. */
+  dynamic?: boolean;
+  /** The motor turned by the slider, and how far. */
+  hand?: { port: string; min: number; max: number };
+  programs: (MechProgram & { id: string })[];
 }
 export interface Plan {
   id: string;
@@ -34,9 +49,10 @@ export interface Plan {
   parts: PlanPart[];
   /** Its program, when it isn't the starter one. */
   code?: string;
+  mech?: PlanMechanism;
 }
 
-export const LIMITS = { name: 60, blurb: 240, title: 80, text: 600, lines: 20, steps: 100, parts: 1500, reach: 400, code: 60_000 };
+export const LIMITS = { programs: 12, how: 6, turn: 7200, name: 60, blurb: 240, title: 80, text: 600, lines: 20, steps: 100, parts: 1500, reach: 400, code: 60_000 };
 
 export const newId = () => "plan-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join("");
 export const isPlanId = (id: string) => id.startsWith("plan-");
@@ -134,7 +150,8 @@ const day = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numer
 
 /** A plan as a robot, so every screen of the app can show it. */
 export function planToProject(plan: Plan, opts: { settle?: boolean } = {}): Project {
-  const src = opts.settle === false ? plan.parts : settle(plan.parts);
+  // a mechanism keeps its height, so what swings down has room to
+  const src = opts.settle === false || plan.mech ? plan.parts : settle(plan.parts);
   // step 0 is the parts tray, the plan's own steps follow, the last one is the program
   const placements: Placement[] = src.map(p => ({ ...p, args: p.args && { ...p.args }, step: p.step + 1 }));
   phaseGears(placements);
@@ -178,6 +195,9 @@ export function planToProject(plan: Plan, opts: { settle?: boolean } = {}): Proj
 // --- project → plan ----------------------------------------------------------------------
 const zero = (a: V3): V3 => [a[0] + 0, a[1] + 0, a[2] + 0]; // no -0
 const plain = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+export const starterProgram = (parts: PlanPart[], id = "1") => ({ id, title: parts.some(p => p.part.startsWith("motor")) ? "One turn" : "Hello", desc: "", code: starterCode(parts) });
+export const emptyMechanism = (name: string, cat: Cat, parts: PlanPart[] = []): Plan => ({ ...emptyPlan(name), parts, mech: { cat, how: [], formula: "", tryThis: "", programs: [starterProgram(parts)] } });
 
 /** An editable copy of a robot: its steps and parts, without the scenery. */
 export function projectToPlan(project: Project, name: string): Plan {

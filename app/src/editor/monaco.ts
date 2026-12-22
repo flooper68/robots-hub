@@ -83,6 +83,7 @@ function register() {
     async provideCompletionItems(model, pos) {
       const word = model.getWordUntilPosition(pos);
       const range = new monaco.Range(pos.lineNumber, word.startColumn, pos.lineNumber, word.endColumn);
+      const line = model.getLineContent(pos.lineNumber).slice(0, pos.column - 1); // before the wait: the editor may be gone after it
       const list = (await ask<Comp[]>("complete", code(model), pos.lineNumber, pos.column - 1)) ?? [];
       // the hub's own names first, then the file's, then Python's
       const rank = (c: Comp) => (HUB.has(c.module) || HUB.has(c.name) ? "0" : c.module === "main" ? "1" : "2");
@@ -92,7 +93,6 @@ function register() {
         insertText: c.name, range, sortText: rank(c) + c.name.toLowerCase(),
         data: { line: pos.lineNumber, col: pos.column - 1, name: c.name },
       }));
-      const line = model.getLineContent(pos.lineNumber).slice(0, pos.column - 1);
       if (!line.includes(".")) for (const [label, detail, body] of SNIPPETS) items.push({
         label: { label, description: detail }, kind: monaco.languages.CompletionItemKind.Snippet, insertText: body, range,
         insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, sortText: "3" + label,

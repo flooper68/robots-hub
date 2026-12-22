@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Sidebar, type Section } from "./components/Sidebar";
 import { Audit } from "./components/Audit";
 import { preloadRealParts } from "./parts/real";
+import { bootDone, bootProgress } from "./boot";
 import { ThumbFactory } from "./scene/Thumbs";
 import { Empty, project, robotById, useRobot } from "./screens/common";
 import { isPlanId } from "./plans/plan";
@@ -40,7 +41,8 @@ function Main() {
   const [, setRobot] = useRobot(route.section === "edit");
   // real part shapes load first: the physics measures them
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => { preloadRealParts().then(() => setLoaded(true), () => setLoaded(true)); }, []);
+  useEffect(() => { preloadRealParts(bootProgress).then(() => setLoaded(true), () => setLoaded(true)); }, []);
+  useEffect(() => { if (loaded) bootDone(); }, [loaded]);
   useEffect(() => {
     const on = () => setRoute(parse(location.hash));
     addEventListener("hashchange", on);
@@ -50,14 +52,15 @@ function Main() {
 
   // #/build/<robot> picks the robot; a program id belongs to exactly one robot
   const plan = route.a && isPlanId(route.a) ? route.a.replace(/-program$/, "") : undefined;
+  const own = plan ? planById(plan) : undefined;
   const pick = route.section === "edit" ? undefined : route.section === "build" || route.section === "robot" ? robotById(route.a)
     : route.section === "code" ? (plan ? robotById(plan) : PROJECTS.find(p => p.programs.some(x => x.id === route.a))) : undefined;
   const wrongRobot = !!pick && pick.id !== project.id;
   useEffect(() => { if (pick && wrongRobot) setRobot(pick.id); }, [pick, wrongRobot, setRobot]);
-  const editing = route.section === "edit" && plan ? planById(plan) : undefined;
-  useEffect(() => { if (editing) setRobot(editing.id); }, [editing?.id, setRobot]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editing = route.section === "edit" ? own : undefined;
+  useEffect(() => { if (editing && !editing.mech) setRobot(editing.id); }, [editing?.id, setRobot]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!loaded) return <p className="loading" role="status">Loading parts…</p>;
+  if (!loaded) return null; // the loader in index.html is still showing
 
   const { section, a, b } = route;
   if (wrongRobot) return null;
@@ -71,16 +74,20 @@ function Main() {
     const mech = mechanismById(a.slice(2)), model = modelOf(a.slice(2)), k = +(b ?? 0) || 0;
     const mp = mech?.programs[k];
     if (mech && model && mp) {
-      const def: ProgramDef = { id: `${a}-${k}`, title: `${mech.name}: ${mp.title}`, type: "Sandbox", desc: mp.desc, goal: mp.desc, ideas: [], uses: [], code: mp.code, needs: "" };
+      const def: ProgramDef = { id: `${a}-${mp.id ?? k}`, title: `${mech.name}: ${mp.title}`, type: "Sandbox", desc: mp.desc, goal: mp.desc, ideas: [], uses: [], code: mp.code, needs: "" };
       return <Code key={def.id} program={def} bench={{ project: model.project, step: model.step, camera: model.camera, atStart: false, props: false, back: { href: `#/mechanisms/${mech.id}`, label: "Mechanisms" } }} />;
     }
   }
 
   let page, nav: Section = "build";
-  if (plan && !planById(plan)) {
-    page = <><header className="header"><span className="title">Robots</span></header><Empty title="This plan isn't in this browser">Plans are saved where they were made. If you have its file, <a href="#/build" style={{ color: "var(--blue)" }}>import it on the Robots page</a>.</Empty></>;
-    nav = "robots";
+  if (plan && !own) {
+    const [what, name, href] = section === "mechanisms" ? ["mechanism", "Mechanisms", "#/mechanisms"] : ["plan", "Robots", "#/build"];
+    page = <><header className="header"><span className="title">{name}</span></header><Empty title={`This ${what} isn't in this browser`}>What you make is saved where you made it. If you have its file, <a href={href} style={{ color: "var(--blue)" }}>import it on the {name} page</a>.</Empty></>;
+    nav = section === "mechanisms" ? "mechanisms" : "robots";
   }
+  // a mechanism has one page of its own, and an empty one has nothing to show there yet
+  else if (own?.mech && (section !== "mechanisms" || !own.parts.length)) { location.replace(`#/${own.parts.length ? "mechanisms" : "edit"}/${plan}`); return null; }
+  else if (own && !own.mech && section === "mechanisms") { location.replace(`#/robot/${plan}`); return null; }
   // a robot with no parts yet has nothing to show: go and add some
   else if (plan && !project.placements.length) { location.replace(`#/edit/${plan}`); return null; }
   else if (section === "program") { page = <Programs key={project.id} />; nav = "program"; }

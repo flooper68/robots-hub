@@ -141,11 +141,11 @@ export function RealDistanceSensor() {
 }
 
 /** Every real part this app uses, for loading up front. */
-export function preloadRealParts() {
+export function preloadRealParts(onProgress?: (done: number, total: number) => void) {
   const ids = ["45601c01", "37316", "39367p01", "49295p01", "24121", "14720", "35185", "52629", "56903", "61254", "61332", "6558", "3713", "32270", "18575", "46372", "32498", "64781", "60483", "2739a", "4185b",
     ...Object.values(BEAM_ID), ...Object.values(LBEAM_ID), ...Object.values(AXLE_ID)];
   return preloadParts([
     ...ids.map(id => ({ id })),
     ...["54696p01", "54675"].flatMap(id => [{ id }, { id, select: ROTOR }, { id, select: HOUSING }]),
-  ]);
+  ], onProgress);
 }

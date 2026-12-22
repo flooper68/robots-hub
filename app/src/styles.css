@@ -287,7 +287,9 @@ input[type="range"] { accent-color: var(--blue); }
 a.card[aria-current="true"] { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .card .img { position: relative; }
 .card .img img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); max-height: none; object-fit: contain; }
-.thumb-wait { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--faint); animation: spin 0.9s linear infinite; }
+/* waiting for something small: a turning 12-tooth gear */
+.gearwait { display: block; flex: none; animation: spin 2.4s linear infinite; }
+.thumb-wait { color: var(--line-strong); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .lessonchip { height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; font: 11px var(--mono); display: inline-flex; align-items: center; color: var(--text-2); }
 .lessonchip.sm { height: 20px; border-radius: 4px; }
@@ -394,8 +396,7 @@ a.recipechip { color: var(--ink); }
 .kbdset { font: 11px var(--mono); color: var(--ink); }
 
 .note { color: var(--muted); font-size: 12px; }
-.loading { padding: 24px; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .toast, .handbar { animation: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .toast, .handbar, .gearwait { animation: none; } }
 
 /* The step's "applied" check, in the 3D scene ------------------------------------- */
 .applycheck { position: absolute; right: 14px; top: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 8px;
@@ -420,9 +421,9 @@ button.addedrow { cursor: pointer; }
 .addedrow .q { font-size: 12px; font-weight: 600; color: var(--text-2); }
 
 /* Robot overview */
-.showcasebar { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: 10px minmax(0,1fr) auto auto; align-items: center; gap: 12px;
+.showcasebar { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: 14px minmax(0,1fr) auto auto; align-items: center; gap: 12px;
   padding: 10px 12px 10px 16px; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 16px rgba(24,25,27,.08); }
-.showcasebar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.showcasebar .dot { width: 8px; height: 8px; justify-self: center; border-radius: 50%; background: var(--faint); }
 .showcasebar .dot.live { background: #2fa36b; box-shadow: 0 0 0 4px rgba(47,163,107,.18); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(47,163,107,.06); } }
 .devrow { display: grid; grid-template-columns: 78px minmax(0,1fr); gap: 10px; align-items: center; padding: 8px 6px; border-radius: 8px; color: inherit; text-decoration: none; }
@@ -548,3 +549,20 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
 .num { position: relative; display: block; }
 .num > span { position: absolute; left: 9px; top: 0; line-height: 32px; font: 500 11px/32px var(--mono); color: var(--muted); pointer-events: none; }
 .num .input { padding: 0 6px 0 24px; height: 32px; font-variant-numeric: tabular-nums; }
+
+/* Your own mechanisms */
+.mechlist { padding: 16px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.mechlist .importerr { margin: 0; }
+.mechgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.owncard { position: relative; }
+.owncard:focus-within { border-color: var(--line-strong); }
+.owncard .bd { flex: 1; }
+.owncard .planlink:focus-visible::after { border-radius: 10px; }
+.owncard .rowactions { padding: 0 10px 10px; }
+.owncard .rowactions > .btn:first-child { margin-right: auto; }
+.sidetabs { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.sidetabs .seg button { flex: 1; }
+.checkline { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.checkline input { margin: 2px 0 0; accent-color: var(--blue); }
+.checkline small { display: block; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.progedit { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }

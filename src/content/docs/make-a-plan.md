@@ -66,4 +66,4 @@ Plans are saved in this browser as you work, in its local storage. Nothing is se
 - Only parts whose connectors the simulator knows are on the list.
 - The checks are about how parts connect. [The simulator doesn't tell you everything](/docs/limits/).
 
-To add a robot to the workshop itself, see [add a robot](/docs/add-a-robot/).
+Mechanisms of your own work the same way: see [make your own mechanism](/docs/make-a-mechanism/). To add a robot to the workshop itself, see [add a robot](/docs/add-a-robot/).

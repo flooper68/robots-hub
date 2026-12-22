@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { gearPath, holePath } from "../gear";
 
 /** Line icons from the design (24 × 24, stroke = currentColor). */
 const P: Record<string, string[]> = {
@@ -46,6 +47,11 @@ export const PlayIcon = ({ size = 12 }: { size?: number }) => (
 );
 export const StopIcon = ({ size = 12 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" /></svg>
+);
+const GEAR = gearPath(12) + holePath(0, 0, 2.4);
+/** Waiting for something small, such as a picture or Python: a turning gear. */
+export const GearWait = ({ size = 14 }: { size?: number }) => (
+  <svg className="gearwait" width={size} height={size} viewBox="-7 -7 14 14" aria-hidden="true"><path d={GEAR} fill="currentColor" fillRule="evenodd" /></svg>
 );
 /** The logo: a head made of kit parts. Same drawing as the site's favicon. */
 export const Mark = () => (

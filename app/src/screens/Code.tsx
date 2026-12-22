@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
 import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
-import { Bar, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
+import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
 import type { ProgramDef, Project, V3 } from "../projects/types";
 import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
@@ -242,7 +242,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
           <button className="btn ghost tool" onClick={reset}><Icon name="reset" />Reset world</button>
         </div>
         <div>
-          <span className="status-pill" role="status" style={{ background: pill[1], color: pill[2] }}><span className="dot" style={{ background: pill[3] }} />{pill[0]}</span>
+          <span className="status-pill" role="status" style={{ background: pill[1], color: pill[2] }}>{status === "loading" ? <GearWait /> : <span className="dot" style={{ background: pill[3] }} />}{pill[0]}</span>
           <Seg label="Simulation speed" value={speed} onChange={setSpeed} options={[["1", "1×"], ["2", "2×"]]} />
         </div>
       </header>

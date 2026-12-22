@@ -81,11 +81,11 @@ const colour = { "color?": hex };
 /** The arguments each part takes; "name?" may be left out. */
 const RULES: Record<string, Record<string, Rule>> = {
   hub: {}, motorM: { "port?": oneOf(PORTS) }, motorL: { "port?": oneOf(PORTS) }, distance: { "port?": oneOf(PORTS) },
-  beam: { n: oneOf([...nums(BEAM_ID)]), ...colour }, lbeam: { a: oneOf([2, 3]), b: oneOf([4, 5]), ...colour }, beam2: colour, link: {}, hframe: colour,
+  beam: { n: oneOf([...nums(BEAM_ID), 4]) /* some of the library's arms are 4 holes long; checkPlan says no set has one */, "density?": num(0.1, 20), ...colour }, lbeam: { a: oneOf([2, 3]), b: oneOf([4, 5]), ...colour }, beam2: colour, link: {}, hframe: colour,
   pin: {}, longPin: {}, axlePin: {}, bush: {}, axle: { length: oneOf(nums(AXLE_ID)), ...colour },
-  gear: { teeth: oneOf(nums(GEAR_ID)), "clutch?": oneOf([0, 1]) }, rack: { n: oneOf([13]) }, qrack: colour,
+  gear: { teeth: oneOf(nums(GEAR_ID)), "clutch?": oneOf([0, 1]), "ratchet?": oneOf([0, 1]) }, rack: { n: oneOf([13]) }, qrack: colour,
   wheel: { d: oneOf([24, 56, 88]), w: num(1, 40) }, pulley: {}, belt: { len: num(1, 60), "r?": num(0.2, 5), "crossed?": oneOf([0, 1]), ...colour },
-  cable: { pts: cablePts },
+  ball: {}, cable: { pts: cablePts },
   ld: { id: v => (KIT.some(k => k.ldraw && k.ldraw === v) ? (v as string) : undefined), "hex?": hex, "code?": num(0, 100000), "name?": text, "cat?": oneOf(PART_CATS) },
 };
 

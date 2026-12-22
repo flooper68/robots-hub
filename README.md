@@ -9,7 +9,7 @@ A browser workshop for one robotics kit. Build a robot one part at a time, then 
 
 ![The forklift lifting a pallet in the simulator, next to its Python program](src/assets/simulator.png)
 
-There are four robots (forklift, rover, windmill, grabber) and 37 small mechanisms. How they move follows from which holes the pins and axles go into. The programs use the real hub's Python modules. You can also make your own build plans, saved in the browser and exported to a file. A model that works here can still fail on the table: see [the limits](https://robots.flooper.me/docs/limits/).
+There are four robots (forklift, rover, windmill, grabber) and 37 small mechanisms. How they move follows from which holes the pins and axles go into. The programs use the real hub's Python modules. You can also make your own robots and mechanisms, saved in the browser and exported to a file. A model that works here can still fail on the table: see [the limits](https://robots.flooper.me/docs/limits/).
 
 ## Run it
 

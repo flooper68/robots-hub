@@ -82,8 +82,8 @@ export function Build() {
 
 /** Build: every robot you can make, and the plans you made yourself, one row each. */
 export function Robots() {
-  const plans = usePlans();
-  const files = useImport();
+  const plans = usePlans().filter(p => !p.mech);
+  const files = useImport("robots");
   const [making, setMaking] = useState(false);
   const close = useCallback(() => setMaking(false), []);
   const mine = (

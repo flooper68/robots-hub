@@ -31,11 +31,12 @@ Both end up in `dist/`, which is served as static files. There is no server code
 | `app/src/parts/` | Part shapes, and `specs.ts` with their connectors |
 | `app/src/kinematics/` | `assemble.ts` finds bodies and joints, `solve.ts` moves them, `collide.ts` finds overlaps |
 | `app/src/sim/` | The simulated hub, the Python modules, the physics engine |
-| `app/src/plans/` | Your own plans: the file format, storage, snapping and checks, with their tests |
-| `app/src/scene/` | The three.js stage and model view |
+| `app/src/plans/` | Your own plans and mechanisms: the file format, storage, snapping and checks, with their tests |
+| `app/src/scene/` | The three.js stage, its floor and the model view |
 | `app/src/screens/` | The screens |
 | `app/src/editor/` | The code editor and its Python language server |
 | `app/public/ldraw/` | Packed part shapes, from the LDraw library |
+| `app/loader.ts` | What shows while the app loads. It is written into the page, so it appears before any script arrives |
 | `app/licences.ts` | Writes the licences of the bundled packages into the build |
 | `app/vendor/pyodide/` | Two Python wheels for the language server, so installing needs no extra download |
 | `app/docs/` | Part dimensions and the set inventory |
@@ -49,7 +50,7 @@ The app uses hash routes, so any screen can be linked:
 | `/app/#/build` | All robots |
 | `/app/#/robot/rover` | One robot |
 | `/app/#/build/rover` | Its build steps |
-| `/app/#/edit/<plan>` | The plan editor |
+| `/app/#/edit/<plan>` | The editor for plans and mechanisms |
 | `/app/#/play/3` | The step player, for the last robot opened |
 | `/app/#/code/R01` | A program |
 | `/app/#/mechanisms/fourbar` | A mechanism |

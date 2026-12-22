@@ -41,7 +41,9 @@ export function savePlan(plan: Plan): boolean {
   try { localStorage.setItem(PREFIX + plan.id, JSON.stringify(plan)); return true; } catch { return false; }
 }
 
-const EXTRAS = (id: string) => [`missing:${id}`, `code:${programId(id)}`, `prog:${programId(id)}`];
+/** The name a mechanism's program goes by in the code editor. */
+export const mechProgramId = (id: string, program: string | number) => `m-${id}-${program}`;
+const EXTRAS = (id: string) => [`missing:${id}`, ...[programId(id), ...(planById(id)?.mech?.programs ?? []).map(p => mechProgramId(id, p.id))].flatMap(p => [`code:${p}`, `prog:${p}`])];
 /** Delete a plan, with what was saved about it. Returns a function that puts everything back. */
 export function deletePlan(id: string): () => void {
   const plan = planById(id);
@@ -60,8 +62,9 @@ export function freeName(name: string): string {
   for (let n = 2; ; n++) if (!taken.has(`${stem} ${n}`)) return `${stem} ${n}`;
 }
 
-/** The plan as it is now, with the program from the code editor. */
+/** The plan as it is now, with its programs from the code editor. */
 export function withCode(plan: Plan): Plan {
+  if (plan.mech) return { ...plan, mech: { ...plan.mech, programs: plan.mech.programs.map(p => ({ ...p, code: readStore(`code:${mechProgramId(plan.id, p.id)}`, p.code) })) } };
   const code = readStore<string | null>(`code:${programId(plan.id)}`, null);
   return code === null ? plan : { ...plan, code };
 }

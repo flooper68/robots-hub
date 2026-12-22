@@ -216,11 +216,11 @@ function project(id: string, name: string, placements: Placement[], camera: { po
 /** Looking at the front of the frame, a little from the right and above. */
 export const view = (x: number, y = Y0 - 1, dist = 26): { pos: V3; target: V3 } => ({ pos: [x + dist * 0.3, y + dist * 0.35, dist], target: [x, y, 0.5] });
 
-const cache = new Map<string, Model>();
+const cache = new WeakMap<object, Model>(); // your own mechanism is a new object after every change
 /** The working model for a mechanism, built once. */
 export function modelOf(id: string): Model | null {
   const m = mechanismById(id);
   if (!m) return null;
-  if (!cache.has(id)) cache.set(id, m.build());
-  return cache.get(id)!;
+  if (!cache.has(m)) cache.set(m, m.build());
+  return cache.get(m)!;
 }
