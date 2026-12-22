@@ -1,5 +1,7 @@
 import { ReactNode, useMemo } from "react";
 import { PROJECTS } from "../projects";
+import { planById, projectOf, usePlans } from "../plans/store";
+import { isPlanId } from "../plans/plan";
 import type { Project, V3 } from "../projects/types";
 import { ModelView, type ViewOptions } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
@@ -8,11 +10,20 @@ import { useStore } from "../state";
 import { CAT_COLOR, mechanismById } from "../library/mechanisms";
 import { Dot } from "../components/ui";
 
+/** A built-in robot or one of the plans in this browser. */
+export function robotById(id?: string): Project | undefined {
+  const plan = id && isPlanId(id) ? planById(id) : undefined;
+  return plan ? projectOf(plan) : PROJECTS.find(p => p.id === id);
+}
+export const isPlan = (p: Project) => isPlanId(p.id);
+/** In a sentence: "the forklift", or a plan by its name. */
+export const theRobot = (p: Project) => (isPlan(p) ? `“${p.name}”` : `the ${p.name.toLowerCase()}`);
 /** The robot being built and programmed. A live binding: useRobot() (called by App) sets it before the screens render. */
 export let project: Project = PROJECTS[0];
-export function useRobot() {
+export function useRobot(skip = false) {
   const [id, setId] = useStore("robot", PROJECTS[0].id);
-  project = PROJECTS.find(p => p.id === id) ?? PROJECTS[0];
+  usePlans(); // a plan is a robot too, and it changes
+  if (!skip) project = robotById(id) ?? PROJECTS[0];
   return [project, setId] as const;
 }
 /** The build step with the programming world, and a camera that frames the start and the scenery. */

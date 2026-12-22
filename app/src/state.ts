@@ -12,13 +12,22 @@ function read<T>(key: string, initial: T): T {
   if (mem.has(key)) return mem.get(key) as T;
   let v = initial;
   try { const raw = localStorage.getItem("rh:" + key); if (raw != null) v = JSON.parse(raw) as T; } catch { /* blocked */ }
-  mem.set(key, v);
+  // A plain default isn't kept: the next reader may have another one, such as the
+  // starter program of a plan that has changed since. Objects are, so they stay the same object.
+  if (v !== initial || (typeof initial === "object" && initial !== null)) mem.set(key, v);
   return v;
 }
 
 export function writeStore<T>(key: string, value: T) {
   mem.set(key, value);
   try { localStorage.setItem("rh:" + key, JSON.stringify(value)); } catch { /* blocked */ }
+  subs.get(key)?.forEach(f => f());
+}
+
+/** Forget a value, e.g. what was saved for a plan that is gone. */
+export function dropStore(key: string) {
+  mem.delete(key);
+  try { localStorage.removeItem("rh:" + key); } catch { /* blocked */ }
   subs.get(key)?.forEach(f => f());
 }
 

@@ -3,6 +3,8 @@ title: Add a robot
 description: One file with parts, steps and programs. The motion follows from the connections.
 ---
 
+This page is about adding a robot to the workshop's code. To put one together in the browser, [make a plan](/docs/make-a-plan/).
+
 A robot is one TypeScript file in `app/src/projects/`. You say where the parts are, not how they move. The windmill is the shortest one to copy from: `app/src/projects/windmill.ts`.
 
 ## 1. Place the parts

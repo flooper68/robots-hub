@@ -3,8 +3,11 @@ import { Sidebar, type Section } from "./components/Sidebar";
 import { Audit } from "./components/Audit";
 import { preloadRealParts } from "./parts/real";
 import { ThumbFactory } from "./scene/Thumbs";
-import { project, useRobot } from "./screens/common";
-import { PROJECTS } from "./projects";
+import { Empty, project, robotById, useRobot } from "./screens/common";
+import { isPlanId } from "./plans/plan";
+import { planById } from "./plans/store";
+import { Editor } from "./screens/Editor";
+import { Toasts } from "./components/Toasts";
 import { Overview } from "./screens/Overview";
 import { Build, Robots } from "./screens/Build";
 import { Split } from "./components/Split";
@@ -17,20 +20,24 @@ import { Anatomy } from "./screens/Anatomy";
 import { mechanismById } from "./library/mechanisms";
 import { modelOf } from "./library/models";
 import type { ProgramDef } from "./projects/types";
+import { PROJECTS } from "./projects";
 
 /**
  * Hash routes: #/build · #/play/<step> · #/program ·
  * #/code/<program> · #/mechanisms[/<id>] · #/parts[/<key>] · #/parts/checklist ·
- * #/anatomy[/<ref>] · #/audit
+ * #/edit/<plan> · #/anatomy[/<ref>] · #/audit
  */
 function parse(hash: string) {
   const [, section, a, b] = hash.replace(/^#/, "").split("/");
   return { section: section || "build", a: a && decodeURIComponent(a), b };
 }
 
-export default function App() {
+export default function App() { return <><Main /><Toasts /></>; }
+
+function Main() {
   const [route, setRoute] = useState(() => parse(location.hash));
-  const [, setRobot] = useRobot(); // sets the current robot for every screen
+  // sets the current robot for every screen; the editor works on the plan itself
+  const [, setRobot] = useRobot(route.section === "edit");
   // real part shapes load first: the physics measures them
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { preloadRealParts().then(() => setLoaded(true), () => setLoaded(true)); }, []);
@@ -42,14 +49,19 @@ export default function App() {
   useEffect(() => { document.title = "Robots Hub"; }, []);
 
   // #/build/<robot> picks the robot; a program id belongs to exactly one robot
-  const pick = route.section === "build" || route.section === "robot" ? PROJECTS.find(p => p.id === route.a) : route.section === "code" ? PROJECTS.find(p => p.programs.some(x => x.id === route.a)) : undefined;
+  const plan = route.a && isPlanId(route.a) ? route.a.replace(/-program$/, "") : undefined;
+  const pick = route.section === "edit" ? undefined : route.section === "build" || route.section === "robot" ? robotById(route.a)
+    : route.section === "code" ? (plan ? robotById(plan) : PROJECTS.find(p => p.programs.some(x => x.id === route.a))) : undefined;
   const wrongRobot = !!pick && pick.id !== project.id;
   useEffect(() => { if (pick && wrongRobot) setRobot(pick.id); }, [pick, wrongRobot, setRobot]);
+  const editing = route.section === "edit" && plan ? planById(plan) : undefined;
+  useEffect(() => { if (editing) setRobot(editing.id); }, [editing?.id, setRobot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!loaded) return <p className="loading" role="status">Loading parts…</p>;
 
   const { section, a, b } = route;
   if (wrongRobot) return null;
+  if (editing) return <><Editor key={editing.id} plan={editing} /><ThumbFactory /></>;
   // full-screen modes: no sidebar
   if (section === "play") return <><Play step={+(a ?? 1) || 1} /><ThumbFactory /></>;
   const program = project.programs.find(p => p.id === a);
@@ -65,7 +77,13 @@ export default function App() {
   }
 
   let page, nav: Section = "build";
-  if (section === "program") { page = <Programs key={project.id} />; nav = "program"; }
+  if (plan && !planById(plan)) {
+    page = <><header className="header"><span className="title">Robots</span></header><Empty title="This plan isn't in this browser">Plans are saved where they were made. If you have its file, <a href="#/build" style={{ color: "var(--blue)" }}>import it on the Robots page</a>.</Empty></>;
+    nav = "robots";
+  }
+  // a robot with no parts yet has nothing to show: go and add some
+  else if (plan && !project.placements.length) { location.replace(`#/edit/${plan}`); return null; }
+  else if (section === "program") { page = <Programs key={project.id} />; nav = "program"; }
   else if (section === "mechanisms") { page = a ? <MechanismPage id={a} /> : <Mechanisms />; nav = "mechanisms"; }
   else if (section === "parts" && a === "checklist") { page = <PartsChecklist />; nav = "checklist"; }
   else if (section === "parts") { page = <PartsLibrary selected={a} />; nav = "parts"; }

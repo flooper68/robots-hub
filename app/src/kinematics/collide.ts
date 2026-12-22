@@ -12,7 +12,7 @@ import { placementMatrix, type Mechanism } from "./assemble";
  * close to a hinge or slide line between the two bodies don't count. Parts of the same
  * rigid body never count.
  */
-type Shape =
+export type Shape =
   | { kind: "box"; c: THREE.Vector3; h: THREE.Vector3 }
   | { kind: "cyl"; c: THREE.Vector3; r: number; h: number } // along local z
   | { kind: "sphere"; c: THREE.Vector3; r: number };
@@ -68,7 +68,7 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
 }
 
 /** Points on a shape's surface, about `step` apart. */
-function sample(s: Shape, step = 0.3): THREE.Vector3[] {
+export function sample(s: Shape, step = 0.3): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   const n = (len: number) => Math.max(1, Math.ceil(len / step));
   if (s.kind === "box") {
@@ -104,7 +104,7 @@ function sample(s: Shape, step = 0.3): THREE.Vector3[] {
 }
 
 const MARGIN = 0.06;
-function inside(s: Shape, p: THREE.Vector3) {
+export function inside(s: Shape, p: THREE.Vector3) {
   if (s.kind === "box") return Math.abs(p.x - s.c.x) < s.h.x - MARGIN && Math.abs(p.y - s.c.y) < s.h.y - MARGIN && Math.abs(p.z - s.c.z) < s.h.z - MARGIN;
   if (s.kind === "cyl") return Math.abs(p.z - s.c.z) < s.h - MARGIN && Math.hypot(p.x - s.c.x, p.y - s.c.y) < s.r - MARGIN;
   return p.distanceTo(s.c) < s.r - MARGIN;

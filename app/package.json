@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test": "bun test src",
     "postinstall": "bun scripts/copy-pyodide.mjs",
     "shots": "node scripts/screens.mjs"
   },

@@ -12,7 +12,7 @@ import { ConnectorOverlay } from "../scene/Connectors";
 import { Stage } from "../scene/Stage";
 import { Fitted, Thumb, usePartReady } from "../scene/Thumbs";
 import { useStore } from "../state";
-import { project, RobotCrumb, stepNo } from "./common";
+import { isPlan, project, RobotCrumb, stepNo, theRobot } from "./common";
 
 interface Item extends PartRef {
   /** Route key: the robot's part key when the robot uses it, else "kit:<ldraw>:<colour>". */
@@ -101,7 +101,7 @@ export function PartsLibrary({ selected }: { selected?: string }) {
           ))}
           <hr />
           <label className="checkline" style={{ padding: "4px 8px", fontSize: 12 }}>
-            <input type="checkbox" checked={onlyUsed} onChange={e => setOnlyUsed(e.target.checked)} />Used in the {project.name.toLowerCase()}
+            <input type="checkbox" checked={onlyUsed} onChange={e => setOnlyUsed(e.target.checked)} />Used in {theRobot(project)}
           </label>
         </nav>
         <Split id="parts:detail" initial={330} min={260} max={620}><div className="pane" style={{ padding: 14 }}>
@@ -119,7 +119,7 @@ export function PartsLibrary({ selected }: { selected?: string }) {
                       <span className="n">{i.name}</span>
                       <span className="m">
                         {m ? <><Dot color="var(--red)" /><span style={{ color: "var(--red-ink)" }}>Missing from your kit</span></>
-                          : u.length ? <><Dot color="var(--blue)" />Used in the {project.name.toLowerCase()} ×{i.qty}</>
+                          : u.length ? <><Dot color="var(--blue)" />Used in {theRobot(project)} ×{i.qty}</>
                           : <><Dot color="var(--faint)" />Not in this build</>}
                       </span>
                     </div>
@@ -177,7 +177,7 @@ export function PartsChecklist() {
       <div className="content"><Split id="checklist" initial={300} min={240} max={560}>
         <div className="pane">
           <div className="trow thead"><span /><span>Part</span><span>Qty</span><span>Port</span><span>Used in step</span></div>
-          {rows.length === 0 && <div className="empty"><b>Nothing missing</b><span>You have every part for the whole {project.name.toLowerCase()}.</span></div>}
+          {rows.length === 0 && <div className="empty"><b>Nothing missing</b><span>You have every part for {theRobot(project)}.</span></div>}
           {PART_CATS.map(c => {
             const rs = rows.filter(r => partInfo(r).cat === c);
             if (!rs.length) return null;
@@ -228,7 +228,7 @@ export function PartsChecklist() {
           </div>
           <div className="callout">
             <span className="clbl">Missing a part?</span>
-            <span className="tx">Use the closest size you have: one hole longer or shorter almost never matters. No gear rack? A string wound onto an axle on motor C also lifts the carriage, but the forks slide back down when the motor stops.</span>
+            <span className="tx">Use the closest size you have: one hole longer or shorter almost never matters.{!isPlan(project) && " No gear rack? A string wound onto an axle on motor C also lifts the carriage, but the forks slide back down when the motor stops."}</span>
           </div>
         </aside>
       </Split></div>

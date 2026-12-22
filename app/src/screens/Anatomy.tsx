@@ -5,7 +5,7 @@ import type { V3 } from "../projects/types";
 import { ModelView } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
 import { World } from "../sim/World";
-import { programStep, project, RobotCrumb, stepNo } from "./common";
+import { programStep, project, RobotCrumb, stepNo, theRobot } from "./common";
 
 /** A named piece of a model: which placements it is, and what it does. */
 export interface Piece { ref: string; name: string; group: string; job: string; port?: string; device?: string; members: Set<number>; step?: number }
@@ -108,7 +108,7 @@ export function Anatomy({ selected }: { selected?: string }) {
     <>
       <header className="header">
         <RobotCrumb here="Anatomy" />
-        <span className="sub">{pieces.length} components of the {project.name.toLowerCase()}</span>
+        <span className="sub">{pieces.length} components of {theRobot(project)}</span>
       </header>
       <div className="content">
         <AnatomyView id="forklift" world={world} pieces={pieces} camera={project.camera} selected={sel} onSelect={ref => location.replace(`#/anatomy/${ref}`)} />
