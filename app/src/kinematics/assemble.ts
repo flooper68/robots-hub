@@ -223,7 +223,8 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
     // fold a fastener body whose joints all lie on one line into its first neighbour
     const byBody = new Map<number, Relation[]>();
     for (const r of rels) { for (const x of [r.a, r.b]) (byBody.get(x) ?? byBody.set(x, []).get(x)!).push(r); }
-    for (const [body, list] of byBody) {
+    // (the ones between two bodies first: what they join is what a longer one through both belongs to)
+    for (const [body, list] of [...byBody].sort((x, y) => x[1].length - y[1].length)) {
       if (body === uf.find(rootNode)) continue;
       const nodes = nodePlacement.map((_, n) => n).filter(n => uf.find(n) === body);
       if (!nodes.every(n => fastenerNode.has(n))) continue;
@@ -231,10 +232,12 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
       const l0 = list[0];
       if (!list.every(r => colinear(r.p, r.dir, l0.p, l0.dir))) continue;
       const other = (r: Relation) => (r.a === body ? r.b : r.a);
-      const anchor = other(l0);
-      for (const r of list.slice(1)) {
-        const type: RelType = l0.type === "cylindrical" || r.type === "cylindrical" ? "cylindrical" : "revolute";
-        rels.push({ a: anchor, b: other(r), type, p: l0.p, dir: l0.dir });
+      const with_ = new Set(list.map(other)), ties = (r: Relation) => rels.filter(q => !list.includes(q) && ((q.a === other(r) && with_.has(q.b)) || (q.b === other(r) && with_.has(q.a)))).length;
+      const la = list.reduce((x, y) => (ties(y) > ties(x) ? y : x)), anchor = other(la);
+      for (const r of list) {
+        if (r === la) continue;
+        const type: RelType = la.type === "cylindrical" || r.type === "cylindrical" ? "cylindrical" : "revolute";
+        rels.push({ a: anchor, b: other(r), type, p: la.p, dir: la.dir });
       }
       rels = rels.filter(r => !list.includes(r));
       uf.union(anchor, body);

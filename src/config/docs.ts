@@ -4,6 +4,7 @@ export const docs: DocGroup[] = [
   { title: 'Start', pages: [
     { id: 'index', label: 'Overview' },
     { id: 'first-robot', label: 'Build your first robot' },
+    { id: 'course', label: 'The course' },
     { id: 'programs', label: 'Write and run a program' },
     { id: 'make-a-plan', label: 'Make your own plan' },
     { id: 'make-a-mechanism', label: 'Make your own mechanism' },

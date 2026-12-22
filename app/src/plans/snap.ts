@@ -31,7 +31,7 @@ export function overlapOf(a: WConn, b: WConn): number {
   if (Math.abs(a.A.dot(b.A)) < 0.985) return 0;
   const d = b.P.clone().sub(a.P), t = d.dot(a.A);
   if (d.addScaledVector(a.A, -t).length() > 0.09) return 0;
-  return (a.len + b.len) / 2 - Math.abs(t);
+  return Math.min(a.len, b.len, (a.len + b.len) / 2 - Math.abs(t));
 }
 
 /** How deep a hole is, in holes. A beam is a hair thinner than one, but the parts still sit on the grid. */
@@ -105,7 +105,7 @@ export function solid(p: PartRef, m: THREE.Matrix4): Solid | null {
   if (INSIDE.has(p.part)) return null;
   const shapes = allSolids(p);
   if (!shapes.length) return null;
-  const key = p.part + JSON.stringify([p.args?.n, p.args?.a, p.args?.b, p.args?.teeth, p.args?.d, p.args?.w]);
+  const { color: _color, port: _port, phase: _phase, ...shape } = p.args ?? {}, key = p.part + JSON.stringify(Object.entries(shape).sort());
   const pts = pointCache.get(key) ?? pointCache.set(key, shapes.flatMap(s => sample(s, 0.4))).get(key)!;
   const b = boxOf(p, m);
   return { m, inv: m.clone().invert(), shapes, pts, c: b.getCenter(new V()), r: b.getSize(new V()).length() / 2 };

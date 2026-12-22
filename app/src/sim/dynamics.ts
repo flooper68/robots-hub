@@ -4,6 +4,7 @@ import { placementMatrix, type Mechanism, type TreeJoint } from "../kinematics/a
 import { shapesOf as solidShapes } from "../kinematics/collide";
 import { FASTENERS } from "../parts/more";
 import type { Placement } from "../projects/types";
+import { grams, MOTORS } from "../verify/weights";
 
 type R = typeof RAPIER_NS;
 let rapier: Promise<R> | null = null;
@@ -34,16 +35,15 @@ const groups = (member: number, filter: number) => (member << 16) | filter;
 /** Servo gains: how hard a motor (and a gear follower) pulls toward its target. */
 const KP = 40, VMAX = 15, MOTOR_GAIN = 2e5;
 /** Motor servo: natural frequency (rad/s) and the most it can twist (a few times what it takes to swing a long beam arm up). */
-const W_MOTOR = 60, T_MOTOR = 4e5;
+const W_MOTOR = 40;
+/** Within this many radians a second of the speed it wants, a motor pushes less than all it can. */
+const SLACK = 0.5;
+/** One unit of mass is a stud of plastic, 0.54 g; so 1 N·cm is 2.9e5 units of torque, and a motor stalls where the real one does. */
+export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** How far (radians) a motor's set point may run ahead of its rotor. */
 const LEAD = 0.35;
-/**
- * A clutch gear slips above a set torque (the real one: about 0.04 N·m, far more than gravity on
- * these small parts; here about 7× the weight of a beam arm, so it holds them and slips at a jam).
- */
-const T_CLUTCH = 5e4, W_CLUTCH = 200;
-/** Anything turned by a motor counts as at least this heavy, so the servo holds firmly. */
-const MIN_INERTIA = 20;
+/** A clutch gear slips above a set torque: the real one at about 4 N·cm. */
+const T_CLUTCH = 4 * NCM, W_CLUTCH = 200;
 /** Rapier's motor turns the other way round to our joint values: set once, by the test. */
 let SIGN = 1;
 export const setMotorSign = (s: 1 | -1) => { SIGN = s; };
@@ -84,10 +84,17 @@ function collidersOf(R: R, p: Placement, sub: string | undefined): { desc: RAPIE
     : { desc: R.ColliderDesc.ball(s.r), at: s.c });
 }
 
+/** How much room a collider takes. */
+function volume(d: RAPIER_NS.ColliderDesc) {
+  const s = d.shape as unknown as { halfExtents?: { x: number; y: number; z: number }; halfHeight?: number; radius?: number };
+  if (s.halfExtents) return 8 * s.halfExtents.x * s.halfExtents.y * s.halfExtents.z;
+  return s.halfHeight !== undefined ? 2 * Math.PI * s.radius! ** 2 * s.halfHeight : (4 / 3) * Math.PI * (s.radius ?? 0) ** 3;
+}
+
 export class Dynamics {
   readonly world: RAPIER_NS.World;
   private bodies = new Map<number, RAPIER_NS.RigidBody>();
-  private motors: { j: TreeJoint; set: number; integ: number; inertia: number; real: number; stalled: boolean; since: number; from: number; dir: number }[] = [];
+  private motors: { j: TreeJoint; joint: RAPIER_NS.UnitImpulseJoint; set: number; can: { hold: number; stall: number; fastest: number }; stalled: boolean; since: number; from: number; dir: number }[] = [];
   private clock = 0;
   /** Ports whose motor is jammed right now. */
   stalledPorts() { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, m.stalled])); }
@@ -103,7 +110,7 @@ export class Dynamics {
     W.integrationParameters.numSolverIterations = 8;
     // contacts are found a little before they touch (thin teeth against a pawl), and pushed apart firmly
     W.integrationParameters.normalizedPredictionDistance = 0.002;
-    W.integrationParameters.contact_natural_frequency = 30;
+    W.integrationParameters.contact_natural_frequency = 240;
     this.world = W;
     const friction = opts.friction ?? 0.9;
 
@@ -157,10 +164,13 @@ export class Dynamics {
       const M = placementMatrix(p), pq = new THREE.Quaternion().setFromRotationMatrix(M);
       // every part is solid: parts only pass through each other where a pin or axle joins them
       const contact = true;
-      for (const s of collidersOf(R, p, sub === "main" ? undefined : sub)) {
+      const list = collidersOf(R, p, sub === "main" ? undefined : sub), room = list.reduce((t, s) => t + volume(s.desc), 0);
+      // as heavy as the real part; a motor's rotor is a tenth of it
+      const heavy = p.part === "ball" || !room ? 0.4 : (grams(p) * GRAM * (sub === "rotor" ? 0.1 : sub === "housing" ? 0.9 : sub === "top" || sub === "base" ? 0.5 : 1)) / room;
+      for (const s of list) {
         const at = s.at.clone().applyMatrix4(M), q = pq.clone().multiply(s.rot ?? new THREE.Quaternion());
         s.desc.setTranslation(at.x, at.y, at.z).setRotation(q).setFriction(friction).setRestitution(p.part === "ball" ? 0.3 : 0)
-          .setDensity(p.part === "ball" ? 0.4 : +(p.args?.density ?? 1))
+          .setDensity(heavy * +(p.args?.density ?? 1))
           .setCollisionGroups(groupOf(b, FASTENERS.has(p.part)));
         W.createCollider(s.desc, body);
         if (contact) body.enableCcd(true);
@@ -205,7 +215,10 @@ export class Dynamics {
       const joint = add(j.type, j.parent, j.child, j.p, j.dir);
       if (!joint) continue;
       jointOf.set(j.child, joint);
-      if (j.type === "motor") this.motors.push({ j, set: 0, integ: 0, inertia: 1, real: 1, stalled: false, since: 0, from: 0, dir: 0 });
+      if (j.type === "motor") {
+        joint.configureMotorModel(R.MotorModel.ForceBased);
+        this.motors.push({ j, joint, set: 0, can: MOTORS[[...(mech.members.get(j.child) ?? []), ...(mech.members.get(j.parent) ?? [])].map(i => placements[i]).find(p => p.part in MOTORS && (!j.port || p.args?.port === j.port))?.part ?? "motorL"], stalled: false, since: 0, from: 0, dir: 0 });
+      }
     }
     for (const l of mech.loops) add(l.type, l.a, l.b, l.p, l.dir);
     // gears, belts, racks: the follower is servoed to the driver
@@ -225,8 +238,6 @@ export class Dynamics {
       }
       if (!moved) break;
     }
-    // how hard each motor has to push to turn what's fixed to its rotor
-    for (const mt of this.motors) { mt.real = Math.max(0.2, this.inertiaAbout(mt.j)); mt.inertia = Math.max(MIN_INERTIA, mt.real); }
     if (this.freeRoot) this.place();
     this.readPoses();
     this.settle();
@@ -295,23 +306,27 @@ export class Dynamics {
    */
   step(dt: number, motors: Record<string, number>): Record<string, number> {
     this.acc = Math.min(this.acc + dt, 0.1);
+    // each motor is asked to turn evenly from where it was told to be a moment ago to where it is told now
+    const span = Math.max(DT, Math.floor(this.acc / DT + 1e-6) * DT), pace = new Map(this.motors.map(mt => {
+      const top = THREE.MathUtils.degToRad(mt.can.fastest), target = -THREE.MathUtils.degToRad(motors[mt.j.port ?? ""] ?? 0) * mt.j.sign;
+      return [mt, Math.max(-top, Math.min(top, (target - mt.set) / span))];
+    }));
     while (this.acc >= DT) {
       this.acc -= DT;
       // motors: a torque-limited PID on the rotor, its set point moving no faster than the motor
       // can turn. Being a force (not a constraint), a jam holds it, like a real stalled motor.
       for (const mt of this.motors) {
         const { j } = mt;
-        const target = -THREE.MathUtils.degToRad(motors[j.port ?? ""] ?? 0) * j.sign;
-        mt.set += Math.max(-VMAX * DT, Math.min(VMAX * DT, target - mt.set));
+        const top = THREE.MathUtils.degToRad(mt.can.fastest), speed = pace.get(mt)!;
+        mt.set += speed * DT;
         // a held motor doesn't wind up: its set point stays within reach of where the rotor really is
         const now = this.angle(j);
         mt.set = Math.max(now - LEAD, Math.min(now + LEAD, mt.set));
-        const err = mt.set - now;
-        mt.integ = Math.max(-0.1, Math.min(0.1, mt.integ + err * DT));
-        const I = mt.inertia, kp = I * W_MOTOR * W_MOTOR;
-        // damping from the real inertia: critically damped whatever the stiffness floor
-        const tau = kp * err + kp * 3 * mt.integ - 2 * 0.9 * Math.sqrt(kp * mt.real) * this.relVel(j);
-        this.twist(j, Math.max(-T_MOTOR, Math.min(T_MOTOR, tau)));
+        // it speeds up toward where it should be with all its torque, and lets go as it gets there
+        const v = this.relVel(j), want = Math.max(-top, Math.min(top, speed + W_MOTOR * (mt.set - now)));
+        // the faster it already turns that way, the less it can push
+        const most = NCM * Math.min(mt.can.hold, mt.can.stall * Math.max(0.02, 1 - Math.max(0, v * Math.sign(want - v)) / top));
+        mt.joint.configureMotorVelocity(SIGN * (v + Math.max(-SLACK, Math.min(SLACK, want - v))), most / SLACK);
       }
       // gears, belts, racks: the follower is servoed to the driver (stiff); a clutch gear is a
       // torque-capped spring between the two that slips, and forgets the slip, like the real one
@@ -338,10 +353,10 @@ export class Dynamics {
       if (!j.port) return;
       const at = -THREE.MathUtils.radToDeg(this.angle(j)) * j.sign, want = motors[j.port] ?? 0, lag = Math.abs(at - want);
       // from when it first fell well behind: has it moved since?
-      if (lag <= 4 || Math.sign(want - at) !== mt.dir) { mt.since = this.clock; mt.from = at; mt.dir = Math.sign(want - at); }
+      if (!mt.stalled && (lag <= 4 || Math.sign(want - at) !== mt.dir)) { mt.since = this.clock; mt.from = at; mt.dir = Math.sign(want - at); }
       const progress = Math.abs(at - mt.from);
       if (progress > 3) { mt.since = this.clock; mt.from = at; } // moving: not jammed
-      if (mt.stalled) mt.stalled = lag > 0.05 && progress < 3;
+      if (mt.stalled) mt.stalled = lag > 0.05 && progress < 3 && Math.sign(want - at) === mt.dir; // told to go the other way: free again
       else mt.stalled = lag > 4 && this.clock - mt.since > 0.25;
       if (mt.stalled) reached[j.port] = at;
     });
@@ -359,7 +374,7 @@ export class Dynamics {
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
     this.unwrap.clear(); this.acc = 0;
-    this.motors.forEach(mt => { mt.set = 0; mt.integ = 0; mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
+    this.motors.forEach(mt => { mt.set = 0; mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
     this.readPoses();
     this.settle();
     this.followers.forEach(f => { f.slip = 0; });
@@ -401,6 +416,9 @@ export class Dynamics {
     for (let t = 0; t < seconds; t += 1 / 60) this.step(1 / 60, ports);
     this.motors.forEach(mt => { mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
   }
+
+  /** Where the motors really are, in degrees. */
+  at(): Record<string, number> { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, -THREE.MathUtils.radToDeg(this.angle(m.j)) * m.j.sign])); }
 
   /** How far each clutch has slipped (radians of its follower). */
   slipped() { return this.followers.filter(f => f.clutch).map(f => Math.abs(f.slip)); }

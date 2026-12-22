@@ -21,12 +21,19 @@ export function grams(p: PartRef): number {
     case "wheel": return +a.d >= 80 ? 38 : +a.d >= 40 ? 18 : 4;
     case "axle": return 0.15 * +a.length;
     case "pulley": return 1;
-    case "ball": return 1.9 * 3;
+    case "ball": return 1.5;
     case "bush": return 0.15;
     case "pin": case "smoothPin": return 0.2;
     case "longPin": case "smoothLongPin": case "axlePin3": return 0.35;
     default: return p.part === "ld" ? 2 : 0.2;
   }
 }
-/** What the motors can hold all day, in N·cm (the makers' figures: large 25, medium 15 or so at a useful speed; a little less here). */
-export const TORQUE: Record<string, number> = { motorL: 18, motorM: 8 };
+/**
+ * What the motors can do, from the makers' figures. `hold`: the most they push with here, N·cm (they stall at `stall`,
+ * but not all day). `fastest`: degrees per second with nothing to turn. In between, the faster it turns the less it can push.
+ */
+export const MOTORS: Record<string, { hold: number; stall: number; fastest: number }> = {
+  motorL: { hold: 18, stall: 25, fastest: 1050 },
+  motorM: { hold: 8, stall: 18, fastest: 1110 },
+};
+export const TORQUE: Record<string, number> = { motorL: MOTORS.motorL.hold, motorM: MOTORS.motorM.hold };

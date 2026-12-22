@@ -14,6 +14,11 @@ const lookFrom = ({ pos, target }: { pos: V3; target: V3 }): V3 => [pos[0] - tar
 /** "My gear train", but "My Watt's linkage": a person's name keeps its capital. */
 export const myName = (name: string) => `My ${/'s /.test(name) ? name : name[0].toLowerCase() + name.slice(1)}`;
 
+/** The picture of one from the library. */
+export function MechanismPicture({ id }: { id: string }) {
+  const model = modelOf(id)!;
+  return <ModelThumb id={id} dir={lookFrom(model.camera)} placements={model.project.placements.filter(p => !p.prop && p.part !== "cable" && p.step <= model.step)} />;
+}
 /** Its picture, drawn again when it changes. */
 export function MechanismThumb({ plan }: { plan: Plan }) {
   const robot = projectOf(plan);
@@ -47,7 +52,7 @@ export function NewMechanism({ onClose, cat: first }: { onClose: () => void; cat
   const [from, setFrom] = useState((MECHANISMS.find(m => m.cat === first) ?? MECHANISMS[0]).id);
   const [frame] = useState(motorOnFrame);
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); d.addEventListener("close", onClose); return () => d.removeEventListener("close", onClose); }, [onClose]);
-  const source = mechanismById(from)!, model = modelOf(from)!;
+  const source = mechanismById(from)!;
   const suggestion = start === "copy" ? myName(source.name) : "My mechanism";
   const create = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +78,7 @@ export function NewMechanism({ onClose, cat: first }: { onClose: () => void; cat
         <fieldset className="startgrid">
           <legend className="fieldlabel">Start from</legend>
           {choice("motor", "A motor on a frame", "What most of the library starts from", <ModelThumb id="start:motor" placements={frame} />)}
-          {choice("copy", "A copy", "One from the library, to change", <ModelThumb id={from} dir={lookFrom(model.camera)} placements={model.project.placements.filter(p => !p.prop && p.part !== "cable" && p.step <= model.step)} />)}
+          {choice("copy", "A copy", "One from the library, to change", <MechanismPicture id={from} />)}
           {choice("nothing", "Nothing", "An empty table", <span className="nothumb"><Icon name="plus" size={24} width={1.4} /></span>)}
         </fieldset>
         {start === "copy"

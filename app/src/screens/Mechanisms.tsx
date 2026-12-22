@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MechanismCard, myName, NewMechanism } from "../components/MechanismList";
+import { MechanismCard, MechanismPicture, myName, NewMechanism } from "../components/MechanismList";
 import { NOT_SAVED, saveFile, useImport } from "../components/PlanList";
 import { toast } from "../components/Toasts";
 import { mechanismToPlan } from "../library/copy";
@@ -17,25 +17,20 @@ import { Stage } from "../scene/Stage";
 import { Trace } from "../scene/Trace";
 import { dynOptions, pointAt } from "../library/mech/kit";
 import { Dynamics, loadRapier } from "../sim/dynamics";
-import { ModelThumb, Thumb } from "../scene/Thumbs";
+import { Thumb } from "../scene/Thumbs";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
 import { freeName, libraryOf, mechProgramId, ownPlan, planById, savePlan, usePlans } from "../plans/store";
 import { readStore, useStore } from "../state";
 import { AnatomyView, type Piece } from "./Anatomy";
-import { project, stepNo } from "./common";
+import { Empty, project, stepNo } from "./common";
+import { LessonChip } from "./Course";
 
 const RECIPE: { id: string; role: string; optional?: boolean }[] = [
   { id: "wheel", role: "moves" }, { id: "diff", role: "steers" }, { id: "guide", role: "guides" },
   { id: "rack", role: "lifts" }, { id: "gear", role: "stronger · optional", optional: true },
 ];
 const RC: Record<string, string> = { in: "var(--tune)", out: "var(--blue)", ink: "var(--ink)", warn: "var(--red)" };
-const placed = (m: Model) => m.project.placements.filter(p => !p.prop && p.part !== "cable" && p.step <= m.step);
-/** Thumbnails look from where the model's own camera does. */
-const thumbDir = (model: Model): [number, number, number] => {
-  const { pos, target } = model.camera;
-  return [pos[0] - target[0], pos[1] - target[1], pos[2] - target[2]];
-};
 
 /** Every part a model uses, counted. */
 function partsOf(m: Model, steps?: number[]) {
@@ -85,8 +80,10 @@ function piecesOf(m: Mechanism, model: Model, world: World): Piece[] {
 /** Library of motion building blocks: pick one to open its page. */
 export function Mechanisms() {
   const [filter, setFilter] = useStore<"All" | Cat>("mech:filter", "All");
-  const list = MECHANISMS.filter(x => filter === "All" || x.cat === filter);
-  const own = usePlans().filter(p => p.mech), mine = own.filter(p => filter === "All" || p.mech!.cat === filter);
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean), found = (...text: string[]) => { const t = text.join(" ").toLowerCase(); return words.every(w => t.includes(w)); };
+  const list = MECHANISMS.filter(x => (filter === "All" || x.cat === filter) && found(x.name, x.oneLiner, x.cat));
+  const own = usePlans().filter(p => p.mech), mine = own.filter(p => (filter === "All" || p.mech!.cat === filter) && found(p.name, p.blurb, p.mech!.cat));
   const files = useImport("mechanisms");
   const [making, setMaking] = useState(false);
   const close = useCallback(() => setMaking(false), []);
@@ -105,7 +102,10 @@ export function Mechanisms() {
       <div className="content">
         <div className="pane mechlist">
           {files.error}
-          <div style={{ display: "flex" }}><Seg label="Filter" value={filter} onChange={setFilter} options={[["All", "All"], ...CATS.map(c => [c, c] as [Cat, string])]} /></div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <label className="search" style={{ width: 220 }}><Icon name="search" size={14} width={2} /><input type="search" value={query} placeholder="Search mechanisms" aria-label="Search mechanisms" onChange={e => setQuery(e.target.value)} /></label>
+            <Seg label="Filter" value={filter} onChange={setFilter} options={[["All", "All"], ...CATS.map(c => [c, c] as [Cat, string])]} />
+          </div>
           {mine.length > 0 && (
             <section aria-label="Your mechanisms" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <h2 className="h2" style={{ display: "flex", alignItems: "center", gap: 8 }}>Your mechanisms<span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{mine.length}</span>
@@ -113,7 +113,7 @@ export function Mechanisms() {
               <div className="mechgrid">{mine.map(p => <MechanismCard key={p.id} plan={p} />)}</div>
             </section>
           )}
-          <div className="recipe">
+          {!words.length && filter === "All" && <div className="recipe">
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontWeight: 600 }}>Your forklift is a combination</b><span className="muted" style={{ fontSize: 12 }}>Four blocks, plus one you can add</span></div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
               {RECIPE.map((r, i) => {
@@ -128,24 +128,22 @@ export function Mechanisms() {
                 );
               })}
             </div>
-          </div>
-          {(filter === "All" ? CATS : [filter]).map(cat => (
+          </div>}
+          {!list.length && !mine.length && <Empty title="No mechanism matches">Try another word, or choose All.</Empty>}
+          {CATS.filter(c => list.some(x => x.cat === c)).map(cat => (
             <section key={cat} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <h2 className="h2" style={{ display: "flex", alignItems: "center", gap: 8 }}><Dot color={CAT_COLOR[cat]} />{cat}<span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{list.filter(x => x.cat === cat).length}</span></h2>
               <div className="mechgrid">
-                {list.filter(x => x.cat === cat).map(x => {
-                  const model = modelOf(x.id)!;
-                  return (
+                {list.filter(x => x.cat === cat).map(x => (
                     <a key={x.id} className="card" href={`#/mechanisms/${x.id}`}>
-                      <div className="img" style={{ height: 150 }}><ModelThumb id={x.id} dir={thumbDir(model)} placements={placed(model)} /></div>
+                      <div className="img" style={{ height: 150 }}><MechanismPicture id={x.id} /></div>
                       <div className="bd">
                         <span className="n">{x.name}{x.inForklift && <span className="dot" style={{ background: "var(--blue)", marginLeft: "auto" }} title="Used in the forklift" />}</span>
                         <span className="l">{x.oneLiner}</span>
                         <span className="m">{x.engine === "dynamic" ? "Gravity + contact" : "Exact motion"} · {x.programs.length} program{x.programs.length > 1 ? "s" : ""}</span>
                       </div>
                     </a>
-                  );
-                })}
+                ))}
               </div>
             </section>
           ))}
@@ -199,7 +197,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
     setTab("model");
     handle.current?.stop();
     world.resetToBuilt();
-    setHand(0); setLog([]); setRunning(k);
+    setHand(0); setLog([]); setTraceKey(x => x + 1); setRunning(k);
     const out = (s: string) => alive.current && setLog(l => [...l.slice(-3), s]);
     try {
       await loadPython();
@@ -278,6 +276,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <h1 className="h1p">{m.name}</h1>
               <p className="lead" style={{ fontSize: 14 }}>{m.oneLiner}</p>
+              <LessonChip kind="mechanisms" id={m.id} />
             </div>
             {(m.how.length > 0 || m.formula) && <section className="asec" style={{ padding: 0 }}>
               <h2 className="h2">How it works</h2>

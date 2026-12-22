@@ -11,7 +11,7 @@ export const CAT_COLOR: Record<Cat, string> = {
 };
 
 export interface Readout { k: string; v: string; c: "in" | "out" | "ink" | "warn" }
-export interface MechProgram { title: string; desc: string; code: string; /** Set on your own mechanisms, whose programs can be removed: edited code is kept under it. */ id?: string }
+export interface MechProgram { title: string; desc: string; code: string; /** Looks at the model when the program ends, and says what went wrong if its goal wasn't reached. For the check, not the page. */ check?: (w: World, m: Model) => string | undefined; /** Set on your own mechanisms, whose programs can be removed: edited code is kept under it. */ id?: string }
 export interface PieceDef { tag: string; name: string; job: string; whole?: boolean; port?: string; device?: string }
 
 export interface Mechanism {

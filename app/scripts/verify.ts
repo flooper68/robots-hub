@@ -35,7 +35,7 @@ for (const n of names) {
     const step = model?.step ?? (project.steps.findIndex(s => s.program) > 0 ? project.steps.findIndex(s => s.program) - 1 : project.steps.length - 1), dynamic = (mech?.engine ?? project.engine) === "dynamic";
     const { dynOptions } = await import("../src/library/mech/kit");
     const sweeps = mech ? [mech.hand, ...project.controls.filter(c => c.port !== mech.hand.port && P.some(p => p.args?.port === c.port))] : project.controls.filter(c => P.some(p => p.args?.port === c.port));
-    findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: (mech?.free ?? []).map(t => model!.tags[t]) }));
+    findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: mech ? (mech.free ?? []).map(t => model!.tags[t]) : project.free }));
     const make = (solid = false) => { // the sweep above has already looked for collisions
       const w = new World(project, step, { atStart: !mech, solid });
       if (dynamic) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : { freeRoot: true, start: project.start }));
@@ -57,8 +57,9 @@ for (const n of names) {
     // by hand, across its range
     if (mech) {
       const { port, min, max } = mech.hand, lo = Math.max(min, -720), hi = Math.min(max, 720);
-      out.push("By hand:");
+      out.push("By hand:"); let back = false;
       for (const a of [...new Set([0, hi / 4, hi / 2, hi, 0, lo / 4, lo / 2, lo].map(Math.round))]) {
+        if (dynamic && a < 0 && !back) { back = true; w.resetToBuilt(); } // a ball that has left comes back for the other half
         if (dynamic) { const from = w.hub.angles()[port] ?? 0; for (let k = 1; k <= 60; k++) { w.setMotor(port, from + ((a - from) * k) / 60); w.tick(1 / 60); } for (let k = 0; k < 20; k++) w.tick(1 / 60); }
         else if (!w.turnTo(port, a)) findings.push({ rule: "stuck", level: "warn", text: `By hand, motor ${port} doesn't get to ${a}°.`, parts: [] });
         out.push(`  ${port} = ${a}°: ${read(w)}`);
@@ -71,9 +72,11 @@ for (const n of names) {
       const r = await runHeadless(pw, pr.code, () => read(pw), 60);
       out.push(`Program "${pr.title}": ${r.error ? "FAILED" : r.finished ? `${r.seconds.toFixed(1)} s` : "still running after 60 s"}`);
       if (r.error) findings.push({ rule: "program", level: "error", text: `"${pr.title}" fails: ${r.error}`, parts: [] });
+      const goal = "check" in pr ? (pr as { check?: (w: World, m: Model) => string | undefined }).check : undefined, missed = goal && r.finished && goal(pw, model!);
+      if (goal) { out.push(`  goal: ${missed || (r.finished ? "reached" : "not reached in time")}`); if (missed || !r.finished) findings.push({ rule: "goal", level: "error", text: `"${pr.title}" doesn't reach its goal: ${missed || "it is still running after 60 s"}`, parts: [] }); }
       if (!r.finished && mech) findings.push({ rule: "program", level: "warn", text: `"${pr.title}" doesn't end.`, parts: [] });
       const few = v ? r.samples : r.samples.filter((_, k) => k % Math.max(1, Math.ceil(r.samples.length / 6)) === 0 || k === r.samples.length - 1);
-      few.forEach(s => out.push(`  ${s.t.toFixed(1)} s  ${s.v}`)); r.printed.slice(0, 8).forEach(s => out.push(`  prints: ${s}`));
+      few.forEach(s => out.push(`  ${s.t.toFixed(1)} s  ${s.v}`)); r.printed.slice(0, 12).forEach(s => out.push(`  prints: ${s}`)); if (r.printed.length > 12) out.push(`  … and ${r.printed.length - 12} more lines`);
       pw.useDynamics(null);
     }
     out.push(`(${Math.round(performance.now() - t0)} ms)`);

@@ -54,6 +54,7 @@ const software: { label: string; href: string; use: string; version: string; lic
       <h3 id="changes">What was changed</h3>
       <ul>
         <li>The files were extracted from the library, and each part was packed with its sub-files into one <code>.mpd</code> file. The headers with the author and licence were kept.</li>
+        <li>What the app loads is made from those files: the same shapes as plain triangles and lines, so that they arrive faster. The <code>.mpd</code> files are in the repository.</li>
         <li>For the landing page's 3D forklift, the shapes were simplified and compressed into one model. Its videos and pictures show the same shapes.</li>
         {changed.map(f => <li>One file was edited: <code>{f.file}</code>, an embossed logo by {f.author}. Its faces were flattened and its edge lines removed, so the parts carry no brand mark. The file says so in its header. It is used in {usingChanged.map((p, i) => <>{i > 0 && (i === usingChanged.length - 1 ? ' and ' : ', ')}<a href={`#part-${p.number}`}>{p.number}</a></>)}.</li>)}
         <li>On screen, the app replaces some colours and draws the parts with its own materials.</li>
@@ -88,6 +89,16 @@ const software: { label: string; href: string; use: string; version: string; lic
         <li><strong>Grabber</strong>: the idea is the LEGO Group's, from the robot pictured on the expansion set's box. This is a separate version with the same idea and the same key parts, made without the original's building instructions. It stands on the forklift's drive base and mast.</li>
       </ul>
       <p>The 37 mechanisms are not inventions of this project. Gear trains, cranks and ratchets are centuries old, and some linkages carry the names of the people they are known by: James Watt, Pafnuty Chebyshev, Charles-Nicolas Peaucellier and Rudolph Ackermann. What was made here is each working model, laid out on the kit's hole grid.</p>
+
+      <h3 id="course">The course</h3>
+      <p>The order of <a href="/docs/course/">the lessons</a> was compared with these courses and books, from their published outlines. No text, drawing or model was taken from them.</p>
+      <ul>
+        <li><a href="https://www.iitg.ac.in/mech/documents/180/ME224.pdf">ME 224 Kinematics of Machinery</a>, IIT Guwahati: the syllabus</li>
+        <li><a href="https://highered.mheducation.com/sites/dl/free/0073529354/916445/TOC.pdf">Design of Machinery</a> by Robert L. Norton, fifth edition: the table of contents</li>
+        <li><a href="https://ocw.mit.edu/courses/2-007-design-and-manufacturing-i-spring-2009/">Design and Manufacturing I, 2.007</a>, MIT OpenCourseWare: the course outline</li>
+        <li><a href="https://education.lego.com/en-us/teacher-resources/lego-education-spike-prime/lesson-planning/lego-education-spike-prime-lesson-planning-themed-units">Themed units</a> for SPIKE Prime, LEGO Education: what they cover, so that this course goes another way</li>
+      </ul>
+      <p>For which mechanisms exist at all: <a href="https://digital.library.cornell.edu/collections/kmoddl">Kinematic Models for Design</a>, Cornell University Library, and <a href="https://archive.org/details/fivehundredseven00browiala">Five Hundred and Seven Mechanical Movements</a> by Henry T. Brown, a book from 1868, in its 1908 printing.</p>
 
       <h3 id="set-lists">Set contents</h3>
       <p>Which parts are in the two sets, and how many, comes from <a href="https://rebrickable.com/downloads/">Rebrickable</a>'s database, downloaded on 22 October 2026, and was compared with <a href="https://brickset.com/sets/45678-1/SPIKE-Prime-Set">Brickset</a>. Part numbers were matched to the LDraw files. Part sizes and colours come from the LDraw shapes and the LEGO Group's published specification sheet.</p>

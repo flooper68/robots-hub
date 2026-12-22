@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
+import { COURSE } from "../library/course";
 import { PartDialog, type DialogPart } from "../components/PartDialog";
 import { partKey } from "../projects/bom";
 import { Split } from "../components/Split";
@@ -80,6 +81,11 @@ export function Build() {
   );
 }
 
+/** The robots, under the unit of the course they belong to. */
+const inUnits = COURSE.map((u, k) => ({ title: `${k + 1}. ${u.title}`, robots: u.lessons.flatMap(l => l.robots).map(id => PROJECTS.find(p => p.id === id)).filter(p => p !== undefined) })).filter(g => g.robots.length);
+const others = PROJECTS.filter(p => !inUnits.some(g => g.robots.includes(p)));
+const groups = others.length ? [...inUnits, { title: "More robots", robots: others }] : inUnits;
+
 /** Build: every robot you can make, and the plans you made yourself, one row each. */
 export function Robots() {
   const plans = usePlans().filter(p => !p.mech);
@@ -117,8 +123,8 @@ export function Robots() {
         <div className="pane" style={{ flex: 1 }}>
           {files.error}
           {plans.length > 0 && mine}
-          <div className="grouphead">Robots <span className="n">{PROJECTS.length}</span></div>
-          {PROJECTS.map(r => {
+          {groups.map(g => <Fragment key={g.title}><div className="grouphead">{g.title} <span className="n">{g.robots.length}</span></div>
+          {g.robots.map(r => {
             const motors = r.placements.filter(p => p.part === "motorM" || p.part === "motorL").length;
             const sensors = r.placements.filter(p => p.part === "distance").length;
             return (
@@ -138,7 +144,7 @@ export function Robots() {
                 <span className="muted" aria-hidden="true"><Icon name="arrow" /></span>
               </a>
             );
-          })}
+          })}</Fragment>)}
           {plans.length === 0 && mine}
         </div>
       </div>

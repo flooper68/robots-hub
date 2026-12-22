@@ -18,6 +18,7 @@ import { Split } from "./components/Split";
 import { Play } from "./screens/Play";
 import { Programs } from "./screens/Programs";
 import { Code } from "./screens/Code";
+import { Course } from "./screens/Course";
 import { MechanismPage, Mechanisms } from "./screens/Mechanisms";
 import { PartsChecklist, PartsLibrary } from "./screens/Parts";
 import { Anatomy } from "./screens/Anatomy";
@@ -27,7 +28,7 @@ import type { ProgramDef } from "./projects/types";
 import { PROJECTS } from "./projects";
 
 /**
- * Hash routes: #/build · #/play/<step> · #/program ·
+ * Hash routes: #/course[/<lesson>] · #/build · #/play/<step> · #/program ·
  * #/code/<program> · #/mechanisms[/<id>] · #/parts[/<key>] · #/parts/checklist ·
  * #/libraries · #/library/<id> · #/open/<address or packed library> ·
  * #/edit/<plan> · #/anatomy[/<ref>] · #/audit
@@ -100,6 +101,7 @@ function Main() {
   // a robot with no parts yet has nothing to show: go and add some
   else if (plan && !project.placements.length) { location.replace(`#/edit/${plan}`); return null; }
   else if (section === "program") { page = <Programs key={project.id} />; nav = "program"; }
+  else if (section === "course") { page = <Course id={a} />; nav = "course"; }
   else if (section === "mechanisms") { page = a ? <MechanismPage id={a} /> : <Mechanisms />; nav = a && plan && !ownPlan(plan) ? "libraries" : "mechanisms"; }
   else if (section === "parts" && a === "checklist") { page = <PartsChecklist />; nav = "checklist"; }
   else if (section === "parts") { page = <PartsLibrary selected={a} />; nav = "parts"; }

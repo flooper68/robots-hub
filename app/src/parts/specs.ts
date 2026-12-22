@@ -43,7 +43,8 @@ export const SPECS: Record<string, (a: Args) => PartSpec> = {
     return {
       connectors: [
         ...Array.from({ length: A }, (_, i) => hole([i, 0, 0])),
-        ...Array.from({ length: B - 1 }, (_, j) => hole([0, j + 1, 0])),
+        // the small one's long leg ends in a cross hole
+        ...Array.from({ length: B - 1 }, (_, j): Connector => (A === 2 && j === B - 2 ? { kind: "axleHole", pos: [0, j + 1, 0], axis: Z, len: 1 } : hole([0, j + 1, 0]))),
         slide([0, 0, 0], X, A - 1), slide([0, 0, 0], Y, B - 1),
       ],
     };
@@ -60,7 +61,8 @@ export const SPECS: Record<string, (a: Args) => PartSpec> = {
   axle: a => ({ fastener: true, connectors: [{ kind: "axle", pos: [0, 0, 0], axis: Z, len: +a.length }] }),
   bush: () => ({ fastener: true, connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 0.95 }] }),
   // double-bevel gears are a full stud thick
-  gear: a => ({ connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 1 }, { kind: "gear", pos: [0, 0, 0], axis: Z, r: pitchRadius(+a.teeth) }] }),
+  // (the blue one with clutch teeth has a round hole: it turns freely on an axle)
+  gear: a => ({ connectors: [a.clutch ? hole([0, 0, 0]) : { kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 1 }, { kind: "gear", pos: [0, 0, 0], axis: Z, r: pitchRadius(+a.teeth) }] }),
   /**
    * Gear rack 1 × 13 (64781), centred: runs along y (±6.5), teeth face −x with
    * their pitch line a quarter stud in front of the centre line. Cross holes
@@ -68,32 +70,35 @@ export const SPECS: Record<string, (a: Args) => PartSpec> = {
    * The 1 × 7 rack (87761) is the same, with its cross holes 2 studs from the middle.
    */
   rack: a => {
-    const half = +a.n / 2, at = half - 1.5;
+    // the teeth stop short of the raised ends with the holes: 22 teeth on the long one, 6 on the short one
+    const half = +a.n / 2, at = half - 1.5, teeth = +a.n === 7 ? 1.2 : 4.4;
     return {
       connectors: [
         { kind: "axleHole", pos: [0, -at, 0], axis: Z, len: 1 },
         { kind: "axleHole", pos: [0, at, 0], axis: Z, len: 1 },
         hole([0, -(half - 0.5), 0], X, 1), hole([0, half - 0.5, 0], X, 1),
-        { kind: "rack", pos: [-RACK_HOLE_TO_PITCH, -half, 0], axis: [-1, 0, 0], dir: Y, len: +a.n },
+        { kind: "rack", pos: [-RACK_HOLE_TO_PITCH, -teeth, 0], axis: [-1, 0, 0], dir: Y, len: 2 * teeth },
       ],
     };
   },
   wheel: a => {
     const big = +a.d >= 40;
     const c: Connector[] = [
-      { kind: "axleHole", pos: [0, 0, 0], axis: Z, len: +a.w * MM },
+      // the tyre is wider than the rim: the holes in it are one hole deep
+      { kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 1 },
       { kind: "wheel", pos: [0, 0, 0], axis: Z, r: (+a.d / 2) * MM },
     ];
-    // the 56 mm wheel's 4 spokes each have pin holes at 1 and 2 studs out
-    if (big) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) c.push(hole([x, y, 0], Z, +a.w * MM));
+    // pin holes along the 4 spokes: 2 on each of the 56 mm wheel's, 4 on the 88 mm one's, which has 3 more between each two spokes
+    if (big) for (let k = 1; k <= (+a.d >= 80 ? 4 : 2); k++) for (const [x, y] of [[k, 0], [-k, 0], [0, k], [0, -k]]) c.push(hole([x, y, 0]));
+    if (+a.d >= 80) for (const i of [-1, 1]) for (const j of [-1, 1]) for (const [x, y] of [[2, 3], [3, 3], [3, 2]]) c.push(hole([i * x, j * y, 0]));
     return { connectors: c };
   },
   // Beam 2 (60483): cross hole at x = 0, round hole at x = 1 — a short crank
   beam2: () => ({ connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 1 }, hole([1, 0, 0])] }),
   // Link 1 × 6 (2739a): thin, round holes 5 apart
   link: () => ({ connectors: [hole([0, 0, 0], Z, 0.6), hole([5, 0, 0], Z, 0.6)] }),
-  // wedge belt wheel (4185): half a stud thick, belt groove ~1.1 studs out
-  pulley: () => ({ connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 0.5 }, { kind: "pulley", pos: [0, 0, 0], axis: Z, r: 1.1 }] }),
+  // wedge belt wheel (4185): half a stud thick, the bottom of its groove 11 mm out
+  pulley: () => ({ connectors: [{ kind: "axleHole", pos: [0, 0, 0], axis: Z, len: 0.5 }, { kind: "pulley", pos: [0, 0, 0], axis: Z, r: 1.37 }] }),
   // a rubber belt around two pulleys `len` apart along x; it moves with them, not as a body
   belt: a => ({ ride: true, connectors: [{ kind: "belt", pos: [0, 0, 0], axis: Z }, { kind: "belt", pos: [+a.len, 0, 0], axis: Z }] }),
   hub: () => {

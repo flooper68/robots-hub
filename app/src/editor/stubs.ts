@@ -111,7 +111,7 @@ def stop(pair: int, *, stop: int = 1) -> None:
 `,
   "distance_sensor.py": `"""The distance sensor: how far away the nearest thing is."""
 def distance(port: int) -> int:
-    """Distance in millimetres, or -1 when nothing is in range (40 mm to 2 m)."""
+    """Distance in millimetres, or -1 when nothing is in range (50 mm to 2 m)."""
 
 def show(port: int, pixels: list) -> None:
     """Light the sensor's four eye lights."""

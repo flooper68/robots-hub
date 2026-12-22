@@ -89,7 +89,7 @@ const RULES: Record<string, Record<string, Rule>> = {
   pin: {}, longPin: {}, smoothPin: {}, smoothLongPin: {}, smoothAxlePin: {}, axlePin3: {}, halfBush: {}, axlePin: {}, bush: {}, axle: { length: oneOf(nums(AXLE_ID)), ...colour },
   gear: { teeth: oneOf(nums(GEAR_ID)), "clutch?": oneOf([0, 1]), "ratchet?": oneOf([0, 1]) }, rack: { n: oneOf([13, 7]) }, qrack: colour,
   wheel: { d: oneOf([24, 56, 88]), w: num(1, 40) }, pulley: {}, belt: { len: num(1, 60), "r?": num(0.2, 5), "crossed?": oneOf([0, 1]), ...colour },
-  ball: {}, cable: { pts: cablePts },
+  ball: {}, cable: { pts: cablePts, "to?": oneOf(["A", "B", "C", "D", "E", "F"]) },
   ld: { id: v => (KIT.some(k => k.ldraw && k.ldraw === v) ? (v as string) : undefined), "hex?": hex, "code?": num(0, 100000), "name?": text, "cat?": oneOf(PART_CATS) },
 };
 

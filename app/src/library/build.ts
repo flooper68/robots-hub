@@ -3,10 +3,10 @@ import { PLASTIC } from "../parts/materials";
 import type { Placement, Project, Step, V3 } from "../projects/types";
 import { partName } from "../parts/catalog";
 import { FASTENERS } from "../parts/more";
-import { phaseGears } from "../kinematics/phase";
+import { fitGears, phaseGears } from "../kinematics/phase";
 import { assemble, placementMatrix } from "../kinematics/assemble";
 import { SPECS } from "../parts/specs";
-import { orient } from "./orient";
+import { realColours } from "./colours";
 
 /**
  * Small working models for the mechanism library, each built only from parts
@@ -53,10 +53,12 @@ export const turn = (a: number): V3 => {
 };
 
 export class Build {
+  /** Which hole of the frame beam the motor is behind, counted from 1 on the left. */
+  protected motorHole = 0;
   P: Placement[] = [];
   tags: Record<string, number> = {};
-  private later: (() => void)[] = [];
-  private marks: { from: number; title: string; goal: string }[] = [];
+  protected later: (() => void)[] = [];
+  protected marks: { from: number; title: string; goal: string }[] = [];
   /**
    * Everything added from here on is one build step, until the next `step`. What comes before the first one is
    * the step "Frame and motor". Say what to do and what to look for: somebody follows this with the parts in hand,
@@ -85,6 +87,7 @@ export class Build {
    */
   frame(x0: number, n = 15, cx = x0 + ((n - 1) / 2 > x0 + 2 ? ((n - 1) / 2 > x0 + 4 ? 5 : 3) : (n - 1) / 2 >= x0 ? 1 : (n - 1) / 2 < x0 - 4 ? -5 : (n - 1) / 2 < x0 - 2 ? -3 : -1)) {
     if (Math.abs(cx - x0) % 2 !== 1 || Math.abs(cx - x0) > 5) throw new Error(`frame: cx must be 1, 3 or 5 holes from ${x0}`);
+    this.motorHole = x0 + 1;
     this.foot(cx);
     for (const x of [x0 - 2, x0 + 2]) this.pin([x, 1, -3], "y");
     this.beam(n, [0, Y0, 0], [0, 0, 0], C.black, "frame");
@@ -126,7 +129,7 @@ export class Build {
       for (const r of same) this.beam(n, [0, Y0 + r, 0], [0, 0, 0], C.black);
       for (const x of posts) {
         const out = x === posts[0] ? 1 : -1, rot: V3 = side > 0 ? (out > 0 ? [0, 0, 0] : [0, Math.PI, 0]) : (out > 0 ? [Math.PI, 0, 0] : [0, 0, Math.PI]);
-        this.add("lbeam", [x, Y0, -1], { rot, args: { a: 2, b: 4, color: C.darkGrey } }).pin([x, Y0, -0.5]).pin([x + out, Y0, -0.5]);
+        this.add("lbeam", [x, Y0, -1], { rot, args: { ...(same.some(r => Math.abs(r) === 3) ? { a: 3, b: 5 } : { a: 2, b: 4 }), color: C.darkGrey } }).pin([x, Y0, -0.5]).pin([x + out, Y0, -0.5]);
         for (const r of same) this.pin([x, Y0 + r, -0.5]);
       }
       return this;
@@ -138,7 +141,8 @@ export class Build {
       for (const x of posts) {
         const out = x === posts[0] ? 1 : -1; // short leg points into the board
         const rot: V3 = r > 0 ? (out > 0 ? [Math.PI, 0, 0] : [0, 0, Math.PI]) : (out > 0 ? [0, 0, 0] : [0, Math.PI, 0]);
-        this.add("lbeam", [x, Y0 + r, -1], { rot, args: { a: 2, b: 4, color: C.darkGrey } });
+        // (the small one ends in a cross hole, three rows away)
+        this.add("lbeam", [x, Y0 + r, -1], { rot, args: { ...(Math.abs(r) === 3 ? { a: 3, b: 5 } : { a: 2, b: 4 }), color: C.darkGrey } });
         this.pin([x, Y0 + r, -0.5]).pin([x + out, Y0 + r, -0.5]).pin([x, Y0, -0.5]);
       }
     }
@@ -164,7 +168,7 @@ export class Build {
   /** The axle from the motor's rotor (at hole x0) through the frame, long enough to reach layer z. */
   driveAxle(x0: number, z: number, y = Y0) {
     // ends flush with layer z, so nothing in the layers in front can hit it; the rest goes into the motor
-    const end = z + 0.5, len = Math.ceil(end + 2);
+    const end = z + 0.5, len = AXLES.find(l => l >= end + 2) ?? Math.ceil(end + 2);
     return this.axle(len, [x0, y, end - len / 2]);
   }
   /**
@@ -186,19 +190,20 @@ export class Build {
   crank(x0: number, r: number, angle: number, z: number, tag: string, y = Y0, color: string = C.azure, armBelow = false): XY {
     this.add("beam2", [x0, y, z], { rot: turn(angle), args: { color: C.azure } }, tag);
     if (r >= 2) {
-      // the long arm sits in front of the Beam 2 (z + 1), or behind it (z − 1)
+      // the long arm sits in front of the Beam 2 (z + 1), or behind it (z − 1). The axle has to reach through the arm's layer
+      // too: with only the pin to hold it, the arm folds
       const za = armBelow ? z - 1 : z + 1;
       this.beam(r + 1, [x0, y, za], turn(angle), color, tag + "Arm");
       this.pin([x0 + Math.cos(angle), y + Math.sin(angle), (z + za) / 2]);
     }
     return [round(x0 + Math.cos(angle) * r), round(y + Math.sin(angle) * r)];
   }
-  /** A bar of n holes from a to b (their distance must be n − 1 holes), or a thin link (5 apart). */
-  bar(n: number | "link", a: XY, b: XY, z: number, color: string = C.black, tag?: string) {
-    const span = n === "link" ? 5 : n - 1;
+  /** A bar of n holes from a to b: their distance must be n − 1 holes. */
+  bar(n: number, a: XY, b: XY, z: number, color: string = C.black, tag?: string) {
+    const span = n - 1;
     if (Math.abs(dist(a, b) - span) > 1e-6) throw new Error(`bar ${n} from ${a} to ${b} is ${dist(a, b).toFixed(3)} holes, not ${span}`);
     const rot = turn(Math.atan2(b[1] - a[1], b[0] - a[0]));
-    return n === "link" ? this.add("link", [a[0], a[1], z], { rot }, tag) : this.beam(n, [a[0], a[1], z], rot, color, tag);
+    return this.beam(n, [a[0], a[1], z], rot, color, tag);
   }
   /** Pin two layers together at p: next to each other (a pin) or with one between (a long pin). */
   join(p: XY, z0: number, z1: number) {
@@ -210,31 +215,8 @@ export class Build {
   /** A short beam on an axle: shows how far that axle has turned. */
   pointer(x: number, z: number, tag: string, y = Y0) { return this.add("beam2", [x, y, z], { rot: [0, 0, Q] }, tag); }
 
-  /**
-   * The small drive base: the hub, a medium motor pinned flat against each side
-   * (A left, B right), big wheels on the rotors and two beam skids at the front.
-   */
-  driveBase(wheel: { d: number; w: number } = { d: 56, w: 14 }) {
-    // bigger wheels lift the whole base, so they still stand on the floor
-    const L = wheel.d / 16 - 3.5;
-    this.add("hub", [0, 5 + L, 0], {}, "hub");
-    for (const s of [-1, 1]) for (const x of [-4, 4]) this.pin([x, 3.5 + L, s * 3.5]);
-    this.add("motorM", [-3, 3.5 + L, -6.5], { rot: orient([-1, 0, 0], [0, 1, 0]), args: { port: "A" } }, "motorA");
-    this.add("motorM", [-3, 3.5 + L, 6.5], { rot: orient([-1, 0, 0], [0, -1, 0]), args: { port: "B" } }, "motorB");
-    for (const s of [-1, 1]) {
-      this.axle(3, [-3, 3.5 + L, s * 7.9]);
-      this.add("wheel", [-3, 3.5 + L, s * (7.55 + (wheel.w / 8) / 2)], { args: wheel }, s < 0 ? "wheelA" : "wheelB");
-    }
-    // skids: a beam hanging from each front corner, pinned through the hub's end holes, long enough to reach the floor
-    for (const s of [-1, 1]) {
-      for (const y of [4.5, 3.5]) this.pin([5.5, y + L, s * 2], "x");
-      this.beam(5 + Math.round(L), [6, 4.5 + L, s * 2], orient([0, -1, 0], [0, 0, 1]), C.azure, s < 0 ? "skidA" : "skidB");
-    }
-    return this;
-  }
-
   /** What a pin lets turn, it should let turn easily: hinges get the pins without friction ridges, as far as the sets have them. */
-  private hinges() {
+  protected hinges() {
     const P = this.P, mech = assemble(P, p => SPECS[p.part]?.(p.args ?? {}), () => true), left: Record<string, number> = { smoothPin: 12, smoothLongPin: 8 };
     for (const p of P) if (p.part in left) left[p.part]--;
     const holes = P.flatMap((p, i) => { if (p.prop) return []; const m = placementMatrix(p); return (SPECS[p.part]?.(p.args ?? {}).connectors ?? []).filter(c => c.kind === "hole").map(c => ({ b: mech.bodyOf.get(`${i}:${c.body ?? SPECS[p.part](p.args ?? {}).bodies?.[0] ?? "main"}`)!, len: c.len ?? 1, p: new THREE.Vector3(...c.pos).applyMatrix4(m), a: new THREE.Vector3(...c.axis).transformDirection(m) })); });
@@ -247,11 +229,17 @@ export class Build {
     });
   }
 
+  /** Turn the axles so that the gears' teeth fit into each other. */
+  protected mesh() {
+    if (this.P.some(p => p.part === "gear")) { fitGears(this.P, assemble(this.P, p => SPECS[p.part]?.(p.args ?? {}), () => true)); phaseGears(this.P); }
+  }
+
   /** Number the build: each main part starts a step, and the pins and axles after it join that step. */
   done(id: string, name: string, camera: { pos: V3; target: V3 }, extra: Partial<Project> = {}): Model {
     const steps: Step[] = [{ title: "Parts", goal: "", do: [], tray: true }];
+    realColours(this.P);
     if (this.marks.length) {
-      const marks = [...(this.marks[0].from > 0 ? [{ from: 0, title: "Frame and motor", goal: "Pin the large motor behind the beam with two long pins, its rotor between them, and stand it on the frame with two black pins." }] : []), ...this.marks];
+      const marks = [...(this.marks[0].from > 0 ? [{ from: 0, title: "Frame and motor", goal: `Push two long pins into the large motor, either side of its rotor, and pin the beam to them so that the rotor is behind ${this.motorHole ? `hole ${this.motorHole} from the left` : "its hole for the axle"}. Stand the motor on the frame with two black pins. Later, plug it into port A of the hub.` }] : []), ...this.marks];
       marks.forEach((m, k) => {
         const mine = this.P.slice(m.from, marks[k + 1]?.from).filter(p => !p.prop), counts = new Map<string, number>();
         mine.forEach(p => { p.step = steps.length; });
@@ -282,7 +270,7 @@ export class Build {
     this.P.forEach(p => { if (p.prop) p.step = steps.length - 1; });
     this.hinges();
     this.later.forEach(f => f()); // the pins have their final names now
-    phaseGears(this.P);
+    this.mesh();
     return { project: { ...project(id, name, this.P, camera, steps), ...extra }, step: steps.length - 1, camera, tags: this.tags };
   }
 }

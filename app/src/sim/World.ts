@@ -4,12 +4,13 @@ import { Solver } from "../kinematics/solve";
 import { specOf } from "../parts/catalog";
 import type { Project } from "../projects/types";
 import { SimHub, type Port } from "./hub";
+import { MOTORS } from "../verify/weights";
 import type { Dynamics } from "./dynamics";
 import { Collider, sample, shapesOf } from "../kinematics/collide";
 import { Senses } from "./sense";
 
 /** Distance sensor limits, like the real one. */
-const SENSOR_MIN_MM = 40, SENSOR_MAX_MM = 2000;
+const SENSOR_MIN_MM = 50, SENSOR_MAX_MM = 2000;
 /** The hub's colour numbers, in words. */
 export const COLOUR_NAMES: Record<number, string> = { 0: "black", 1: "magenta", 2: "purple", 3: "blue", 4: "azure", 5: "turquoise", 6: "green", 7: "yellow", 8: "orange", 9: "red", 10: "white" };
 /** Height of a pallet's deck underside above the floor (studs). */
@@ -55,7 +56,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, distance: port => this.distance(port), colour: port => this.colour(port), force: port => this.force(port) });
+    this.hub = new SimHub({ motors, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => this.colour(port), force: port => this.force(port), tilt: () => this.tilt() });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4());
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -125,7 +126,7 @@ export class World {
   /** Advance the simulation by dt seconds. */
   tick(dt: number) {
     if (this.dyn) {
-      this.hub.tick(dt, this.reached, this.dyn.stalledPorts());
+      this.hub.tick(dt, this.reached, this.dyn.stalledPorts(), this.dyn.at());
       this.reached = this.dyn.step(dt, this.hub.angles());
       this.copyDyn();
       return;
@@ -212,6 +213,11 @@ export class World {
     return { at, eyes: eyes.map(s => { const M = this.bodyMatrix(s.body); return { from: s.pos.clone().applyMatrix4(M), dir: s.dir.clone().transformDirection(M) }; }) };
   }
   /** Millimetres to what is in front, −1 when nothing is in range. */
+  /** How the hub is turned from where it started (degrees): yaw to the left, front up, left side up. x is forward. */
+  tilt(): [number, number, number] {
+    const at = this.project.placements.findIndex(p => p.part === "hub"), e = this.bodyMatrix(this.mech.bodyOf.get(`${at}:main`) ?? this.mech.root).elements, deg = THREE.MathUtils.radToDeg;
+    return [deg(Math.atan2(-e[2], e[0])), deg(Math.asin(THREE.MathUtils.clamp(e[1], -1, 1))), deg(Math.asin(THREE.MathUtils.clamp(-e[9], -1, 1)))];
+  }
   distance(port: Port): number {
     const { at, eyes } = this.eyes("distance", "distance", port);
     const best = Math.min(...eyes.map(e => (this.senses.look(e.from, e.dir, SENSOR_MAX_MM / 8, new Set([at]))?.d ?? Infinity) * 8));
@@ -265,7 +271,8 @@ export class World {
   readouts(): { label: string; value: string }[] {
     const out: { label: string; value: string }[] = [];
     for (const [port, a] of Object.entries(this.hub.angles())) out.push({ label: `Motor ${port}`, value: `${Math.round(a)}°` });
-    for (const j of this.mech.joints) {
+    if (this.project.readouts) out.push(...this.project.readouts(this));
+    else for (const j of this.mech.joints) {
       if (j.type !== "prismatic") continue;
       const v = (this.solver.value.get(j.child) ?? 0) * Math.sign(j.dir.y || 1);
       out.push({ label: "Carriage height", value: `${Math.round(v * 8)} mm` });

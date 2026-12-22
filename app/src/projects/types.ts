@@ -1,3 +1,5 @@
+import type { World } from "../sim/World";
+
 export type V3 = [number, number, number];
 
 /** A part from the catalog, with the arguments that make it a specific element (length, colour, port…). */
@@ -85,6 +87,8 @@ export interface ProgramDef {
   needs: string;
   /** Check the world after a run: return a message if the goal is reached, else why not. */
   goalCheck?: "deliver" | "lift";
+  /** The same for any robot: look at the world after a run. Nothing when the goal is reached, else what is missing. */
+  check?: (w: World) => string | undefined;
 }
 
 /** A named piece of the robot for the Anatomy view. */
@@ -122,4 +126,8 @@ export interface Project {
   done?: string;
   programs: ProgramDef[];
   components: Component[];
+  /** Live numbers of this robot, instead of the general ones for slides. */
+  readouts?: (w: World) => { label: string; value: string }[];
+  /** Parts that are meant to swing or roll freely (a caster, a pendulum), by placement. */
+  free?: number[];
 }

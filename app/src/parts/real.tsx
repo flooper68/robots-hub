@@ -77,11 +77,11 @@ export function RealFastener({ part }: { part: string }) {
 }
 /** A part from parts/more.ts; a turntable is two files, one for each half. */
 export function RealMore({ part, args, body }: { part: string; args: Record<string, string | number>; body?: string }) {
-  const m = MORE[part], align = ldrawBasis(...m.basis(args)), color = (args.color as string | undefined) ?? m.color;
-  const piece = (id: string) => <LDrawPart id={id} color={color} colors={PALETTE} align={align} />;
+  const m = MORE[part], align = ldrawBasis(...m.basis(args)), color = (args.color as string | undefined) ?? (typeof m.color === "function" ? m.color(args) : m.color);
+  const piece = (id: string, c = color) => <LDrawPart id={id} color={c} colors={PALETTE} align={align} />;
   if (part !== "turntable") return piece(m.id(args));
   const base = +args.teeth === 60 ? "18939" : "99009";
-  return <group>{body !== "top" && piece(base)}{body !== "base" && piece(m.id(args))}</group>;
+  return <group>{body !== "top" && piece(base, color ?? PLASTIC.lightGrey)}{body !== "base" && piece(m.id(args), color ?? PLASTIC.black)}</group>;
 }
 
 /** Any part from the library, as LDraw draws it (the parts library shows the whole set this way). */
@@ -159,7 +159,7 @@ export function RealDistanceSensor() {
 
 /** Every real part this app uses, for loading up front. */
 export function preloadRealParts(onProgress?: (done: number, total: number) => void) {
-  const ids = ["45601c01", "37316", "39367p01", "49295p01", "24121", "14720", "35185", "52629", "56903", "61254", "61332", "6558", "3713", "32270", "18575", "46372", "32498", "64781", "60483", "2739a", "4185b",
+  const ids = ["45601c01", "37316", "39367p01", "49295p01", "24121", "14720", "35185", "52629", "56903", "61254", "61332", "6558", "3713", "32270", "18575", "46372", "32498", "64781", "60483", "4185b", "39790", "64179", "60484",
     ...Object.values(BEAM_ID), ...Object.values(LBEAM_ID), ...Object.values(AXLE_ID)];
   return preloadParts([
     ...ids.map(id => ({ id })),

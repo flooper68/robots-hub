@@ -28,7 +28,7 @@ Parts locked together become one rigid body. The [model check](/app/#/audit) sho
 
 ## Exact kinematics
 
-The forklift, the rover, the windmill and 32 of the 37 mechanisms move this way. It answers one question: given the motor angles, where is everything?
+Most of the models move this way. It answers one question: given the motor angles, where is everything?
 
 - Gears, belts and racks follow their ratio exactly.
 - Linkages are closed loops. The free joints are solved numerically each frame, so that every pin stays in its hole.
@@ -38,23 +38,25 @@ The forklift, the rover, the windmill and 32 of the 37 mechanisms move this way.
 
 The forklift's pallet is a special case. When the forks rise into it from below, it rides with them, and it stays where it is put down. It can't tip or slide off.
 
-There is no weight, no friction and no force in any of this.
+There is no weight, no friction and no force in any of this. The numbers on some pages, such as the force at the end of a lever, are worked out beside it.
 
 ## Rigid-body physics
 
-Some things only work because of gravity and contact. The grabber, the catapult, the ratchet, the cam, the slipping clutch and the ball sorter run on [Rapier](https://rapier.rs/), a physics engine.
+Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or climbs. Those run on [Rapier](https://rapier.rs/), a physics engine. Their page says **Gravity + contact**.
 
 - The hinges and slides come from the same connections.
 - Every part is solid, made of simple boxes, cylinders and balls. Parts collide with each other and the floor.
-- Motors pull towards their target with a limited torque, so a jam holds them.
+- Parts have about their real weight: the hub 160 g, a large motor 64 g, a beam a quarter of a gram for each hole.
+- Motors turn with a limited torque, 18 N·cm for the large one and 8 for the medium one, and less the faster they already turn. A heavy load slows them, and a jam holds them.
+- Wheels grip by friction, so a robot skids a little when it turns on the spot.
 - Gears and belts are still pushed to their ratio, not driven tooth by tooth. The clutch gear slips above a set torque.
 - The engine takes 600 steps per simulated second.
 
 ## The hub
 
-The simulated hub keeps the angle of each motor and a clock. Each frame it moves the motors, gives the angles to the mechanism, and reads back how far they got. When a motor is blocked for about a third of a second, a move such as `run_for_degrees` gives up and the program continues.
+The simulated hub keeps the angle of each motor and a clock. Each frame it moves the motors, gives the angles to the mechanism, and reads back how far they got. A move is done when the motor is there. When a motor is blocked for about a third of a second, a move such as `run_for_degrees` gives up and the program continues.
 
-The distance sensor sends a ray from each eye to the box or pallet in the scene and reports the nearer hit.
+The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in. The motion sensor reads which way the hub faces and how it leans.
 
 ## The parts on screen
 
