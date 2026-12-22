@@ -83,6 +83,14 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
     }
   }
 
+  // --- it can be built in the order of its steps ----------------------------------------------
+  const last = Math.max(...P.map((p, i) => (mine(i) ? p.step : 0)));
+  for (let k = 1; k < last && !mech.floating.length; k++) {
+    const m = assemble(P, specOf, i => P[i].step <= k), loose = m.floating.flatMap(b => (m.members.get(b) ?? []).filter(mine)).filter(i => P[i].part !== "ball");
+    const fresh = loose.filter(i => P[i].step === k);
+    if (fresh.length) add("order", `After step ${k} these aren't joined to the rest yet: ${some(fresh)}.`, fresh, o.robot ? "warn" : "error");
+  }
+
   // --- nothing is in the same place as something else -------------------------------------
   const solids = P.map((p, i) => (mine(i) ? solid(p, placementMatrix(p)) : null));
   for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) if (solids[a] && solids[b] && !mayTouch(P[a], P[b]) && overlap(solids[a]!, solids[b]!)) add("overlap", `${label(a)} and ${label(b)} are in the same place.`, [a, b]);

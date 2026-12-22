@@ -35,6 +35,7 @@ export const SENSOR = { w: 7, h: 2.9, front: 0.8, back: -3.15, block: 2, eyeZ: 2
 export const SPECS: Record<string, (a: Args) => PartSpec> = {
   beam: a => {
     const n = +a.n;
+    if (n === 1) return { connectors: [hole([0, 0, 0])], fastener: true }; // a spacer on a pin
     return { connectors: [...Array.from({ length: n }, (_, i) => hole([i, 0, 0])), slide([0, 0, 0], X, n - 1)] };
   },
   lbeam: a => {

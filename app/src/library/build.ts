@@ -55,6 +55,14 @@ export const turn = (a: number): V3 => {
 export class Build {
   P: Placement[] = [];
   tags: Record<string, number> = {};
+  private later: (() => void)[] = [];
+  private marks: { from: number; title: string; goal: string }[] = [];
+  /**
+   * Everything added from here on is one build step, until the next `step`. What comes before the first one is
+   * the step "Frame and motor". Say what to do and what to look for: somebody follows this with the parts in hand,
+   * so every part of a step must be joined to something that is already there, or to the rest of its step.
+   */
+  step(title: string, goal: string) { this.marks.push({ from: this.P.length, title, goal }); return this; }
   add(part: string, pos: V3, opts: Partial<Placement> = {}, tag?: string) {
     this.P.push({ step: 1, part, pos, ...opts });
     if (tag) this.tags[tag] = this.P.length - 1;
@@ -97,8 +105,32 @@ export class Build {
    * More frame rows at Y0 + r (|r| ≤ 3), so pivots can be anywhere on a grid. Each is braced by an
    * L-beam 2×4 behind it (z = −1) at both ends: its short leg pinned to the row by two pins, its long
    * leg reaching the frame row, pinned there by one. Two such corners make the row rigid.
+   * Rows −1 and 1 together are braced by T-beams instead. `posts` are the two x where the braces go: their
+   * pins fill the backs of those holes, so nothing else can go right through there.
    */
   board(n: number, rows: number[], posts: number[] = [0, n - 1]) {
+    if (rows.includes(-1) && rows.includes(1)) {
+      if (rows.some(r => Math.abs(r) > 1)) throw new Error("board: rows on both sides can only be −1 and 1; brace others yourself");
+      for (const r of [-1, 1]) this.beam(n, [0, Y0 + r, 0], [0, 0, 0], C.black);
+      for (const x of posts) {
+        const out = x === posts[0] ? 1 : -1; // the stem points into the board
+        this.add("tbeam", [x, Y0, -1], out > 0 ? {} : { rot: [0, Math.PI, 0] });
+        this.pin([x, Y0 - 1, -0.5]).pin([x, Y0, -0.5]).pin([x, Y0 + 1, -0.5]).pin([x + out, Y0, -0.5]);
+      }
+      return this;
+    }
+    const same = rows.filter(r => r !== 0), side = Math.sign(same[0]);
+    if (same.length > 1) {
+      // one L-beam a post for all of them: its short leg on the frame row (two pins), its long leg across the others
+      if (same.some(r => Math.sign(r) !== side || Math.abs(r) > 3)) throw new Error("board: rows on one side, up to 3 away");
+      for (const r of same) this.beam(n, [0, Y0 + r, 0], [0, 0, 0], C.black);
+      for (const x of posts) {
+        const out = x === posts[0] ? 1 : -1, rot: V3 = side > 0 ? (out > 0 ? [0, 0, 0] : [0, Math.PI, 0]) : (out > 0 ? [Math.PI, 0, 0] : [0, 0, Math.PI]);
+        this.add("lbeam", [x, Y0, -1], { rot, args: { a: 2, b: 4, color: C.darkGrey } }).pin([x, Y0, -0.5]).pin([x + out, Y0, -0.5]);
+        for (const r of same) this.pin([x, Y0 + r, -0.5]);
+      }
+      return this;
+    }
     for (const r of rows) {
       if (r === 0) continue;
       if (Math.abs(r) > 3) throw new Error(`board row ${r} is out of an L-beam's reach`);
@@ -109,6 +141,23 @@ export class Build {
         this.add("lbeam", [x, Y0 + r, -1], { rot, args: { a: 2, b: 4, color: C.darkGrey } });
         this.pin([x, Y0 + r, -0.5]).pin([x + out, Y0 + r, -0.5]).pin([x, Y0, -0.5]);
       }
+    }
+    return this;
+  }
+  /**
+   * Keeps a bar that slides along x on its track. The bar lies in layer z at height y, against whatever is in
+   * layer z − 1, which must have holes at (x, y ± 1): a `board` with rows either side does. At each x a Beam 3
+   * crosses in front of the bar (layer z + 1), held by two long pins that go through a spacer above and below
+   * the bar into the layer behind. The spacers are Beam 1s (the sets have 4: two keepers), or with
+   * `rail` a beam of that many holes from the first x on, above and below: a proper channel.
+   * Nothing on the bar may be in its way: what the bar carries in layer z + 1 stays between the keepers.
+   */
+  keepers(xs: number[], y: number, z = 1, rail?: number, color: string = C.darkGrey) {
+    for (const s of [-1, 1]) if (rail) this.beam(rail, [xs[0], y + s, z], [0, 0, 0], color, s < 0 ? "railLow" : "railHigh");
+    for (const x of xs) {
+      if (!rail) for (const s of [-1, 1]) this.beam(1, [x, y + s, z], [0, 0, 0], color);
+      this.beam(3, [x, y - 1, z + 1], [0, 0, Q], color);
+      for (const s of [-1, 1]) this.longPin([x, y + s, z]);
     }
     return this;
   }
@@ -201,6 +250,15 @@ export class Build {
   /** Number the build: each main part starts a step, and the pins and axles after it join that step. */
   done(id: string, name: string, camera: { pos: V3; target: V3 }, extra: Partial<Project> = {}): Model {
     const steps: Step[] = [{ title: "Parts", goal: "", do: [], tray: true }];
+    if (this.marks.length) {
+      const marks = [...(this.marks[0].from > 0 ? [{ from: 0, title: "Frame and motor", goal: "Pin the large motor behind the beam with two long pins, its rotor between them, and stand it on the frame with two black pins." }] : []), ...this.marks];
+      marks.forEach((m, k) => {
+        const mine = this.P.slice(m.from, marks[k + 1]?.from).filter(p => !p.prop), counts = new Map<string, number>();
+        mine.forEach(p => { p.step = steps.length; });
+        this.later.push(() => { mine.forEach(p => counts.set(partName(p), (counts.get(partName(p)) ?? 0) + 1)); steps[k + 1].do = [...counts].map(([n, q]) => `${q > 1 ? q + " × " : ""}${n}`); });
+        steps.push({ title: m.title, goal: m.goal, do: [] });
+      });
+    }
     let cur: Placement[] = [];
     const close = () => {
       if (!cur.length) return;
@@ -213,7 +271,7 @@ export class Build {
       });
       cur = [];
     };
-    for (const p of this.P) {
+    if (!this.marks.length) for (const p of this.P) {
       if (p.prop) continue;
       if (!FASTENERS.has(p.part) && cur.some(q => !FASTENERS.has(q.part))) close();
       p.step = steps.length;
@@ -223,6 +281,7 @@ export class Build {
     // scenery is in the world from the start, but isn't built
     this.P.forEach(p => { if (p.prop) p.step = steps.length - 1; });
     this.hinges();
+    this.later.forEach(f => f()); // the pins have their final names now
     phaseGears(this.P);
     return { project: { ...project(id, name, this.P, camera, steps), ...extra }, step: steps.length - 1, camera, tags: this.tags };
   }
