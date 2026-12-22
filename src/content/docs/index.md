@@ -12,6 +12,7 @@ The kit is LEGO® Education SPIKE™ Prime: the core set (45678) and its expansi
 - **Four robots**: a forklift, a rover, a windmill and a grabber. Each has build steps, a parts list, an anatomy view and three programs.
 - **37 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
 - **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
+- **Libraries**: robots and mechanisms other people made, opened from a link. You can [make one with an agent](/docs/make-a-library/).
 - **All parts**: the elements of both sets, with their 3D shapes.
 
 | Robot | Build steps | Parts | Motors | Sensor | Time |
@@ -25,7 +26,7 @@ The times are rough estimates for building the real thing.
 
 ## What you need
 
-A computer with a current browser and WebGL. The app was laid out for a wide screen. On a phone the panels don't fit.
+A computer with a current browser and WebGL. The app was laid out for a wide screen. On a phone you can look at robots, mechanisms and libraries, but the editors are cramped.
 
 The first program run takes a moment, because the browser downloads a Python runtime. After that it is quick.
 

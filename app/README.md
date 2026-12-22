@@ -20,8 +20,9 @@ bun run dev      # http://localhost:4322/app/
 | `src/kinematics/solve.ts` | Moves the bodies from the motor angles |
 | `src/sim/hub.ts` | Simulated hub: motors, pairs, timers, light matrix, sound |
 | `src/sim/python.ts` | Pyodide + the hub Python modules (`hub`, `motor`, `motor_pair`, `distance_sensor`, `runloop`…) |
+| `agent/` | The tool agents use to make a library (`tools.ts`), as commands and as an MCP server (`cli.ts`), and its guide. `bun run build:agent` puts both in `dist/agent/` |
 | `src/sim/World.ts` | Ties it together for one build step: mechanism, solver, hub, pallet, distance sensor |
-| `src/plans/` | Your own plans and mechanisms (a mechanism is a plan with a `mech` part): `plan.ts` (what a plan is), `file.ts` (reading and writing files), `store.ts` (local storage), `snap.ts` (where a part fits), `checks.ts`. `bun run test` runs their tests |
+| `src/plans/` | Your own plans and mechanisms (a mechanism is a plan with a `mech` part): `plan.ts` (what a plan is), `file.ts` (reading and writing files), `store.ts` (local storage), `link.ts` and `libraries.ts` (libraries from a link or an address), `snap.ts` (where a part fits), `checks.ts`. `bun run test` runs their tests |
 | `src/scene/` | three.js stage, the model view (one group per rigid body), parts tray |
 | `src/screens/` | Screens: Robots (`#/build`), a robot (`#/robot/rover`), its steps (`#/build/rover`), step player (`#/play/3`), plan editor (`#/edit/<plan>`), Programs (`#/program`), editor + simulator (`#/code/P01`), Mechanisms, Parts library and checklist, Anatomy |
 | `src/components/` | Sidebar, shared UI bits, model check (`#/audit`) |

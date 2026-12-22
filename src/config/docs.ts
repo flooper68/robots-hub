@@ -7,6 +7,7 @@ export const docs: DocGroup[] = [
     { id: 'programs', label: 'Write and run a program' },
     { id: 'make-a-plan', label: 'Make your own plan' },
     { id: 'make-a-mechanism', label: 'Make your own mechanism' },
+    { id: 'make-a-library', label: 'Make a library with an agent' },
   ] },
   { title: 'The simulator', pages: [
     { id: 'simulation', label: 'How the simulation works' },

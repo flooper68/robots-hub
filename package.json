@@ -8,7 +8,7 @@
   "scripts": {
     "postinstall": "bun install --cwd app --frozen-lockfile",
     "dev": "node scripts/dev.mjs",
-    "build": "astro build && bun run --cwd app build --outDir ../dist/app --emptyOutDir && bun scripts/check-links.mjs",
+    "build": "astro build && bun run --cwd app build --outDir ../dist/app --emptyOutDir && bun run --cwd app build:agent && bun scripts/check-links.mjs",
     "check": "bun scripts/check.mjs",
     "check:links": "bun scripts/check-links.mjs",
     "preview": "astro preview",

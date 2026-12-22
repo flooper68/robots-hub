@@ -8,7 +8,7 @@ The repository holds two things that are built together:
 - **The site**, at the root: Astro, static pages. Landing, docs and credits.
 - **The app**, in `app/`: Vite and React 18, with its own `package.json` and lockfile. Built with the base path `/app/` into the site's output.
 
-Both end up in `dist/`, which is served as static files. There is no server code.
+Both end up in `dist/`, with [the agent tool](/docs/make-a-library/) in `dist/agent/`. It is all served as static files. There is no server code.
 
 ## The site
 
@@ -32,6 +32,7 @@ Both end up in `dist/`, which is served as static files. There is no server code
 | `app/src/kinematics/` | `assemble.ts` finds bodies and joints, `solve.ts` moves them, `collide.ts` finds overlaps |
 | `app/src/sim/` | The simulated hub, the Python modules, the physics engine |
 | `app/src/plans/` | Your own plans and mechanisms: the file format, storage, snapping and checks, with their tests |
+| `app/agent/` | The tool and the guide for agents. They are built into `dist/agent/` |
 | `app/src/scene/` | The three.js stage, its floor and the model view |
 | `app/src/screens/` | The screens |
 | `app/src/editor/` | The code editor and its Python language server |
@@ -55,4 +56,6 @@ The app uses hash routes, so any screen can be linked:
 | `/app/#/code/R01` | A program |
 | `/app/#/mechanisms/fourbar` | A mechanism |
 | `/app/#/parts` | All parts |
+| `/app/#/libraries` | The libraries you opened |
+| `/app/#/open/<address or packed library>` | Asks whether to open a library |
 | `/app/#/audit` | The model check |
