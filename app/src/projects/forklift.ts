@@ -1,4 +1,5 @@
-import * as THREE from "three";
+import { orient } from "../library/orient";
+export { orient };
 import { pitchRadius, rackTravelPerTurn, RACK_HOLE_TO_PITCH } from "../parts/gears";
 import { PLASTIC } from "../parts/materials";
 import { MOTOR, SENSOR } from "../parts/specs";
@@ -27,12 +28,6 @@ const EYES_X = SENSOR_X + SENSOR.front;
 const PALLET_FRONT = 10.5;
 const CRATE_FRONT = 13;
 
-/** Euler angles that turn the part's x and y axes into the given directions. */
-export function orient(xTo: V3, yTo: V3): V3 {
-  const x = new THREE.Vector3(...xTo), y = new THREE.Vector3(...yTo), z = x.clone().cross(y);
-  const e = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  return [e.x, e.y, e.z];
-}
 
 const P: Placement[] = [];
 const add = (step: number, part: string, pos: V3, opts: Partial<Placement> = {}) => P.push({ step, part, pos, ...opts });

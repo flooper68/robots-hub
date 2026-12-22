@@ -89,7 +89,7 @@ The starter frame has the beam at z = 0 and the motor's face at z = −1.5. The 
 Bars that make a closed loop have to meet exactly as you place them. Holes are whole units apart, so the easy triangles are straight lines and 3-4-5: a point 3 across and 4 up is 5 holes away, which is a beam of 6.
 
 1. Put the pins at both ends first.
-2. Place the bar with `at` the one pin and `to` the other: `{"part": "beam", "args": {"n": 7}, "at": [0, 8, 1], "to": [3, 12, 1]}`.
+2. Place the bar with `at` the one pin and `to` the other: `{"part": "beam", "args": {"n": 7}, "at": [0, 8.5, 1], "to": [3, 12.5, 1]}`.
 3. `joins` should be 2. If it is 1, the other end hangs loose. `check` accepts that, because a loose bar is allowed.
 
 If the distance doesn't fit, `place` says which distances the part has. `fourbar`, `cheby` and `crank` are good ones to start from.
@@ -148,9 +148,9 @@ A gear train that turns three times slower. Each line is one command.
 create_library {"file": "library.json", "name": "Gears for beginners"}
 <!-- /local hosted -->
 add_item {"file": "library.json", "name": "Slow wheel", "kind": "mechanism", "from": "motor", "category": "Gears"}
-place {"file": "library.json", "item": "Slow wheel", "part": "gear", "args": {"teeth": 12}, "at": [3, 8, 1], "step": 2}
-place {"file": "library.json", "item": "Slow wheel", "part": "axle", "args": {"length": 4}, "at": [6, 8, 0.5], "side": [0, 0, 1], "step": 3}
-place {"file": "library.json", "item": "Slow wheel", "part": "gear", "args": {"teeth": 36}, "at": [6, 8, 1], "step": 3}
+place {"file": "library.json", "item": "Slow wheel", "part": "gear", "args": {"teeth": 12}, "at": [3, 8.5, 1], "step": 2}
+place {"file": "library.json", "item": "Slow wheel", "part": "axle", "args": {"length": 4}, "at": [6, 8.5, 0.5], "side": [0, 0, 1], "step": 3}
+place {"file": "library.json", "item": "Slow wheel", "part": "gear", "args": {"teeth": 36}, "at": [6, 8.5, 1], "step": 3}
 motion {"file": "library.json", "item": "Slow wheel", "angles": [90, 360]}
 change {"file": "library.json", "item": "Slow wheel", "blurb": "Three turns of the motor make one slow turn.", "how": ["The small gear has 12 teeth and the big one 36.", "They pass the same number of teeth, so the big one turns a third as far."], "formula": "ratio = 36 ÷ 12 = 3", "hand": {"port": "A", "min": 0, "max": 1080}, "steps": [{"title": "Frame and motor"}, {"title": "Small gear"}, {"title": "Big gear"}]}
 check {"file": "library.json"}

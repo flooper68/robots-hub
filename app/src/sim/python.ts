@@ -1,7 +1,7 @@
 import type { SimHub, Port } from "./hub";
 
 /** Where the app is served from ("/" in development; a sub-folder when built for a site). */
-const BASE = import.meta.env.BASE_URL;
+const BASE = import.meta.env?.BASE_URL ?? "/";
 
 /**
  * Runs real Python (CPython via Pyodide) against the simulated hub.
@@ -153,6 +153,9 @@ for _i, _n in enumerate(["BLACK", "MAGENTA", "PURPLE", "BLUE", "AZURE", "TURQUOI
     setattr(color, _n, _i)
 color.UNKNOWN = -1
 `;
+
+/** Use a Python that is already running (the tests load it in Node). */
+export const usePython = (py: Pyodide) => { loading = Promise.resolve(py); };
 
 /** Load Pyodide once, from public/pyodide (a plain script tag: Vite must not bundle it). */
 export async function loadPython(): Promise<Pyodide> {

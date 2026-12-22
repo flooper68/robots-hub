@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { World } from "../../sim/World";
-import type { Model } from "../models";
+import type { Model } from "../build";
 import type { DynOptions } from "../../sim/dynamics";
 
 /** What every mechanism in the library is: a working model, a little explanation, programs and live numbers. */
@@ -37,8 +37,12 @@ export interface Mechanism {
   anatomy?: PieceDef[];
   /** For engine "dynamic": which tagged parts touch each other, a free-standing root, clutch gears, scenery. */
   dynamics?: { contact?: string[]; freeRoot?: boolean; clutch?: string[]; scenery?: DynOptions["scenery"] };
+  /** Tagged parts that are meant to be moved by hand, or to hang by their own weight. */
+  free?: string[];
   /** Points to draw the path of as the model moves: a hole of a tagged part. */
   trace?: { tag: string; hole: [number, number, number] }[];
+  /** Where it turns up in real machines, and a little of its history. */
+  uses?: { examples: [string, string][]; history?: string };
   build: () => Model;
 }
 

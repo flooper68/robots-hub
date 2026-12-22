@@ -20,7 +20,7 @@ describe("the agent tool", () => {
     const lines = guide.split("## An example")[1].split("```")[1].trim().split("\n");
     const out: Record<string, any> = {}; // eslint-disable-line @typescript-eslint/no-explicit-any
     for (const l of lines) { const i = l.indexOf(" "); out[l.slice(0, i)] = await run(l.slice(0, i), { ...JSON.parse(l.slice(i + 1)), file }); }
-    expect(out.motion.angles[0].parts.find((m: { part: number }) => m.part === 7).turned).toBe(30);
+    expect(out.motion.angles[0].parts.find((m: { part: number }) => m.part === 10).turned).toBe(30);
     expect(out.check).toEqual({ ready: true, items: [{ name: "Slow wheel", ok: true, problems: [], notes: [] }] });
     const source = readSource(out.link.link);
     expect("packed" in source && readLibrary(await unpack(source.packed)).plans[0].parts).toEqual(readLibrary(readFileSync(file, "utf8")).plans[0].parts);
@@ -37,7 +37,7 @@ describe("the agent tool", () => {
     const before = readFileSync(file, "utf8"), item = "Slow wheel";
     for (const [name, a, says] of [
       ["place", { item, part: "laser" }, "isn't a part"], ["place", { item, part: "gear", args: { teeth: 13 }, at: [3, 8, 1] }, "teeth"], ["place", { item, part: "gear", args: { teeth: 12 }, at: [90, 8, 1] }, "nearest places"],
-      ["place", { item: "Crane", part: "pin" }, "There is no “Crane”"], ["place", { item, part: "pin", sied: [0, 0, 1] }, "no “sied”"], ["place", { item }, "Part is missing"], ["place", { item, part: "beam", args: { n: 5 }, at: [6, 8, 2], to: [9, 12, 2] }, "5 apart"], ["change", { item, remove: [99] }, "no part 99"], ["change", { item, code: "x" }, "programs"], ["change", { item, category: "Magic" }, "Category can be"], ["motion", { item, port: "C" }, "port C"],
+      ["place", { item: "Crane", part: "pin" }, "There is no “Crane”"], ["place", { item, part: "pin", sied: [0, 0, 1] }, "no “sied”"], ["place", { item }, "Part is missing"], ["place", { item, part: "beam", args: { n: 5 }, at: [6, 8.5, 2], to: [9, 12.5, 2] }, "5 apart"], ["change", { item, remove: [99] }, "no part 99"], ["change", { item, code: "x" }, "programs"], ["change", { item, category: "Magic" }, "Category can be"], ["motion", { item, port: "C" }, "port C"],
       ["add_item", { name: item, kind: "robot" }, "already"], ["add_item", { name: "X", kind: "robot", from: "gear" }, "is a mechanism"],
     ] as const) await expect(run(name, { file, ...a })).rejects.toThrow(says);
     expect(readFileSync(file, "utf8")).toBe(before);
@@ -60,24 +60,24 @@ describe("the agent tool", () => {
   test("motion looks at the whole way, and says which way things turn", async () => {
     const turn = async (a: object = {}) => run("motion", { file, item: 1, angles: [1080], ...a });
     const clear = await turn();
-    expect([clear.moves.length, clear.runsInto, clear.angles[0].parts.find((p: { part: number }) => p.part === 7).turned]).toEqual([4, [], 360]);
+    expect([clear.moves.length, clear.runsInto, clear.angles[0].parts.find((p: { part: number }) => p.part === 10).turned]).toEqual([4, [], 360]);
     expect((await turn({ angles: [-90] })).angles[0].parts.map((p: { turned: number }) => p.turned)).toEqual([90, 90, -30, -30]);
     // a crank on the slow axle, and a beam that is in its way only for a part of the turn
-    await run("place", { file, item: 1, part: "beam2", at: [6, 8, 2], rot: [0, 0, 0] });
+    await run("place", { file, item: 1, part: "beam2", at: [6, 8.5, 2], rot: [0, 0, 0] });
     expect((await turn()).runsInto).toEqual([]);
-    await run("place", { file, item: 1, part: "beam", args: { n: 3 }, pos: [5, 9.2, 2] });
+    await run("place", { file, item: 1, part: "beam", args: { n: 3 }, pos: [5, 9.7, 2] });
     const hit = await turn();
     expect(hit.runsInto).toHaveLength(1);
-    expect(hit.runsInto[0]).toMatch(/^8 .* and 9 Beam 3 are in the same place/);
+    expect(hit.runsInto[0]).toMatch(/^11 .* and 12 Beam 3 are in the same place/);
     expect(hit.stops).toContain("doesn't get further");
   });
   test("a bar can be aimed at a second pin", async () => {
     const f = join(dir, "aim.json"), at = { file: f, item: "Aim" };
     await run("create_library", { file: f, name: "Aim" }); await run("add_item", { file: f, name: "Aim", kind: "mechanism", from: "motor" });
-    await run("place", { ...at, part: "pin", at: [0, 8, 0.5], side: [0, 0, 1] });
-    await run("place", { ...at, part: "beam", args: { n: 7 }, at: [0, 8, 1], to: [3, 12, 1] });
-    await run("place", { ...at, part: "pin", at: [3, 12, 1.5], side: [0, 0, 1] });
-    expect((await run("place", { ...at, part: "beam", args: { n: 5 }, pos: [3, 12, 2] })).problems).toEqual([]);
+    await run("place", { ...at, part: "pin", at: [0, 8.5, 0.5], side: [0, 0, 1] });
+    await run("place", { ...at, part: "beam", args: { n: 7 }, at: [0, 8.5, 1], to: [3, 12.5, 1] });
+    await run("place", { ...at, part: "pin", at: [3, 12.5, 1.5], side: [0, 0, 1] });
+    expect((await run("place", { ...at, part: "beam", args: { n: 5 }, pos: [3, 12.5, 2] })).problems).toEqual([]);
   });
 });
 
@@ -93,7 +93,7 @@ describe("the hosted tools", () => {
     expect(out.create_library.library).toBe(key);
     expect(out.check.ready).toBe(true);
     expect(out.link.link).toBe(`https://robots.flooper.me/app/#/open/l.${desk.id}`);
-    expect(readLibrary(desk.text!).plans[0].parts).toHaveLength(8);
+    expect(readLibrary(desk.text!).plans[0].parts).toHaveLength(11);
   });
   test("a key leads to its id, and the id doesn't show the key", async () => {
     expect(key).toMatch(KEY);
