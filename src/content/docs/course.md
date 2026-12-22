@@ -23,8 +23,8 @@ Tick **I've done this lesson** at the bottom to keep track. The ticks are saved 
 | 1 to 3 | Pins, axles and balance, levers, wheels and belts |
 | 4 to 6 | Gears, corners, and turning into straight movement |
 | 7 to 9 | Cranks, four-bar linkages, straight lines and copies |
-| 10 and 11 | Timing, then hands and tools |
-| 12 to 14 | Sensors, steering and legs, arms |
+| 10 to 12 | Timing, sensors, then hands and sorting |
+| 13 and 14 | Steering and legs, arms |
 
 Programming runs alongside. The first robots need three or four lines. The later ones read sensors, correct themselves, and work out angles.
 

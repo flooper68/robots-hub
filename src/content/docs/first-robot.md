@@ -1,9 +1,9 @@
 ---
 title: Build your first robot
-description: The windmill, from an empty table to a spinning fan, in seven steps.
+description: The windmill, from an empty table to turning sails, in seven steps.
 ---
 
-Start with the [windmill](/app/#/robot/windmill). It has 13 parts, one motor and no sensor. A tall beam stands on the hub, a motor sits near the top, and a pair of gears spins a small fan three times as fast as the motor.
+Start with the [windmill](/app/#/robot/windmill). It has 21 parts, one motor and no sensor. A tall beam stands beside the hub, a motor sits near its top, and a pair of gears turns the sails three times as fast as the motor.
 
 ## Check the parts
 
@@ -26,17 +26,17 @@ Build progress is not saved. Every visit starts from the first step, and any ste
 ## The seven steps
 
 1. Two black pins go into the hub's right side.
-2. A black Beam 15 stands on them. Two pins in a row lock it, so it can't swivel.
-3. The large motor is pinned near the top, its rotor facing the tower.
+2. A black Beam 15 stands up on them. Two pins lock it, so it can't swivel.
+3. The large motor is pinned behind the tower, its rotor facing it. A second beam goes on the motor's back.
 4. A 36-tooth gear goes on the motor's axle.
-5. A 12-tooth gear goes three holes lower, on an axle that turns freely.
-6. Two short azure beams on that axle make the fan.
+5. A 12-tooth gear goes at the top of the tower, on an axle held in two places.
+6. Two magenta beams, crossed at their middles, make the four sails.
 7. The motor's cable goes into port B.
 
-On the fan step, a slider turns motor B by hand. Turn it once and the fan goes round three times: 36 teeth pass a gear that only has 12.
+On the sails step, a slider turns motor B by hand. Turn it once and the sails go round three times: 36 teeth pass a gear that only has 12.
 
 ## Make it spin
 
-Open [Spin the fan](/app/#/code/W01) and press **Run**. The motor turns at 300° a second for three seconds, and the fan at 900°.
+Open [Spin the sails](/app/#/code/W01) and press **Run**. The motor turns at 300° a second for three seconds, and the sails at 900°.
 
-Then [change the program](/docs/programs/), or build the [rover](/app/#/robot/rover). Its first nine steps are also the first nine of the forklift.
+Then [change the program](/docs/programs/), or go on with the [course](/app/#/course), where the windmill belongs to the first lesson about gears.

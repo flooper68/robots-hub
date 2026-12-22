@@ -5,6 +5,7 @@ import Clip from '../components/Clip.astro';
 import { SITE } from '../config/site';
 import { ldraw } from '../lib/credits';
 import run from '../data/forklift-run.json';
+import { courseMechanisms, courseRobots, LESSONS } from '../../app/src/library/course';
 import simulator from '../assets/simulator.png';
 
 const at = (text: RegExp) => run.messages.find(([, m]) => text.test(m as string))![0] as number;
@@ -13,7 +14,7 @@ const ends = [['Find the box', at(/^Drive stopped/)], ['Slide under the pallet',
 const phases = ends.map(([label, to], i) => ({ label, from: i ? ends[i - 1][1] : 0, to }));
 
 const robots = [
-  { id: 'windmill', name: 'Windmill', alt: 'The windmill: a motor on a tall beam turns two gears and a small fan', text: 'A motor on a tower. Gears spin the fan three times as fast as the motor. The smallest of the four.', facts: '7 steps · 1 motor' },
+  { id: 'windmill', name: 'Windmill', alt: 'The windmill: a motor on a tall beam turns two gears and four sails', text: 'A motor on a tower. Gears turn the sails three times as fast as the motor. A good one to start with.', facts: '7 steps · 1 motor' },
   { id: 'rover', name: 'Rover', alt: 'The rover drives towards a box and stops in front of it', text: 'Drives until its distance sensor sees something, then stops or turns away.', facts: '11 steps · 2 motors · 1 sensor' },
   { id: 'grabber', name: 'Grabber', alt: 'The grabber drives up to a ball and lowers two curved claws over it', text: 'Drives up to a ball and swings two curved claws down over it.', facts: '16 steps · 3 motors' },
   { id: 'forklift', name: 'Forklift', alt: 'The forklift slides its forks under a pallet, lifts it, backs up and turns round', text: 'Finds a box, slides its forks under the pallet, lifts it and carries it away.', facts: '17 steps · 3 motors · 1 sensor' },
@@ -80,8 +81,8 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
 
   <div class="fm-wrap">
     <section class="fm-section first">
-      <div class="with-button"><h2>Four robots</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
-      <p>Each one has build steps, a parts list and three programs to start from. The videos are those programs, running in the workshop.</p>
+      <div class="with-button"><h2>{courseRobots().length} robots</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
+      <p>Each one has build steps, a parts list and programs to start from. The videos are those programs, running in the workshop.</p>
       <ul class="robots">
         {robots.map(r => (
           <li><a class="fm-card tile" href={`/app/#/robot/${r.id}`}>
@@ -90,6 +91,13 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
           </a></li>
         ))}
       </ul>
+      <p class="after"><a href="/app/#/build">See all the robots</a></p>
+    </section>
+
+    <section class="fm-section">
+      <h2>The course</h2>
+      <p>The robots and mechanisms are also {LESSONS.length} short lessons, in the order to learn them. It starts with the difference between one pin and two, and goes through levers, gears, linkages and sensors to a robot arm. You can start anywhere.</p>
+      <p class="after"><a href="/app/#/course">Open the course</a> · <a href="/docs/course/">How it is ordered</a></p>
     </section>
 
     <section class="fm-section">
@@ -99,7 +107,7 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     </section>
 
     <section class="fm-section">
-      <div class="with-button"><h2>37 mechanisms</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
+      <div class="with-button"><h2>{courseMechanisms().length} mechanisms</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
       <p>Gear trains, linkages, a ratchet, a catapult. Each is a small model made from the same kit. You can turn it by hand, read its numbers or write a program for it. The movement is calculated from which holes the pins and axles go into.</p>
       <ul class="mechanisms">
         {mechanisms.map(m => <li><a class="fm-card tile" href={`/app/#/mechanisms/${m.id}`}><Clip name={m.id} alt={m.alt} /><div><h3>{m.name}</h3></div></a></li>)}
@@ -110,7 +118,7 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     <section class="fm-section">
       <h2>Limits of the simulation</h2>
       <p>A model that works on screen can still fail as a physical robot. The first forklift's rack skipped teeth under load. The simulator treats a rack and gear as always meshed, so it could never show that.</p>
-      <p>Most models have no weight or friction, wheels never slip, and the distance sensor has no noise. The simulation is suitable for checking ratios, directions and program logic. <a href="/docs/limits/">The full list of limits</a></p>
+      <p>Models that only turn and slide are moved exactly, without weight or friction. Ones that throw, carry, climb or walk run on a physics engine, with about the real weights. In both, gears never skip a tooth and the distance sensor has no noise. The simulation is suitable for checking ratios, directions and program logic. <a href="/docs/limits/">The full list of limits</a></p>
     </section>
 
     <section class="fm-section">

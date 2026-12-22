@@ -15,7 +15,7 @@ There are three ways to let an agent build:
 
 The tools are the same everywhere. With them the agent can:
 
-- copy one of the 37 mechanisms and 4 robots of the app, and change it
+- copy one of the 50 mechanisms and 10 robots of the app, and change it
 - find out where a part fits, and put it there
 - check what isn't joined, and what is in the same place as something else
 - turn a motor and read what moves, how far, and what gets in the way
