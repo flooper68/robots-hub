@@ -2,7 +2,7 @@ export const SITE = {
   name: 'Robots Hub',
   tagline: 'build and program kit robots in the browser',
   description: 'A browser workshop for one robotics kit: build a robot one part at a time, then run its Python program on a simulated hub.',
-  shareAlt: 'Robots Hub: the forklift robot in the simulator, next to its Python program',
+  shareAlt: 'Robots Hub: a 3D forklift robot lifting a pallet',
   repo: 'https://github.com/flooper68/robots-hub',
   licence: 'MIT licence. Part shapes are separately licensed.',
   nav: [

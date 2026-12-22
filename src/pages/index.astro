@@ -13,7 +13,7 @@ const ends = [['Find the box', at(/^Drive stopped/)], ['Slide under the pallet',
 const phases = ends.map(([label, to], i) => ({ label, from: i ? ends[i - 1][1] : 0, to }));
 
 const robots = [
-  { id: 'windmill', name: 'Windmill', alt: 'The windmill: a motor on a tall beam turns two gears and a small fan', text: 'A motor on a tower. Gears spin the fan three times as fast as the motor. Start here.', facts: '7 steps · 1 motor' },
+  { id: 'windmill', name: 'Windmill', alt: 'The windmill: a motor on a tall beam turns two gears and a small fan', text: 'A motor on a tower. Gears spin the fan three times as fast as the motor. The smallest of the four.', facts: '7 steps · 1 motor' },
   { id: 'rover', name: 'Rover', alt: 'The rover drives towards a box and stops in front of it', text: 'Drives until its distance sensor sees something, then stops or turns away.', facts: '11 steps · 2 motors · 1 sensor' },
   { id: 'grabber', name: 'Grabber', alt: 'The grabber drives up to a ball and lowers two curved claws over it', text: 'Drives up to a ball and swings two curved claws down over it.', facts: '16 steps · 3 motors' },
   { id: 'forklift', name: 'Forklift', alt: 'The forklift slides its forks under a pallet, lifts it, backs up and turns round', text: 'Finds a box, slides its forks under the pallet, lifts it and carries it away.', facts: '17 steps · 3 motors · 1 sensor' },
@@ -39,13 +39,13 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     <canvas role="img" aria-label="A 3D forklift robot built from beams, gears and motors. It drives to a pallet, lifts it, turns round and sets it down. Drag to look around it."></canvas>
     <div class="fm-wrap hero-in">
       <div class="hero-copy">
-        <h1>Build a robot in the browser, then program it</h1>
-        <p>Robots Hub is a workshop for one robotics kit. Pick a robot, put it together one part at a time, and run its Python program on a simulated hub. The same steps build the real thing, and the same program can be copied to it.</p>
+        <h1>Robot building and simulation in the browser</h1>
+        <p>Robots Hub has build steps, a 3D simulator and a Python editor for one robotics kit. The same steps build the physical robot, and the same program can be copied to its hub.</p>
         <div class="fm-actions">
           <a class="fm-button fm-button-primary" href="/app/">Open the workshop</a>
           <a class="fm-button" href="/docs/">Read the docs</a>
         </div>
-        <p class="small">Free, no account. It works best on a computer: on a phone the panels don't fit.</p>
+        <p class="small">No account is needed. It is made for a computer screen: on a phone the panels don't fit.</p>
       </div>
       <div class="run">
         <p class="small">A run recorded from the simulator, at real speed. Drag to look around.</p>
@@ -61,8 +61,8 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     <div class="build-in">
       <canvas role="img" aria-label="The forklift, built up to the chosen step"></canvas>
       <div class="fm-wrap build-copy">
-        <h2>One part at a time</h2>
-        <p>Scroll to build the forklift. In the workshop, each step shows its parts faintly, where they go, until you put them in.</p>
+        <h2>Build steps</h2>
+        <p>The forklift has {run.steps.length} steps. Scroll or move the slider to go through them. In the workshop, each step shows its parts faintly, where they go, until you put them in.</p>
         {run.steps.map((s, i) => (
           <div class="step" data-step={i + 1} hidden={i > 0}>
             <p class="step-number">{s.step}</p>
@@ -73,7 +73,7 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
           </div>
         ))}
         <label>Build step<input type="range" min="1" max={run.steps.length} value="1" step="1" /></label>
-        <p><a href="/docs/first-robot/">Build your first robot</a></p>
+        <p><a href="/docs/first-robot/">Guide to building the first robot</a></p>
       </div>
     </div>
   </section>
@@ -93,14 +93,14 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     </section>
 
     <section class="fm-section">
-      <h2>Then write its program</h2>
+      <h2>Programs</h2>
       <p>Programs are real Python for the kit's own hub, run in the browser. The console says what the hub was told to do and what happened, with the time on the hub's clock.</p>
       <Image class="shot" src={simulator} alt="The forklift lifting a pallet in the simulator. The Python program is on the left, the hub's messages are below the model." widths={[640, 960, 1280, 1920]} {sizes} />
     </section>
 
     <section class="fm-section">
       <div class="with-button"><h2>37 mechanisms</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
-      <p>Gear trains, linkages, a ratchet, a catapult. Each is a small model made from the same kit. Turn it by hand, read the numbers, or write a program for it. Nothing is animated by hand: which holes the pins and axles go into decides what can move.</p>
+      <p>Gear trains, linkages, a ratchet, a catapult. Each is a small model made from the same kit. You can turn it by hand, read its numbers or write a program for it. The movement is calculated from which holes the pins and axles go into.</p>
       <ul class="mechanisms">
         {mechanisms.map(m => <li><a class="fm-card tile" href={`/app/#/mechanisms/${m.id}`}><Clip name={m.id} alt={m.alt} /><div><h3>{m.name}</h3></div></a></li>)}
       </ul>
@@ -108,32 +108,34 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     </section>
 
     <section class="fm-section">
-      <h2>What it won't tell you</h2>
-      <p>A model that works on screen can still fail on the table. The first forklift's rack skipped teeth under load. The simulator treats a rack and gear as always meshed, so it could never show that.</p>
-      <p>Most models have no weight or friction, wheels never slip, and the distance sensor is suspiciously accurate. Use it for ratios, directions and program logic. <a href="/docs/limits/">The full list of limits</a></p>
+      <h2>Limits of the simulation</h2>
+      <p>A model that works on screen can still fail as a physical robot. The first forklift's rack skipped teeth under load. The simulator treats a rack and gear as always meshed, so it could never show that.</p>
+      <p>Most models have no weight or friction, wheels never slip, and the distance sensor has no noise. The simulation is suitable for checking ratios, directions and program logic. <a href="/docs/limits/">The full list of limits</a></p>
     </section>
 
     <section class="fm-section">
-      <h2>Whose parts these are</h2>
+      <h2>Sources and licences</h2>
       <p>The shapes of the {ldraw.parts.length} kit parts come from the <a href="https://www.ldraw.org/">LDraw parts library</a>, drawn by {ldraw.authors.filter(a => a.name !== '[PTadmin]').length} volunteers and shared under Creative Commons licences. The <a href="/credits/">credits page</a> names the author of every part, says where the robot designs come from, and lists the software used.</p>
       <p>The code is on <a href={SITE.repo}>GitHub</a> under the MIT licence.</p>
     </section>
   </div>
 </Site>
+<noscript><style>.run, .build { display: none !important; }</style></noscript>
 <script>
   import '../scripts/clips';
   // the 3D parts come after the page itself, and the page works without them
-  const start = () => { void import('../scripts/hero').catch(e => console.warn('No 3D view:', e)); };
+  const start = () => { void import('../scripts/hero').catch(e => { console.warn('No 3D view:', e); document.querySelector<HTMLElement>('.run')!.hidden = true; }); };
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
-  const build = document.querySelector('[data-build]')!;
+  const build = document.querySelector<HTMLElement>('[data-build]')!;
   new IntersectionObserver((entries, watch) => {
     if (!entries.some(e => e.isIntersecting)) return;
     watch.disconnect();
-    void import('../scripts/build-steps').catch(e => console.warn('No 3D view:', e));
+    void import('../scripts/build-steps').catch(e => { console.warn('No 3D view:', e); build.hidden = true; });
   }, { rootMargin: '600px' }).observe(build);
 </script>
 <style>
   .hero, .build { --ink: #18191B; color: var(--ink); --color-accent: var(--ink); }
+  .run[hidden], .build[hidden] { display: none; }
   .hero { position: relative; overflow: hidden; background: #F2C94C; }
   .hero canvas, .hero-still { position: absolute; }
   .hero canvas { inset: 0; width: 100%; height: 100%; opacity: 0; cursor: grab; transition: opacity .2s linear; }
