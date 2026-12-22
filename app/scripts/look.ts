@@ -75,7 +75,7 @@ try {
   page.on("pageerror", e => console.error("page:", String(e)));
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => document.title === "ready");
-  const slim = { ...project, programs: [], components: [] };
+  const slim = { ...project, programs: [], components: [], readouts: undefined, free: undefined };
   await page.evaluate(l => (window as unknown as { show: (x: unknown) => void }).show(l), { project: slim, step, views, paths, mark: opt("mark")?.split(",").map(Number) } as never);
   await page.waitForFunction(() => document.title === "done", null, { timeout: 40000 });
   await page.waitForLoadState("networkidle");

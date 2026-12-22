@@ -112,10 +112,12 @@ export class Dynamics {
     W.integrationParameters.normalizedPredictionDistance = 0.002;
     W.integrationParameters.contact_natural_frequency = 240;
     this.world = W;
-    const friction = opts.friction ?? 0.9;
+    // two things that touch rub with the average of their two numbers: a tyre on the floor 0.9, hard plastic on plastic 0.3,
+    // plastic on the floor a little under a half
+    const RUBBER = 1.2, FLOOR = 0.6, PLASTIC = opts.friction ?? 0.3;
 
     // the floor, and any scenery
-    W.createCollider(R.ColliderDesc.cuboid(400, 0.5, 400).setTranslation(0, -0.5, 0).setFriction(1).setCollisionGroups(groups(G_FLOOR, 0xffff)));
+    W.createCollider(R.ColliderDesc.cuboid(400, 0.5, 400).setTranslation(0, -0.5, 0).setFriction(FLOOR).setCollisionGroups(groups(G_FLOOR, 0xffff)));
     // scenery blocks in the model (ramps, walls) are fixed obstacles
     const scenery = [...(opts.scenery ?? [])];
     placements.forEach((p, i) => {
@@ -169,7 +171,7 @@ export class Dynamics {
       const heavy = p.part === "ball" || !room ? 0.4 : (grams(p) * GRAM * (sub === "rotor" ? 0.1 : sub === "housing" ? 0.9 : sub === "top" || sub === "base" ? 0.5 : 1)) / room;
       for (const s of list) {
         const at = s.at.clone().applyMatrix4(M), q = pq.clone().multiply(s.rot ?? new THREE.Quaternion());
-        s.desc.setTranslation(at.x, at.y, at.z).setRotation(q).setFriction(friction).setRestitution(p.part === "ball" ? 0.3 : 0)
+        s.desc.setTranslation(at.x, at.y, at.z).setRotation(q).setFriction(p.part === "wheel" ? RUBBER : PLASTIC).setRestitution(p.part === "ball" ? 0.3 : 0)
           .setDensity(heavy * +(p.args?.density ?? 1))
           .setCollisionGroups(groupOf(b, FASTENERS.has(p.part)));
         W.createCollider(s.desc, body);
@@ -187,7 +189,7 @@ export class Dynamics {
       const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(q).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5));
       body.enableCcd(true);
       const shape = block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
-      W.createCollider(shape.setFriction(friction).setCollisionGroups(groups(1 << 15, 0xffff)), body);
+      W.createCollider(shape.setFriction(p.part === "ball" ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
     });
     // the scenery props are fixed obstacles
