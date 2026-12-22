@@ -4,11 +4,12 @@ import { libraryOf, ownPlan, usePlans } from "../plans/store";
 import { modelKey } from "./PlanList";
 import { useProgress } from "../progress";
 import { PROJECTS } from "../projects";
+import { LESSONS } from "../library/course";
 import { MECHANISMS } from "../library/mechanisms";
 import { ModelThumb } from "../scene/Thumbs";
 import { Icon, Mark } from "./ui";
 
-export type Section = "robots" | "overview" | "edit" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "libraries" | "audit";
+export type Section = "course" | "robots" | "overview" | "edit" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "libraries" | "audit";
 const ROBOT_SECTIONS: Section[] = ["overview", "build", "program", "anatomy", "checklist"];
 
 /** Back to the site around the app: its home page, docs and credits. */
@@ -56,6 +57,7 @@ export function Sidebar({ section }: { section: Section }) {
     <aside className="side" aria-label="Sidebar">
       <div className="logo"><Mark /><b>Robots Hub</b></div>
       <nav className="navgroup" aria-label="Main">
+        {item("#/course", "Course", "course", "course", `${LESSONS.length} lessons`)}
         {item("#/build", "Robots", "model", "robots", String(PROJECTS.length + plans.length))}
       </nav>
       <nav className="navgroup" aria-label="Library">

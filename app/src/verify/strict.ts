@@ -5,8 +5,10 @@ import { Solver } from "../kinematics/solve";
 import { pitchRadius } from "../parts/gears";
 import { FASTENERS } from "../parts/more";
 import { SPECS } from "../parts/specs";
-import { inSets, nameOf, needsPort, shapeKey } from "../plans/parts";
+import { coloursInSets } from "../library/colours";
+import { hasColour, inSets, nameOf, needsPort, shapeKey } from "../plans/parts";
 import { joinsWith, mayTouch, overlap, overlapOf, solid, worldConns, type WConn } from "../plans/snap";
+import { CABLE_LENGTH, cableLength } from "../projects/route";
 import type { Placement } from "../projects/types";
 import { grams, TORQUE } from "./weights";
 
@@ -48,6 +50,29 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
     if (have === null) add("kit", `${label(list[0])}: neither set has this part.`, list);
     else if (list.length > have) add("kit", `${list.length} × ${nameOf(P[list[0]]).replace(/ \(.*\)$/, "")}, but the two sets have ${have}.`, list);
   }
+
+  // most shapes come in one colour: a step that asks for another one can't be followed
+  P.forEach((p, i) => { const have = mine(i) && p.args?.color ? coloursInSets(p) : []; if (have.length && hasColour(p.part) && !have.some(h => h.hex === String(p.args!.color).toLowerCase())) add("colour", `The sets have no ${nameOf(p)}.`, [i], "warn"); });
+  // the thin link's ends are sockets for ball pins, which aren't in the app
+  // cross holes on one axle: the parts can only stand at quarter turns to each other
+  const ROUNDISH = new Set(["bush", "halfBush", "joiner", "motorL", "motorM", "wheel", "pulley", "gear"]);
+  const crosses = P.flatMap((p, i) => !mine(i) || ROUNDISH.has(p.part) ? [] : (SPECS[p.part]?.(p.args ?? {}).connectors ?? []).flatMap((c, _, all) => {
+    if (c.kind !== "axleHole") return [];
+    const m = placementMatrix(p), a = new THREE.Vector3(...c.axis), at = new THREE.Vector3(...c.pos);
+    // a bent beam's cross stands along its own end
+    const near = p.part === "bent" ? all.filter(x => x !== c).map(x => new THREE.Vector3(...x.pos).sub(at)).sort((x, y) => x.length() - y.length())[0] : Math.abs(a.x) > 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    return [{ i, p: at.applyMatrix4(m), a: a.transformDirection(m), u: near.transformDirection(m) }];
+  }));
+  P.forEach((p, k) => {
+    if (!mine(k) || p.part !== "axle") return;
+    const m = placementMatrix(p), q = new THREE.Vector3().applyMatrix4(m), a = new THREE.Vector3(0, 0, 1).transformDirection(m);
+    const on = crosses.filter(h => { const d = h.p.clone().sub(q), t = d.dot(a); return Math.abs(h.a.dot(a)) > 0.98 && Math.abs(t) < +p.args!.length / 2 && d.addScaledVector(a, -t).length() < 0.09; });
+    for (const h of on.slice(1)) { const r = ((h.u.angleTo(on[0].u) * 180) / Math.PI) % 90, off = Math.min(r, 90 - r); if (off > 3) add("cross", `${label(on[0].i)} and ${label(h.i)} share an axle, but stand ${off.toFixed(0)}° away from a quarter turn to each other: an axle's cross doesn't allow that.`, [on[0].i, h.i, k]); }
+  });
+  P.forEach((p, i) => { if (mine(i) && p.part === "link") add("link", `${label(i)}: its ends are sockets for ball pins, so an ordinary pin doesn't hold in them. Use a beam.`, [i]); });
+
+  // weights come from the real parts; a model that only works with a made-up one doesn't work
+  P.forEach((p, i) => { if (mine(i) && !p.prop && p.args?.density !== undefined) add("weight", `${label(i)} is given a weight of its own. Parts weigh what they weigh: put a heavier part there.`, [i]); });
 
   // --- everything is joined ------------------------------------------------------------
   for (const f of mech.faults) add("fit", f.kind === "empty" ? `${label(f.parts[0])} isn't in a hole.` : `${label(f.parts[0])}, a round pin, is in a cross hole of ${label(f.parts[1])}.`, f.parts);
@@ -104,7 +129,8 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
       for (const q of pts) {
         const l = q.clone().applyMatrix4(s.inv);
         if (!s.shapes.some(sh => insideBy(sh, l, 0.12))) continue;
-        if (holes.some(h => { const d = q.clone().sub(h.P), t = d.dot(h.A); return d.addScaledVector(h.A, -t).length() < 0.12; })) continue;
+        // (the connector block's side holes are blind: there is a wall half a hole in)
+        if (holes.some(h => { const d = q.clone().sub(h.P), t = d.dot(h.A); return (P[k].part !== "block3" || Math.abs(t) < 0.62) && d.addScaledVector(h.A, -t).length() < 0.12; })) continue;
         return add("through", `${label(i)} goes through ${label(k)} where it has no hole.`, [i, k]);
       }
     });
@@ -120,6 +146,8 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
     else if (z > 0.15 && gap < 0.12) add("gears", `${label(g.i)} and ${label(h.i)} mesh, but aren't in line: ${(z * 8).toFixed(0)} mm apart along the axles.`, [g.i, h.i], z > 0.45 ? "error" : "warn");
     else if (gap > 0.12 && gap < 0.3) add("gears", `${label(g.i)} and ${label(h.i)} nearly mesh, with ${(gap * 8).toFixed(1)} mm of gap.`, [g.i, h.i], "warn");
   }
+  // teeth and cross hole are one piece: a gear can't be turned on its axle to fit
+  P.forEach((p, i) => { if (p.part !== "gear" || p.prop) return; const t = 360 / +(p.args?.teeth ?? 12), a = (+(p.args?.phase ?? 0) * 180) / Math.PI % t, off = a > t / 2 ? a - t : a; if (Math.abs(off) > 1) add("teeth", `${label(i)}: its teeth don't fit into the next gear's as it stands. Turned ${off.toFixed(1)}° about its axle, with what is locked to it, they would.`, [i], "warn"); });
   for (const c of solver.coupled.unheld) add("unheld", `Nothing keeps the distance between the gears of ${naming(c.driver)} and ${naming(c.follower)}.`, [...membersOf(c.driver), ...membersOf(c.follower)]);
   if (solver.coupled.locked) add("locked", "The gears work against each other: nothing can turn.");
 
@@ -134,6 +162,14 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
     if (me.kind === "pin") { hinges.add(`${a}:${b}`); hinges.add(`${b}:${a}`); }
     else { const e = inHoles.get(a) ?? inHoles.set(a, { axis: me.A, to: new Set() }).get(a)!; e.to.add(b); }
     void part;
+  }
+  // an axle in one hole can lean: what it carries needs it held in two places
+  for (const b of mech.bodies) {
+    if (b === mech.root || hasRotor.has(b) || !membersOf(b).some(i => ["gear", "pulley", "wheel"].includes(P[i].part))) continue;
+    const spots = membersOf(b).filter(i => P[i].part === "axle").flatMap(i => (touches.get(i) ?? []).filter(x => x.c.kind === "hole" && bodyOfConn(x.c) !== b).map(x => ({ at: x.c.P.dot(x.me.A), len: x.c.len })));
+    if (!spots.length) continue;
+    const span = Math.max(...spots.map(s => s.at + s.len / 2)) - Math.min(...spots.map(s => s.at - s.len / 2));
+    if (span < 1.4) add("leans", `Its axle is held in one hole only, so it can lean: ${naming(b)}.`, membersOf(b), "warn");
   }
   for (const j of mech.joints) if (!j.weak && j.type === "revolute" && P.some((p, i) => p.part === "turntable" && at.get(`${i}:base`) !== undefined && [j.parent, j.child].includes(at.get(`${i}:base`)!) && [j.parent, j.child].includes(at.get(`${i}:top`)!))) { hinges.add(`${j.parent}:${j.child}`); hinges.add(`${j.child}:${j.parent}`); }
   const solidOfBody = (b: number) => (mech.bodyOf.size ? [...mech.bodyOf].filter(([, x]) => x === b).flatMap(([k]) => { const [i, sub] = k.split(":"); if (!mine(+i)) return []; return shapesOf(P[+i], sub === "main" ? undefined : sub).map(s => ({ i: +i, s, m: placementMatrix(P[+i]) })); }) : []);
@@ -189,6 +225,7 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   // --- ports --------------------------------------------------------------------------------------
   const plugs = P.map((p, i) => ({ p, i })).filter(x => mine(x.i) && needsPort(x.p.part)), ports = new Map<string, number>();
   for (const { p, i } of plugs) { const port = String(p.args?.port ?? ""); if (!port) add("port", `${label(i)} has no port.`, [i]); else if (ports.has(port)) add("port", `Port ${port} is used twice.`, [i, ports.get(port)!]); ports.set(port, i); }
+  P.forEach((p, i) => { if (p.part === "cable" && p.args?.to) { const n = cableLength(JSON.parse(String(p.args.pts))); if (n > CABLE_LENGTH) add("cable", `The cable to port ${p.args.to} would have to be ${Math.round(n * 0.8)} cm long; they are 25 cm.`, [i], n > CABLE_LENGTH * 1.15 ? "error" : "warn"); } });
   if (o.robot && !P.some(p => p.part === "hub")) add("hub", "A robot needs a hub.");
 
   // --- it moves, all the way, without hitting itself --------------------------------------------------

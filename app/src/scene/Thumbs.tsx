@@ -16,17 +16,19 @@ const cache = new Map<string, string>();
 const subs = new Set<() => void>();
 interface Job { key: string; node: () => ReactNode; rot?: [number, number, number]; dir?: [number, number, number]; ready: () => Promise<unknown> }
 const queue: Job[] = [];
-const queued = new Set<string>();
+/** How many places are waiting for each picture. One that nobody waits for any more isn't drawn. */
+const waiting = new Map<string, number>();
 let wake = () => {};
 
-function useImage(job: Job): string | undefined {
+function useImage(job: Job, wanted = true): string | undefined {
   const url = useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => cache.get(job.key));
   useEffect(() => {
-    if (cache.has(job.key) || queued.has(job.key)) return;
-    queued.add(job.key);
-    queue.push(job);
+    if (!wanted || cache.has(job.key)) return;
+    waiting.set(job.key, (waiting.get(job.key) ?? 0) + 1);
+    if (!queue.some(j => j.key === job.key)) queue.push(job);
     wake();
-  }, [job.key]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { waiting.set(job.key, (waiting.get(job.key) ?? 1) - 1); };
+  }, [job.key, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
   return url;
 }
 
@@ -42,14 +44,22 @@ export function Thumb({ part, size }: { part: PartRef; size?: number }) {
   return <Img url={useThumb(part)} size={size} />;
 }
 
-/** A picture of a whole model (its parts as built, nothing moving). */
-export function ModelThumb({ id, placements, dir }: { id: string; placements: Placement[]; dir?: [number, number, number] }) {
-  return <Img url={useImage({
+/** A picture of a whole model (its parts as built, nothing moving), drawn when it is about to come into view. */
+export function ModelThumb({ id, placements, dir = [1, 0.85, 1.3] }: { id: string; placements: Placement[]; dir?: [number, number, number] }) {
+  const mark = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { setNear(true); seen.disconnect(); } }, { rootMargin: "300px" });
+    if (mark.current) seen.observe(mark.current);
+    return () => seen.disconnect();
+  }, []);
+  const url = useImage({
     key: "model:" + id, dir, ready: () => Promise.all(placements.map(p => partReady(p))),
     node: () => placements.map((p, i) => (
       <group key={i} matrix={placementMatrix(p)} matrixAutoUpdate={false}><PartView part={p.part} args={p.args} /></group>
     )),
-  })} />;
+  }, near);
+  return <><span ref={mark} style={{ position: "absolute", width: 1, height: 1 }} /><Img url={url} /></>;
 }
 
 /** Mount once. Renders queued pictures one at a time. */
@@ -57,7 +67,12 @@ export function ThumbFactory() {
   const [cur, setCur] = useState<Job | null>(null);
   const busy = useRef(false);
   useEffect(() => {
-    wake = () => { if (!busy.current && queue.length) { busy.current = true; setCur(queue.shift()!); } };
+    wake = () => {
+      if (busy.current) return;
+      let next: Job | undefined;
+      while (!next && queue.length) { const j = queue.shift()!; if (!cache.has(j.key) && waiting.get(j.key)) next = j; }
+      if (next) { busy.current = true; setCur(next); }
+    };
     wake();
     return () => { wake = () => {}; };
   }, []);
@@ -96,10 +111,11 @@ export function PartLights() {
 function Shot({ job, onDone }: { job: Job; onDone: (url: string) => void }) {
   const { gl, scene, camera } = useThree();
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => { let alive = true; job.ready().then(() => alive && setLoaded(true)); return () => { alive = false; }; }, [job]);
+  // the very first one also waits for the canvas to get its size
+  useEffect(() => { let alive = true; job.ready().then(() => requestAnimationFrame(() => requestAnimationFrame(() => alive && setLoaded(true)))); return () => { alive = false; }; }, [job]);
   if (!loaded) return null;
   return (
-    <Fitted rot={job.rot} dir={job.dir} margin={job.dir ? 0.9 : 1.15} onFit={() => {
+    <Fitted rot={job.rot} dir={job.dir} tight={!!job.dir} onFit={() => {
       // a few frames so materials and the environment map are ready
       let n = 0;
       const tick = () => {
@@ -117,8 +133,10 @@ function Shot({ job, onDone }: { job: Job; onDone: (url: string) => void }) {
  * Centres its children on the floor and points the camera (and orbit controls,
  * if any) at them from the front-left-above, close enough to fill the view.
  */
-export function Fitted({ children, rot = [0, 0, 0], onFit, dir = [1, 0.85, 1.3], margin = 1.15 }: {
+export function Fitted({ children, rot = [0, 0, 0], onFit, dir = [1, 0.85, 1.3], margin = 1.15, tight }: {
   children: ReactNode; rot?: [number, number, number]; onFit?: () => void; dir?: [number, number, number]; margin?: number;
+  /** Fill the picture from this one side, instead of leaving room to turn. */
+  tight?: boolean;
 }) {
   const outer = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
@@ -136,9 +154,21 @@ export function Fitted({ children, rot = [0, 0, 0], onFit, dir = [1, 0.85, 1.3],
     const fov = (camera.fov * Math.PI) / 180;
     const aspect = size.width / Math.max(1, size.height);
     const fit = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * aspect));
-    const dist = (r * margin) / Math.sin(fit / 2);
-    const target = new THREE.Vector3(0, h / 2, 0);
-    camera.position.copy(target).add(new THREE.Vector3(...dir).normalize().multiplyScalar(dist));
+    const target = new THREE.Vector3(0, h / 2, 0), towards = new THREE.Vector3(...dir).normalize();
+    let dist = (r * margin) / Math.sin(fit / 2);
+    if (tight) {
+      // every part's own box has to be inside the picture
+      const right = new THREE.Vector3(0, 1, 0).cross(towards).normalize(), up = towards.clone().cross(right), t = Math.tan(fov / 2) * 0.94, q = new THREE.Vector3(), part = new THREE.Box3();
+      dist = 0;
+      for (const child of i.children) {
+        part.setFromObject(child);
+        if (!part.isEmpty()) for (let k = 0; k < 8; k++) {
+          q.set(k & 1 ? part.max.x : part.min.x, k & 2 ? part.max.y : part.min.y, k & 4 ? part.max.z : part.min.z).sub(c);
+          dist = Math.max(dist, Math.abs(q.dot(right)) / (t * aspect) + q.dot(towards), Math.abs(q.dot(up)) / t + q.dot(towards));
+        }
+      }
+    }
+    camera.position.copy(target).addScaledVector(towards, dist);
     camera.near = dist / 50; camera.far = dist * 10; camera.updateProjectionMatrix();
     camera.lookAt(target);
     if (controls) { controls.target.copy(target); controls.update(); }

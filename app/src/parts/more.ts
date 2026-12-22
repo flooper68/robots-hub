@@ -27,7 +27,7 @@ const both = (a: number[]) => a.flatMap(v => (v ? [-v, v] : [0]));
 export interface MorePart {
   /** LDraw file for these arguments, and its colour when nothing else is given. */
   id: (a: Args) => string;
-  color?: string;
+  color?: string | ((a: Args) => string);
   /** Where LDraw's x, up and toward-viewer axes point in our frame, and an offset (parts/ldraw.tsx). */
   basis: (a: Args) => Basis;
   spec: (a: Args) => PartSpec;
@@ -81,7 +81,7 @@ const one = (a: Args) => [{ label: "", args: a }];
 
 export const MORE: Record<string, MorePart> = {
   frame: {
-    id: a => FRAMES[`${a.l}x${a.w}`].id, basis: () => FLAT, order: 11, cat: "Frames",
+    id: a => FRAMES[`${a.l}x${a.w}`].id, color: a => FRAMES[`${a.l}x${a.w}`].color, basis: () => FLAT, order: 11, cat: "Frames",
     name: a => (+a.l === 19 ? "Base plate 11×19" : `Frame ${a.w}×${a.l}`), size: a => `${a.w} × ${a.l} holes`,
     sizes: [["7×5", 7, 5], ["11×7", 11, 7], ["15×11", 15, 11], ["19×11 base plate", 19, 11]].map(([label, l, w]) => ({ label: String(label), args: { l, w } })),
     spec: a => ({ connectors: frameHoles(+a.l, +a.w) }),
@@ -96,13 +96,13 @@ export const MORE: Record<string, MorePart> = {
     tip: "Lay one flat as the foot of a tall model, or stand one up as a wall with room for gears inside.",
   },
   tbeam: {
-    id: () => "60484", basis: () => [Y, Z, X, [2, 0, 0]], order: 12, cat: "Beams", name: () => "T-beam 3×3", size: () => "3 × 3 holes",
+    id: () => "60484", color: "#1d1d20", basis: () => [Y, Z, X, [2, 0, 0]], order: 12, cat: "Beams", name: () => "T-beam 3×3", size: () => "3 × 3 holes",
     sizes: one({}), spec: () => ({ connectors: [[0, 0], [0, -1], [0, 1], [1, 0], [2, 0]].map(([x, y]) => hole([x, y, 0])) }),
     boxes: () => [[0, 0, 0, H, 1.45, H], [1.4, 0, 0, 1.05, H, H]], grams: () => 1.4, tray: [-Math.PI / 2, 0, 0],
     connects: "Pins and axles through its 5 holes", desc: "Three holes across, two more down the middle.", tip: "Holds a crossing of two beams square: three pins on two lines.",
   },
   bent: {
-    id: a => BENTS[a.kind].id, basis: a => (a.kind === "double" ? [Y, Z, X] : BENT), order: 12, cat: "Beams",
+    id: a => BENTS[a.kind].id, color: a => BENTS[a.kind].color, basis: a => (a.kind === "double" ? [Y, Z, X] : BENT), order: 12, cat: "Beams",
     name: a => (a.kind === "double" ? "Double-bent beam 11.5" : `Bent beam ${a.kind}`), size: a => (a.kind === "double" ? "7 + 4 holes, bent twice by 45°" : `${a.kind} holes, bent 53°`),
     sizes: Object.keys(BENTS).map(kind => ({ label: kind, args: { kind } })),
     spec: a => ({ connectors: BENTS[a.kind].pts.map(([x, y, c]) => (c ? cross([x, y, 0]) : hole([x, y, 0]))) }),
@@ -151,7 +151,7 @@ export const MORE: Record<string, MorePart> = {
     boxes: () => [[0, 0, 0, H, 1.4, H]], grams: () => 0.7, connects: "An axle one way, two pins across", desc: "Two pins hold it to a beam without swinging, and an axle sits at right angles.", tip: "Ends of an axle that must not turn.",
   },
   angle: {
-    id: a => ANGLES[a.deg].id, basis: () => AS_IS, order: 27, cat: "Connectors", name: a => (+a.deg === 0 ? "Axle connector with pin hole" : `Angle connector ${a.deg}°`),
+    id: a => ANGLES[a.deg].id, color: a => ANGLES[a.deg].color, basis: () => AS_IS, order: 27, cat: "Connectors", name: a => (+a.deg === 0 ? "Axle connector with pin hole" : `Angle connector ${a.deg}°`),
     sizes: Object.keys(ANGLES).map(deg => ({ label: +deg ? `${deg}°` : "single", args: { deg: +deg } })),
     spec: a => {
       const d = ANGLES[a.deg].dir, out = [hole([0, 0, 0], X), cross([0, 0, 1], Z)];
@@ -217,8 +217,3 @@ export const isMore = (part: string) => Object.hasOwn(MORE, part);
 /** Pins, axles and what sits on them: they live inside holes. */
 export const FASTENERS = new Set(["pin", "longPin", "axle", "bush", "axlePin", "smoothPin", "smoothLongPin", "smoothAxlePin", "axlePin3", "halfBush", "joiner"]);
 export const SENSORS = new Set(["distance", "colour", "force"]);
-/** The turntable's two halves, as [radius, half height, middle] cylinders. */
-export const TURNTABLE: Record<number, Record<"base" | "top", [number, number, number][]>> = {
-  28: { base: [[1.35, 0.55, -0.85]], top: [[1.67, 0.3, -0.15], [1.35, 0.55, 0.85]] },
-  60: { base: [[3.3, 0.5, -0.95]], top: [[3.67, 0.35, -0.12], [3.3, 0.55, 0.9]] },
-};

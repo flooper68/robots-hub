@@ -179,11 +179,13 @@ export class Solver {
     const [vx, vz, omega] = d, yaw = this.chassis.yaw + omega / 2, c = Math.cos(yaw), n = Math.sin(yaw);
     this.chassis.x += c * vx + n * vz; this.chassis.z += -n * vx + c * vz; this.chassis.yaw += omega;
     // free wheels roll with the chassis
+    const turn = new Map<number, number[]>(); // two wheels locked to one axle turn together
     for (const w of this.free) {
       const h = heading(w), f = new THREE.Vector3().crossVectors(down, h.a).normalize(), rest = new THREE.Vector3().crossVectors(down, w.axis).normalize();
       const r = along(h.x, h.z, f.x, f.z), travel = r[0] * vx + r[1] * vz + r[2] * omega;
-      this.value.set(w.body, (this.value.get(w.body) ?? 0) + travel / ((Math.sign(rest.x * w.fwd) || 1) * Math.abs(w.fwd)));
+      (turn.get(w.body) ?? turn.set(w.body, []).get(w.body)!).push(travel / ((Math.sign(rest.x * w.fwd) || 1) * Math.abs(w.fwd)));
     }
+    for (const [b, t] of turn) this.value.set(b, (this.value.get(b) ?? 0) + t.reduce((s, x) => s + x, 0) / t.length);
   }
 
   /** Every body's pose from the joint values, parents first. */

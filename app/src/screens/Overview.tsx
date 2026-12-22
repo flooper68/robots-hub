@@ -12,6 +12,7 @@ import { saveFile } from "../components/PlanList";
 import { projectToPlan } from "../plans/plan";
 import { freeName, libraryOf, ownPlan, planById, savePlan } from "../plans/store";
 import { takeCopy } from "./Libraries";
+import { LessonChip } from "./Course";
 import { programCamera, programStep, project } from "./common";
 
 /**
@@ -103,6 +104,7 @@ export function Overview() {
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <h1 className="h1p" style={{ fontSize: 26 }}>{project.name}</h1>
               <p className="lead" style={{ fontSize: 15 }}>{project.blurb}</p>
+              <LessonChip kind="robots" id={project.id} />
               <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <span className="chip">{steps.length} build steps</span>
                 <span className="chip">{project.time}</span>

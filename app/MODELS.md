@@ -10,10 +10,10 @@ bun scripts/verify.ts <id | file.ts> [-v] [--no-run]     the strict check, its m
 bun scripts/look.ts <id | file.ts> out.png               six sides, as one picture
     --at=A:90      with motor A turned 90°        --move          six places along its range
     --run=0 --t=1,2,3   during program 0          --mark=12,13    only these parts solid, the rest faint
-    --target=x,y,z --near=3   closer at a point
+    --target=x,y,z --near=3   closer at a point   --page          one picture, from the page's own camera
 ```
 
-`verify -v` numbers every part and lists every joint. Look at the pictures every time you change where parts are: the check knows shapes and holes, not sense.
+`verify -v` numbers every part and lists every joint. The paths a mechanism traces are drawn in the pictures too. Look at the pictures every time you change where parts are: the check knows shapes and holes, not sense.
 Both read only the file you name. Don't use `--all`, don't run `bun test`, and don't start a server: others are working at the same time.
 
 ## Space
@@ -22,29 +22,31 @@ One unit is one hole, 8 mm. x to the right, y up, z towards you. The table is y 
 
 Where each part's holes are is in `src/parts/specs.ts` and, for the newer parts, `src/parts/more.ts`: read the entries of the parts you use. In short: a `beam` {n} has its first hole at its position and the rest along +x. `lbeam` {a,b} has its corner at the position, a holes along +x, b along +y. `beam2` has a cross hole at the position and a round one at +x. `gear`, `bush`, `pin`, `axle` {length} are centred, along z. Fasteners: `pin` (2 holes long), `longPin` (3), the same without friction `smoothPin`, `smoothLongPin`; `axlePin` and `smoothAxlePin` (half pin, half axle), `axlePin3`, `halfBush`, `joiner`.
 
-Gears, by distance between their axles in holes = (teeth + teeth) / 16: 12 + 20 → 2, 12 + 36 → 3, 20 + 28 → 3, 28 + 36 → 4, 20 + 20 → 2.5, 12 + 12 → 1.5, 36 + 36 → 4.5. The black double bevels mesh flat and at right angles (at right angles each gear's middle is the other's radius along).
+Gears, by distance between their axles in holes = (teeth + teeth) / 16: 12 + 20 → 2, 12 + 36 → 3, 20 + 28 → 3, 28 + 36 → 4, 20 + 20 → 2.5, 12 + 12 → 1.5, 36 + 36 → 4.5. The black double bevels mesh flat and at right angles (at right angles their two distances from the corner where the axles would cross add up to (teeth + teeth) / 16: 12 and 20 each sit 1 hole from it).
 
 ## The sets
 
 Core and expansion together. The check counts, but plan with these numbers.
-Beams 3:18, 5:13, 7:13, 9:13, 11:11, 13:10, 15:12, beam 1:4, beam2:4, L 2×4:13, L 3×5:15, T 3×3:9. There is no beam 4, 2 (all round) or 6.
+Beams 3:18, 5:13, 7:13, 9:13, 11:11, 13:10, 15:12, beam 1:4, beam2:4, L 2×4:13 (its long leg ends in a cross hole), L 3×5:15, T 3×3:9. There is no beam 4, 2 (all round) or 6.
 Bent beams 4-4:9, 7-3:8, 6-4:2, double:9. Triangle:4. Frames 7×5:10, 11×7:6, 15×11:4, plate 19×11:2, `hframe` 3×5:10.
 Axles 2:20, 3:24, 4:8, 5:10, 6:4, 7:6, 8:6, 9:6, 11:3, 12:2, 32:2. No 10.
 Pins: friction 172, long 50, smooth 12, smooth long 8, smooth axle pin 30, axle pin 24, axle pin 3 15. Bush 22, half bush 16, joiner 11.
-Gears 12, 20, 28, 36: 5 each; `clutch` 20: 2; rack 13: 2, rack 7: 2; turntable 28: 2, 60: 2. No worm, no differential housing, no universal joint, no springs, no string.
-Pulleys 2; belts 33 mm:4, 24:2, 15:2. Wheels 56 mm:4, 88:4, 24:3. Link:3, ball:2, tooth:2.
-Cross blocks: `crossBlock` 2:16, 3:8; `crossBlockP`:12; angle connectors 0°:5, 180°:5, 157.5°:4, 135°:5, 112.5°:4, 90°:17; `block3`:18; `crossPins`:12, `cornerPins`:4, `rodEnd`:4.
+Gears 12, 20, 28, 36: 5 each; `clutch: 1` 20: 2 (blue, a round hole: it turns freely on an axle and does not slip under load); rack 13: 2 (teeth on the middle 8.8 holes, so 64 mm of travel), rack 7: 2 (teeth on 2.4 holes); turntable 28: 2, 60: 2. No worm, no differential housing, no universal joint, no springs, no string.
+Pulleys 2; belts 33 mm:4, 24:2, 15:2. Wheels 56 mm:4, 88:4, 24:3. Ball:2, tooth:2. (There is a thin `link` too, but its ends only take ball pins: use a beam.)
+Cross blocks: `crossBlock` 2:16, 3:8; `crossBlockP`:12; angle connectors 0°:5, 180°:5, 157.5°:4, 135°:5, 112.5°:4, 90°:17; `block3`:18 (its side holes are blind); `crossPins`:12, `cornerPins`:4, `rodEnd`:4.
+Colours are the sets' own, given to the parts by themselves, whatever colour you ask for: beam 3 yellow (or white), 5 magenta, 7 azure, 9 black, 11 magenta, 13 azure, 15 black, beam 2 azure, L 2×4 yellow, L 3×5 azure (or white), T black (or yellow), `block3` magenta (or black). So choose lengths that also look different where it helps, and never name another colour in the text.
 Large motors 2, medium motors 2 (4 in all), hub 1, colour sensor 2, force sensor 1, distance sensor 1. The hub has six ports, A to F.
 
 ## What makes it physical
 
 - **Two parts are locked** by two pins, or an axle through cross holes. One pin is a hinge. Four beams with a pin in each corner fold flat; brace corners with an L- or T-beam, or use a frame.
+- **Cross holes on one axle** stand at quarter turns to each other: a crank at 30° to another on the same axle can't be built.
 - **A pin goes all the way in**: one hole deep in each part it joins. Two pins can't share a hole.
 - **An axle that turns** sits in round holes in two places if it carries a load off to one side, and something keeps it from sliding out both ways: a bush, a gear or a beam on each side of a hole. `freeAxle` does it for a light gear.
 - **A slider** is held on every side, on a length of track longer than it is wide. `keepers` does it.
 - **Pivots that swing** use smooth pins (the builder swaps them while the sets have some). Friction pins hold a joint still.
 - **It stands**: flat on the table, its weight well inside its feet, also when an arm is out.
-- **Forces**: a large motor holds about 18 N·cm, a medium one 8. A long arm with a motor at its end doesn't lift itself. Beams a metre from their support bend.
+- **Forces**: a large motor holds about 18 N·cm, a medium one 8, and less the faster it already turns (they top out at 1050 and 1110 degrees a second). Like the real ones they speed up and slow down by 1000 degrees a second, each second, unless the program gives `acceleration` and `deceleration` (10000 at most). A long arm with a motor at its end doesn't lift itself. Beams a metre from their support bend.
 - **Nothing is magic**: motion that comes from gravity, friction, contact or a throw is only shown with `engine: "dynamic"`, where the physics decides it. If the simulation simplifies something, say so in `note`.
 - **It is buildable by hand, in the order of its steps**: every part has a way in, and each step's parts join what is there.
 
@@ -56,12 +58,25 @@ One file with a default export; `crank.ts` is a good one to read first, and `src
 - Show the idea and nothing else: as few parts as make it clear and solid. Nothing decorative.
 - `tag` the parts that matter, name them in `anatomy`, and give live `readouts` that let you see the law at work. Readouts come from the model (`turnOf`, `slideOf`, `pointOf`, …), not from a formula, wherever they can.
 - `trace` draws the path of a point: use it where the path is the point.
-- `hand`: the range the motor can really turn through. `programs`: two or three that show something, each ending by itself.
+- `hand`: the range the motor can really turn through. `programs`: two or three that show something, each ending by itself. A program can have a `check: (w, m) => string | undefined`: it looks at the model when the program ends and says what went wrong if the goal wasn't reached. Give one wherever the page promises a result, and to every program of a dynamic model.
+- A history note or an example from the world is something you looked up (WebSearch, two sources that don't copy each other), not something you remember. No source: leave it out.
 - `camera`: the working side visible, nothing important hidden.
 
 ## A robot
 
-`placements` with a `step` each, `steps` with a title, a goal, what to do and what to check, cables from every motor and sensor to its port on the hub, `programs`, `components`, `controls`. x is forward. Read one that passes the check before you write one.
+One file, `src/projects/<id>.ts`, with a named and a default export made by `robot({…})` from `src/projects/build.ts`. Read `buggy.ts` first, then `RobotDef` and `Robot` in `build.ts`. x is forward, z is right.
+
+- `build: b => …` adds parts like a mechanism does; every helper of `Build` works. Start with `b.step(title, goal, [one instruction a line], { check, tip, mechanism })`. Each step's parts join what is already there. Four to twelve parts a step, and the instructions name the parts, how many, and which hole.
+- `b.base({ wheel: 56 | 88, front })` gives a drive base in five steps, motors A (left) and B (right). Use it when the robot is about something on top of a base. Its comment says which holes are left. Anything that isn't about driving around has its own body: a hub on a wide foot, with room for the cables.
+- The tray, the Cables step, the port letters and the last step, "Program it", are made for you. Cables find their own way round the parts; `b.cable("C", [[x, y, z], …])` makes one go past given places when it would be in the way of something that moves. Leave 2 holes free in front of the sockets and where a motor's cable comes out.
+- The hub: `add("hub", …)`, 11 × 4 × 7 holes, x 11, its light matrix up. Large and medium motors, two of each, and the sensors take `args: { port }`. Give the drive motors A and B.
+- `controls`: a slider for every motor, with the range it can really turn through. The check sweeps all of them.
+- `engine: "dynamic"` when something is pushed, carried, thrown, climbed or walked on. Gravity, weight, friction and the motors' real force then decide. Every robot stands freely in it. A wheeled one skids a little when it turns, like the real one, so a program there corrects itself or allows for it (turn by the hub's yaw, drive to a wall), and its `check` leaves room. Without it wheels roll exactly and nothing can be pushed over: right for robots that only drive, and for ones that stand still and move their own parts.
+- Scenery is a part with `prop`: `b.add("block", [x, y, z], { args: { x, y, z, color }, prop: true })` is a fixed obstacle, turned by `rot` a ramp; with `loose: 1` in its args it is a loose box that can be pushed. `ball` is a loose ball, `tape` a line on the floor for the colour sensor.
+- `programs`: two to four, the first the easiest. Python as the real hub runs it, using only what `SHIM` in `src/sim/python.ts` knows: `motor`, `motor_pair`, `runloop`, the three sensors, and from `hub` the `port`, `light_matrix`, `sound` and `motion_sensor` (`tilt_angles()` gives yaw, pitch and roll in tenths of a degree; yaw to the left is positive; `reset_yaw(0)`). Each ends by itself. Give every program with a goal that can be measured a `check: (w, m) => undefined | "what went wrong"`, taken from the world at the end (`w.bodyMatrix(...)`, `turnOf`, `pointOf`), not from the program's own prints. `bun scripts/verify.ts` runs them and reports a goal that isn't reached.
+- `components` name its pieces and what each is for. `demos` move one piece at a time with a line of code. `done` says what to try first, with the hands, when it is finished.
+- `free`: the tags of parts that are meant to swing or roll by themselves.
+- Level: Beginner up to about 40 parts, one motor or a plain base; Intermediate has two things to coordinate; Advanced needs care to build or to program.
 
 ## Words
 

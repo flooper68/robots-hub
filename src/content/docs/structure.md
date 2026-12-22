@@ -27,7 +27,9 @@ Both end up in `dist/`, with [the agent tool](/docs/make-a-library/) in `dist/ag
 | Path | What it does |
 |---|---|
 | `app/src/projects/` | The robots: parts, steps and programs |
-| `app/src/library/` | The mechanisms, and the parts list of both sets |
+| `app/src/library/` | The mechanisms, one file each in `mechanisms/`, the course that puts everything in order (`course.ts`), and the parts list of both sets |
+| `app/src/verify/` | Checks whether a model can be built, holds together and does what it says |
+| `app/scripts/` | `verify.ts` runs that check, `look.ts` makes pictures, `index-models.ts` writes the lists of models |
 | `app/src/parts/` | Part shapes, and `specs.ts` with their connectors |
 | `app/src/kinematics/` | `assemble.ts` finds bodies and joints, `solve.ts` moves them, `collide.ts` finds overlaps |
 | `app/src/sim/` | The simulated hub, the Python modules, the physics engine |
@@ -49,6 +51,8 @@ The app uses hash routes, so any screen can be linked:
 
 | Address | Screen |
 |---|---|
+| `/app/#/course` | The course |
+| `/app/#/course/ratio` | One lesson |
 | `/app/#/build` | All robots |
 | `/app/#/robot/rover` | One robot |
 | `/app/#/build/rover` | Its build steps |

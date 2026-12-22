@@ -12,14 +12,21 @@ export async function runHeadless(w: World, code: string, read: () => string, li
   const h = await runProgram(code, w.hub, s => printed.push(s));
   h.done.then(() => { finished = true; }, e => { finished = true; error = String((e as Error).message ?? e); });
   const rest = () => new Promise<void>(r => setTimeout(r, 0));
-  for (let k = 0; k < 20 && !finished; k++) await rest();
+  for (let k = 0; k < 200 && !finished && w.hub.asked === 0; k++) await rest();
+  await rest(); await rest();
   const t0 = w.hub.time, every = 0.5;
-  let next = 0, woke = w.hub.woke;
+  let next = 0, woke = w.hub.woke, asked = w.hub.asked;
   while (!finished && w.hub.time - t0 < limit) {
     if (w.hub.time - t0 >= next) { samples.push({ t: next, v: read() }); next += every; }
     w.tick(1 / 60);
-    // Python only has something to do when what it waits for has happened
-    if (w.hub.woke !== woke) { woke = w.hub.woke; await rest(); await rest(); await rest(); }
+    // Python only has something to do when what it waits for has happened. The simulation stands still until it
+    // waits for the next thing, or has had plenty of turns (one of two motors done): the same run every time,
+    // however busy the computer is.
+    if (w.hub.woke !== woke) {
+      for (let k = 0; k < 60 && !finished && w.hub.asked - asked < w.hub.woke - woke; k++) await rest();
+      await rest(); await rest();
+      woke = w.hub.woke; asked = w.hub.asked;
+    }
   }
   const seconds = w.hub.time - t0;
   if (!finished) { h.stop(); for (let k = 0; k < 20 && !finished; k++) await rest(); finished = false; }

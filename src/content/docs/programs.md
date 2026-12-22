@@ -42,7 +42,7 @@ An `await` finishes when the simulated motor gets there, not when a timer runs o
 
 ## Modules
 
-This is the whole list. Anything else from the real hub, such as the colour, force and motion sensors, is not here.
+This is the whole list. Anything else from the real hub is not here.
 
 ### hub
 
@@ -54,6 +54,9 @@ This is the whole list. Anything else from the real hub, such as the colour, for
 | `light_matrix.show_image(image)` | Accepted, but the picture isn't drawn: you see its name as text. |
 | `light_matrix.set_pixel(x, y, intensity)` | Accepted, does nothing. |
 | `sound.beep(freq, duration, volume)` | Plays a beep. Use with `await`. |
+| `motion_sensor.tilt_angles()` | Yaw, pitch and roll of the hub, in tenths of a degree. Turning left makes yaw larger. |
+| `motion_sensor.reset_yaw(angle)` | Makes the way it faces now count as `angle`. |
+| `motion_sensor.stable()` | Always `True`. |
 
 ### motor
 
@@ -86,8 +89,24 @@ This is the whole list. Anything else from the real hub, such as the colour, for
 
 | Call | In the simulator |
 |---|---|
-| `distance(port)` | Millimetres to the box or pallet, or −1 if nothing is between 40 mm and 2 m. |
+| `distance(port)` | Millimetres to the nearest thing in front of it, or −1 if nothing is between 50 mm and 2 m. |
 | `show(port, pixels)`, `clear(port)` | Accepted, do nothing. |
+
+### color_sensor
+
+| Call | In the simulator |
+|---|---|
+| `color(port)` | The colour in front of it, as one of the names in `color`, or −1 for none. |
+| `reflection(port)` | How light it is, 0 to 100. |
+| `rgbi(port)` | Red, green, blue and brightness, 0 to 1024. |
+
+### force_sensor
+
+| Call | In the simulator |
+|---|---|
+| `force(port)` | Tenths of a newton on the button, 0 to 100. |
+| `pressed(port)` | `True` while something presses it. |
+| `raw(port)` | A finer number than `force`, on a scale of its own. |
 
 ### runloop
 
@@ -101,10 +120,10 @@ This is the whole list. Anything else from the real hub, such as the colour, for
 
 The names from `color.BLACK` to `color.WHITE`, so that programs importing them run.
 
-## Arguments that change nothing
+## How motors speed up and stop
 
-`acceleration`, `deceleration` and `stop` are accepted and ignored. A simulated motor reaches its speed at once and stops dead.
+`acceleration` and `deceleration` work as on the hub: 1000 degrees per second, each second, unless you say otherwise, and 10000 at most. The large motor turns 1050 degrees per second at most, the medium one 1110. `stop` is accepted and ignored: a simulated motor always holds its place.
 
 ## When something is wrong
 
-An error marks the line it came from. Using a motor or a distance sensor on an empty port gives `OSError: [Errno 19] ENODEV`, as on the hub: no device there. On the real robot, that usually means a cable is in the wrong port or not pushed in until it clicks.
+An error marks the line it came from. Using a motor or a sensor on an empty port gives `OSError: [Errno 19] ENODEV`, as on the hub: no device there. On the real robot, that usually means a cable is in the wrong port or not pushed in until it clicks.

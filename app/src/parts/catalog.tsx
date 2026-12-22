@@ -35,7 +35,7 @@ export const CATALOG: Record<string, Entry> = {
   motorM: { name: () => "Medium motor", render: (_, b) => <RealMotor size="M" body={b} />, tray: [-Q, 0, 0], order: 1 },
   motorL: { name: () => "Large motor", render: (_, b) => <RealMotor size="L" body={b} />, tray: [-Q, 0, 0], order: 2 },
   distance: { name: () => "Distance sensor", render: () => <RealDistanceSensor />, tray: [0, -Q, 0], order: 3 },
-  wheel: { name: a => (+a.d >= 80 ? "Large wheel 88 mm" : +a.d >= 40 ? "Big wheel" : "Small wheel"), render: a => <RealWheel d={+a.d} />, tray: [Q, 0, 0], order: 4 },
+  wheel: { name: a => (+a.d >= 80 ? "Wheel 88 mm" : +a.d >= 40 ? "Wheel 56 mm" : "Small wheel"), render: a => <RealWheel d={+a.d} />, tray: [Q, 0, 0], order: 4 },
   beam: {
     name: a => `Beam ${a.n}${col(a)}`, tray: [-Q, 0, 0], order: 10,
     render: a => BEAM_ID[+a.n] ? <RealBeam n={+a.n} color={a.color as string | undefined} /> : <Beam n={+a.n} color={a.color as string | undefined} />,
@@ -44,12 +44,12 @@ export const CATALOG: Record<string, Entry> = {
     name: a => `L-beam ${a.a}×${a.b}${col(a)}`, tray: [-Q, 0, 0], order: 12,
     render: a => LBEAM_ID[`${a.a}x${a.b}`] ? <RealLBeam a={+a.a} b={+a.b} color={a.color as string | undefined} /> : <LBeam a={+a.a} b={+a.b} color={a.color as string | undefined} />,
   },
-  gear: { name: a => `Gear ${a.teeth} teeth${a.clutch ? " with clutch" : ""}`, render: a => (GEAR_ID[+a.teeth] ? <RealGear teeth={+a.teeth} phase={+(a.phase ?? 0)} clutch={!!a.clutch} /> : <Gear teeth={+a.teeth} />), tray: [Q, 0, 0], order: 15 },
+  gear: { name: a => `Gear ${a.teeth} teeth${a.clutch ? " with clutch teeth, turning freely on its axle" : ""}`, render: a => (GEAR_ID[+a.teeth] ? <RealGear teeth={+a.teeth} phase={+(a.phase ?? 0)} clutch={!!a.clutch} /> : <Gear teeth={+a.teeth} />), tray: [Q, 0, 0], order: 15 },
   ball: { name: () => "Ball", render: () => <RealAny id="52629" hex={PLASTIC.white} />, order: 40 },
   beam2: { name: () => "Beam 2 (cross + round hole)", render: a => <RealBeam2 color={a.color as string | undefined} />, tray: [-Q, 0, 0], order: 13 },
   link: { name: () => "Link 6", render: () => <RealLink />, tray: [-Q, 0, 0], order: 14 },
   pulley: { name: () => "Pulley", render: () => <RealPulley />, tray: [Q, 0, 0], order: 17 },
-  belt: { name: () => "Rubber belt", render: a => <Belt len={+a.len} r={+(a.r ?? 1.1)} color={(a.color as string) ?? PLASTIC.yellow} crossed={!!a.crossed} />, order: 18 },
+  belt: { name: () => "Rubber belt", render: a => <Belt len={+a.len} r={+(a.r ?? 1.47)} color={(a.color as string) ?? PLASTIC.yellow} crossed={!!a.crossed} />, order: 18 },
   rack: { name: a => `Gear rack ${a.n}`, render: a => <RealRack n={+a.n} />, tray: [0, 0, Q], order: 16 },
   hframe: { name: () => "H-frame 3×5", render: a => <RealHFrame color={a.color as string | undefined} />, order: 12 },
   qrack: { name: () => "Quarter-circle gear rack", render: a => <RealQuarterRack color={a.color as string | undefined} />, order: 16 },
@@ -121,9 +121,10 @@ export function partLdraw(p: PartRef): { ids: string[]; code?: number } {
   }
 }
 
-/** Resolves once a part's shape is loaded (the build's own parts are loaded up front). */
+/** Resolves once a part's shape is loaded (most are loaded up front, see preloadRealParts). */
 export function partReady(p: PartRef): Promise<unknown> {
-  return p.part === "ld" ? loadPiece(String(p.args!.id)).catch(() => undefined) : Promise.resolve();
+  const { ids } = partLdraw(p);
+  return p.part === "ld" || Object.hasOwn(MORE, p.part) ? loadPiece(ids[0]).catch(() => undefined) : Promise.resolve();
 }
 
 /** Draw a part, or just one of its sub-bodies (a motor's housing or rotor). */

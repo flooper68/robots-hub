@@ -13,12 +13,12 @@ Both fixes came from building the real thing. A guide is hooked round one mast, 
 
 ## What is missing
 
-- **Weight and strength.** On exact kinematics nothing is heavy. A beam doesn't bend, a pin doesn't pull out, a robot doesn't tip over.
+- **Weight and strength.** On exact kinematics nothing is heavy, and nothing tips over. With gravity and contact it does, but a beam still doesn't bend and a pin still doesn't pull out.
 - **Skipping gears.** Teeth always mesh, in the physics engine too. Only the clutch gear can slip.
-- **Wheel slip.** The forklift and rover go exactly as far as their wheels turn. On a real floor, distances and quarter turns need adjusting.
+- **Wheel slip.** On exact kinematics a robot goes exactly as far as its wheels turn. On a real floor, distances and quarter turns need adjusting.
 - **Motor behaviour.** Torque and friction are approximate. Acceleration is ignored, and so is the battery.
-- **Collisions while driving.** The forklift, rover and windmill don't check for them. The rover can drive through its box if the program tells it to.
-- **Sensor trouble.** The distance sensor is exact to the millimetre, and sees only the box or the pallet. A real one is noisier and sees your furniture.
+- **Collisions while driving.** Robots on exact kinematics don't check for them. The rover can drive through its box if the program tells it to.
+- **Sensor trouble.** The sensors have no noise and no drift, and they only see what is in the scene. A real distance sensor sees your furniture, and a real colour sensor cares about the lamp.
 - **Cables.** They are drawn on the built-in robots, but they don't pull, catch or fall out.
 - **The hub's Python.** Here it is full CPython with its standard library. An `import` that works on screen can fail on the hub.
 

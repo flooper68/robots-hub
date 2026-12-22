@@ -61,6 +61,11 @@ light_matrix = types.SimpleNamespace(
 for _i, _n in enumerate(["HEART", "HAPPY", "SMILE", "SAD", "YES", "NO", "ARROW_N"]):
     setattr(light_matrix, "IMAGE_" + _n, _n)
 hub.light_matrix = light_matrix
+def _tilt():
+    t = _sim.tilt()
+    return (int(t[0]), int(t[1]), int(t[2]))
+hub.motion_sensor = types.SimpleNamespace(tilt_angles=_tilt, reset_yaw=lambda angle=0: _sim.resetYaw(angle), stable=lambda: True)
+sys.modules["hub.motion_sensor"] = hub.motion_sensor
 hub.sound = types.SimpleNamespace(beep=lambda freq=440, duration=500, volume=100: _sim.beep(freq, duration, volume))
 sys.modules["hub.light_matrix"] = light_matrix
 sys.modules["hub.sound"] = hub.sound
@@ -70,18 +75,18 @@ motor = _module("motor")
 motor.READY, motor.RUNNING, motor.STALLED = 0, 1, 2
 motor.CLOCKWISE, motor.COUNTERCLOCKWISE, motor.SHORTEST_PATH = 0, 1, 2
 def _run_for_degrees(port, degrees, velocity, *, stop=1, acceleration=1000, deceleration=1000):
-    return _sim.runForDegrees(_p(port), degrees, velocity)
+    return _sim.runForDegrees(_p(port), degrees, velocity, acceleration, deceleration)
 motor.run_for_degrees = _run_for_degrees
-motor.run = lambda port, velocity, *, acceleration=1000: _sim.run(_p(port), velocity)
+motor.run = lambda port, velocity, *, acceleration=1000: _sim.run(_p(port), velocity, acceleration)
 motor.stop = lambda port, *, stop=1: _sim.stop(_p(port))
-motor.run_for_time = lambda port, duration, velocity, **kw: _sim.runForTime(_p(port), duration, velocity)
-motor.run_to_relative_position = lambda port, position, velocity, **kw: _sim.runToRelativePosition(_p(port), position, velocity)
-def _run_to_absolute_position(port, position, velocity, *, direction=2, **kw):
+motor.run_for_time = lambda port, duration, velocity, *, stop=1, acceleration=1000, deceleration=1000: _sim.runForTime(_p(port), duration, velocity, acceleration)
+motor.run_to_relative_position = lambda port, position, velocity, *, stop=1, acceleration=1000, deceleration=1000: _sim.runToRelativePosition(_p(port), position, velocity, acceleration, deceleration)
+def _run_to_absolute_position(port, position, velocity, *, direction=2, stop=1, acceleration=1000, deceleration=1000):
     cur = _sim.absolutePosition(_p(port))
     delta = ((position - cur + 180) % 360) - 180
     if direction == 0 and delta < 0: delta += 360
     if direction == 1 and delta > 0: delta -= 360
-    return _sim.runForDegrees(_p(port), delta, abs(velocity))
+    return _sim.runForDegrees(_p(port), delta, abs(velocity), acceleration, deceleration)
 motor.run_to_absolute_position = _run_to_absolute_position
 motor.relative_position = lambda port: _sim.relativePosition(_p(port))
 motor.reset_relative_position = lambda port, position: _sim.resetRelativePosition(_p(port), position)
@@ -93,11 +98,11 @@ motor_pair = _module("motor_pair")
 motor_pair.PAIR_1, motor_pair.PAIR_2, motor_pair.PAIR_3 = 0, 1, 2
 motor_pair.pair = lambda pair, left, right: _sim.pair(pair, _p(left), _p(right))
 motor_pair.unpair = lambda pair: None
-motor_pair.move = lambda pair, steering, *, velocity=360, acceleration=1000: _sim.move(pair, steering, velocity)
-motor_pair.move_tank = lambda pair, left_velocity, right_velocity, **kw: _sim.moveTank(pair, left_velocity, right_velocity)
-motor_pair.move_for_degrees = lambda pair, degrees, steering, *, velocity=360, **kw: _sim.moveForDegrees(pair, degrees, steering, velocity)
-motor_pair.move_tank_for_degrees = lambda pair, degrees, left_velocity, right_velocity, **kw: _sim.moveTankForDegrees(pair, degrees, left_velocity, right_velocity)
-motor_pair.move_for_time = lambda pair, duration, steering, *, velocity=360, **kw: _sim.moveForTime(pair, duration, steering, velocity)
+motor_pair.move = lambda pair, steering, *, velocity=360, acceleration=1000: _sim.move(pair, steering, velocity, acceleration)
+motor_pair.move_tank = lambda pair, left_velocity, right_velocity, *, acceleration=1000: _sim.moveTank(pair, left_velocity, right_velocity, acceleration)
+motor_pair.move_for_degrees = lambda pair, degrees, steering, *, velocity=360, stop=1, acceleration=1000, deceleration=1000: _sim.moveForDegrees(pair, degrees, steering, velocity, acceleration, deceleration)
+motor_pair.move_tank_for_degrees = lambda pair, degrees, left_velocity, right_velocity, *, stop=1, acceleration=1000, deceleration=1000: _sim.moveTankForDegrees(pair, degrees, left_velocity, right_velocity, acceleration, deceleration)
+motor_pair.move_for_time = lambda pair, duration, steering, *, velocity=360, stop=1, acceleration=1000, deceleration=1000: _sim.moveForTime(pair, duration, steering, velocity, acceleration)
 motor_pair.stop = lambda pair, *, stop=1: _sim.stopPair(pair)
 
 # sensors -------------------------------------------------------------------------
@@ -184,26 +189,27 @@ export async function runProgram(code: string, sim: SimHub, out: (line: string) 
   // fresh modules every run
   await py.runPythonAsync(`
 import sys
-for _m in ["hub", "hub.light_matrix", "hub.sound", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "_sim"]:
+for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "_sim"]:
     sys.modules.pop(_m, None)
 `);
   const P = (p: string) => p as Port;
   py.registerJsModule("_sim", {
     write: (t: string) => sim.write(t), clear: () => sim.clear(), beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
-    run: (p: string, v: number) => sim.run(P(p), v), stop: (p: string) => sim.stop(P(p)),
-    runForDegrees: (p: string, d: number, v: number) => sim.runForDegrees(P(p), d, v),
-    runForTime: (p: string, ms: number, v: number) => sim.runForTime(P(p), ms, v),
-    runToRelativePosition: (p: string, pos: number, v: number) => sim.runToRelativePosition(P(p), pos, v),
+    run: (p: string, v: number, acc?: number) => sim.run(P(p), v, { acc }), stop: (p: string) => sim.stop(P(p)),
+    runForDegrees: (p: string, d: number, v: number, acc?: number, dec?: number) => sim.runForDegrees(P(p), d, v, { acc, dec }),
+    runForTime: (p: string, ms: number, v: number, acc?: number) => sim.runForTime(P(p), ms, v, { acc }),
+    runToRelativePosition: (p: string, pos: number, v: number, acc?: number, dec?: number) => sim.runToRelativePosition(P(p), pos, v, { acc, dec }),
     relativePosition: (p: string) => sim.relativePosition(P(p)), resetRelativePosition: (p: string, pos: number) => sim.resetRelativePosition(P(p), pos),
     absolutePosition: (p: string) => sim.absolutePosition(P(p)), velocity: (p: string) => sim.velocity(P(p)),
     pair: (id: number, l: string, r: string) => sim.pair(id, P(l), P(r)),
-    move: (id: number, s: number, v: number) => sim.move(id, s, v), moveTank: (id: number, l: number, r: number) => sim.moveTank(id, l, r),
-    moveForDegrees: (id: number, d: number, s: number, v: number) => sim.moveForDegrees(id, d, s, v),
-    moveTankForDegrees: (id: number, d: number, l: number, r: number) => sim.moveTankForDegrees(id, d, l, r),
-    moveForTime: (id: number, ms: number, s: number, v: number) => sim.moveForTime(id, ms, s, v),
+    move: (id: number, s: number, v: number, acc?: number) => sim.move(id, s, v, { acc }), moveTank: (id: number, l: number, r: number, acc?: number) => sim.moveTank(id, l, r, { acc }),
+    moveForDegrees: (id: number, d: number, s: number, v: number, acc?: number, dec?: number) => sim.moveForDegrees(id, d, s, v, { acc, dec }),
+    moveTankForDegrees: (id: number, d: number, l: number, r: number, acc?: number, dec?: number) => sim.moveTankForDegrees(id, d, l, r, { acc, dec }),
+    moveForTime: (id: number, ms: number, s: number, v: number, acc?: number) => sim.moveForTime(id, ms, s, v, { acc }),
     stopPair: (id: number) => sim.stopPair(id),
     distance: (p: string) => sim.distance(P(p)),
     colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
+    tilt: () => sim.tilt(), resetYaw: (a: number) => sim.resetYaw(a),
     sleep: (ms: number) => sim.sleep(ms),
   });
   return start(py, code, sim);

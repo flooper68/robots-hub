@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { axleGeometry, beamGeometry, crossHoleRing, lathe, lBeamGeometry } from "./geometry";
 import { PLASTIC, MM, useMat } from "./materials";
@@ -108,6 +108,7 @@ export function Cable({ pts }: { pts: string }) {
     const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(0));
     return { tube: new THREE.TubeGeometry(curve, 96, 1.6 * MM, 10, false), start: v[0], end: v[v.length - 1].clone().add(dIn.clone().multiplyScalar(0.7)), q0, q1 };
   }, [pts]);
+  useEffect(() => () => tube.dispose(), [tube]); // a cable that bends makes many
   return (
     <group>
       <mesh geometry={tube} material={mat} castShadow />
@@ -126,16 +127,17 @@ export function Belt({ len, r, color, crossed = false }: { len: number; r: numbe
     // straight runs top and bottom, half circles round each pulley; crossed: the runs cross in the middle,
     // one a little in front of the other
     const pts: THREE.Vector3[] = [];
-    const N = 24, dz = crossed ? 0.14 : 0;
+    // (crossed runs leave the pulleys later: each arc goes on to where the straight run touches it)
+    const N = 24, dz = crossed ? 0.14 : 0, on = crossed ? Math.asin(Math.min(1, (2 * r) / len)) : 0, half = Math.PI / 2 + on;
     // right pulley: bottom → right side → top
-    for (let k = 0; k <= N; k++) { const a = -Math.PI / 2 + (k / N) * Math.PI; pts.push(new THREE.Vector3(len + Math.cos(a) * r, Math.sin(a) * r, k === 0 ? -dz : k === N ? dz : 0)); }
-    if (crossed) pts.push(new THREE.Vector3(len / 2, 0, dz * 1.5));
+    for (let k = 0; k <= N; k++) { const a = -half + (k / N) * 2 * half; pts.push(new THREE.Vector3(len + Math.cos(a) * r, Math.sin(a) * r, k === 0 ? -dz / 2 : k === N ? dz / 2 : 0)); }
+    if (crossed) pts.push(new THREE.Vector3(len / 2, 0, dz));
     // left pulley: top → left side → bottom, or crossed: bottom → left side → top
     for (let k = 0; k <= N; k++) {
-      const a = crossed ? -Math.PI / 2 - (k / N) * Math.PI : Math.PI / 2 + (k / N) * Math.PI;
-      pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, k === 0 ? dz : k === N ? -dz : 0));
+      const a = Math.PI + (crossed ? 1 : -1) * (half - (k / N) * 2 * half);
+      pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, k === 0 ? dz / 2 : k === N ? -dz / 2 : 0));
     }
-    if (crossed) pts.push(new THREE.Vector3(len / 2, 0, -dz * 1.5));
+    if (crossed) pts.push(new THREE.Vector3(len / 2, 0, -dz));
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, "centripetal"), 240, 0.1, 8, true);
   }, [len, r, crossed]);
   return <mesh geometry={geo} material={mat} castShadow />;

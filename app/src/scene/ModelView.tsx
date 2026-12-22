@@ -4,9 +4,11 @@ import { MutableRefObject, ReactNode, useEffect, useLayoutEffect, useMemo, useRe
 import { MatrixContext } from "../parts/electronics";
 import * as THREE from "three";
 import { placementMatrix } from "../kinematics/assemble";
+import { Cable } from "../parts/basic";
 import { PartView } from "../parts/catalog";
 import { LookContext } from "../parts/materials";
-import type { Placement } from "../projects/types";
+import { bendCable } from "../projects/route";
+import type { Placement, V3 } from "../projects/types";
 import type { PartBox, World } from "../sim/World";
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -45,6 +47,23 @@ function Placed({ p, index, sub }: { p: Placement; index: number; sub?: string }
       <PartView part={p.part} args={p.args} body={sub} />
     </group>
   );
+}
+
+/** A cable from a device to its port (`to`): it bends along when the device moves away from the hub. Drawn in the frame's body. */
+function LiveCable({ p, index, world }: { p: Placement; index: number; world: World }) {
+  const rest = useMemo(() => JSON.parse(p.args!.pts as string) as V3[], [p]);
+  const [pts, setPts] = useState(p.args!.pts as string), last = useRef("");
+  const ends = useMemo(() => {
+    const P = world.project.placements, body = (i: number) => world.mech.bodyOf.get(`${i}:main`) ?? world.mech.bodyOf.get(`${i}:housing`) ?? world.mech.root;
+    return { device: body(P.findIndex(q => q.args?.port === p.args!.to)), hub: body(P.findIndex(q => q.part === "hub")) };
+  }, [p, world]);
+  useFrame(() => {
+    if (ends.device === ends.hub && ends.hub === world.mech.root) return;
+    const back = world.bodyMatrix(world.mech.root).clone().invert(), D = back.clone().multiply(world.bodyMatrix(ends.device)), H = back.multiply(world.bodyMatrix(ends.hub));
+    const now = [...D.elements, ...H.elements].map(x => Math.round(x * 100)).join();
+    if (now !== last.current) { last.current = now; setPts(JSON.stringify(bendCable(rest, D, H))); }
+  });
+  return <group userData={{ placement: index }}><Cable pts={pts} /></group>;
 }
 
 export interface ViewOptions {
@@ -188,7 +207,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
                 : isCur ? "highlight" : options.focus ? "ghost" : "normal";
               const parts = xs.map(x => (
                 <LookContext.Provider key={`${x.i}:${x.sub}`} value={lookOf(x.i)}>
-                  <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />
+                  {project.placements[x.i].args?.to ? <LiveCable p={project.placements[x.i]} index={x.i} world={world} /> : <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />}
                 </LookContext.Provider>
               ));
               const drop = isCur && !options.newSteps && s === step;

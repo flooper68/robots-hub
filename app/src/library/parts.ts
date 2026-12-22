@@ -33,7 +33,7 @@ const INFO: Record<string, Info> = {
   },
   distance: {
     cat: "Electronics", connects: "Pins in the holes at its ends",
-    desc: "Measures how far away an object is with ultrasound, from 4 cm to 2 m. The two eyes also light up.",
+    desc: "Measures how far away an object is with ultrasound, from 5 cm to 2 m. The two eyes also light up.",
     tip: "Point it straight ahead at the height of the thing you want to find. Plug it into port D.",
   },
   beam: {

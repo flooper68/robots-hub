@@ -12,10 +12,20 @@ export type Port = (typeof PORTS)[number];
 interface Motor {
   angle: number;
   mode: "idle" | "run" | "target";
+  /** The speed it was told, and the speed it has got to so far. */
   speed: number;
+  v: number;
+  /** Degrees per second, each second. */
+  acc: number;
+  dec: number;
   target: number;
   done?: () => void;
   stalledFor: number;
+  /** Where the motor really is, when that isn't where it should be by now; and how long a move has waited for it. */
+  real?: number;
+  late: number;
+  /** The angle the program calls 0. */
+  zero: number;
 }
 
 interface Timer { at: number; done: () => void }
@@ -23,15 +33,22 @@ interface Timer { at: number; done: () => void }
 export interface HubDevices {
   /** Ports with a motor plugged in. */
   motors: Port[];
+  /** The fastest a port's motor turns, in degrees per second. */
+  fastest?: (port: Port) => number;
   /** Distance sensor reading in mm (-1 = nothing in range) for a port. */
   distance?: (port: Port) => number;
   /** What the colour sensor sees: the hub's colour number (−1 nothing), light thrown back 0–100, red, green and blue 0–255. */
   colour?: (port: Port) => { colour: number; light: number; rgb: number[] };
   /** Newtons on the force sensor's button, 0–10. */
   force?: (port: Port) => number;
+  /** How the hub is turned from where it started, in degrees: yaw (left is positive), pitch (front up), roll (left side up). */
+  tilt?: () => [number, number, number];
 }
 
 const DEFAULT_SPEED = 360;
+/** How fast a motor speeds up and slows down unless the program says otherwise, and the most it takes: the real hub's own numbers. */
+export interface Ramp { acc?: number; dec?: number }
+const RAMP = 1000, RAMP_MAX = 10000, ramp = (x?: number) => Math.max(1, Math.min(RAMP_MAX, x ?? RAMP));
 
 /** What the program asked the hub to do, for the console. */
 export type HubEvent =
@@ -47,6 +64,8 @@ export class SimHub {
   time = 0;
   /** Goes up whenever something a program may be waiting for has happened. */
   woke = 0;
+  /** Goes up whenever a program starts waiting for something. */
+  asked = 0;
   motors: Partial<Record<Port, Motor>> = {};
   pairs = new Map<number, [Port, Port]>();
   matrix = "";
@@ -60,7 +79,7 @@ export class SimHub {
 
   constructor(devices: HubDevices) {
     this.devices = devices;
-    for (const p of devices.motors) this.motors[p] = { angle: 0, mode: "idle", speed: 0, target: 0, stalledFor: 0 };
+    for (const p of devices.motors) this.motors[p] = { angle: 0, mode: "idle", speed: 0, v: 0, acc: RAMP, dec: RAMP, target: 0, stalledFor: 0, late: 0, zero: 0 };
   }
 
   private m(port: Port) {
@@ -78,7 +97,7 @@ export class SimHub {
   }
 
   /** Advance time. `reached` is what the mechanism allowed last frame (stalls). */
-  tick(dt: number, reached?: Record<string, number>, stalled?: Record<string, boolean>) {
+  tick(dt: number, reached?: Record<string, number>, stalled?: Record<string, boolean>, now?: Record<string, number>) {
     this.time += dt;
     for (const p of PORTS) {
       const m = this.motors[p]; if (!m) continue;
@@ -87,12 +106,22 @@ export class SimHub {
         m.angle = reached[p];
         m.stalledFor += dt;
       } else m.stalledFor = 0;
-      if (m.mode === "run") m.angle += m.speed * dt;
+      m.real = now && Math.abs(now[p] - m.angle) > 3 ? now[p] : undefined;
+      const was = m.v, toward = (want: number) => { const by = (Math.abs(want) > Math.abs(m.v) || want * m.v < 0 ? m.acc : m.dec) * dt; m.v += Math.max(-by, Math.min(by, want - m.v)); };
+      if (m.mode === "run") { toward(m.speed); m.angle += ((was + m.v) / 2) * dt; }
       else if (m.mode === "target") {
-        const step = Math.abs(m.speed) * dt, d = m.target - m.angle;
-        if (Math.abs(d) <= step) { m.angle = m.target; this.finish(m); }
-        else m.angle += Math.sign(d) * step;
-      }
+        // as fast as it was told, but never faster than it can still stop in time
+        const d = m.target - m.angle, most = Math.sqrt(2 * m.dec * Math.abs(d));
+        toward(Math.sign(d) * Math.min(m.speed, most));
+        if (m.v * d > 0) m.v = Math.sign(d) * Math.min(Math.abs(m.v), Math.max(most, 1));
+        const step = ((was + m.v) / 2) * dt;
+        if (Math.abs(d) <= Math.max(0.02, step * Math.sign(d))) {
+          m.angle = m.target; m.v = 0;
+          // done when the motor is there too, not just the order; one that can't get there gives up
+          if (m.real === undefined || (m.late += dt) > 0.6) this.finish(m);
+        }
+        else m.angle += step;
+      } else m.v = 0;
       // a blocked motor gives up after a moment, like the real one
       if (m.mode === "target" && m.stalledFor > 0.35) { m.target = m.angle; this.finish(m); }
     }
@@ -105,29 +134,33 @@ export class SimHub {
   private finish(m: Motor) { m.mode = "idle"; m.speed = 0; const d = m.done; m.done = undefined; if (d) { this.woke++; d(); } }
 
   // --- motor ---------------------------------------------------------------
-  run(port: Port, velocity: number) { const m = this.m(port); this.finish(m); m.mode = "run"; m.speed = velocity; }
-  stop(port: Port) { this.finish(this.m(port)); }
-  runForDegrees(port: Port, degrees: number, velocity = DEFAULT_SPEED) {
+  private limit(port: Port, v: number) { const top = this.devices.fastest?.(port) ?? 1110; return Math.max(-top, Math.min(top, v)); }
+  /** Already turning, it goes on from the speed it has. */
+  run(port: Port, velocity: number, r: Ramp = {}) { const m = this.m(port); this.finish(m); m.mode = "run"; m.speed = this.limit(port, velocity); m.acc = m.dec = ramp(r.acc); }
+  stop(port: Port) { const m = this.m(port); this.finish(m); m.v = 0; }
+  runForDegrees(port: Port, degrees: number, velocity = DEFAULT_SPEED, r: Ramp = {}) {
     const m = this.m(port);
     const from = m.angle;
-    return this.toTarget(m, m.angle + degrees * Math.sign(velocity || 1), Math.abs(velocity))
+    return this.toTarget(port, m.angle + degrees * Math.sign(velocity || 1), Math.abs(velocity), r)
       .then(() => this.onEvent?.({ type: "turned", port, degrees: Math.round(m.angle - from), velocity }));
   }
-  runForTime(port: Port, ms: number, velocity = DEFAULT_SPEED) {
-    this.run(port, velocity);
+  runForTime(port: Port, ms: number, velocity = DEFAULT_SPEED, r: Ramp = {}) {
+    this.run(port, velocity, r);
     return this.sleep(ms).then(() => this.stop(port));
   }
-  runToRelativePosition(port: Port, position: number, velocity = DEFAULT_SPEED) {
-    return this.toTarget(this.m(port), position, Math.abs(velocity));
+  runToRelativePosition(port: Port, position: number, velocity = DEFAULT_SPEED, r: Ramp = {}) {
+    return this.toTarget(port, position + this.m(port).zero, Math.abs(velocity), r);
   }
-  relativePosition(port: Port) { return Math.round(this.m(port).angle); }
-  resetRelativePosition(port: Port, position = 0) { const m = this.m(port); const d = m.angle - position; m.angle -= d; m.target -= d; }
-  absolutePosition(port: Port) { const a = ((Math.round(this.m(port).angle) % 360) + 540) % 360 - 180; return a; }
-  velocity(port: Port) { return Math.round(this.m(port).speed); }
+  relativePosition(port: Port) { const m = this.m(port); return Math.round((m.real ?? m.angle) - m.zero); }
+  resetRelativePosition(port: Port, position = 0) { const m = this.m(port); m.zero = (m.real ?? m.angle) - position; }
+  absolutePosition(port: Port) { const a = ((Math.round(this.m(port).real ?? this.m(port).angle) % 360) + 540) % 360 - 180; return a; }
+  velocity(port: Port) { return Math.round(this.m(port).v); }
 
-  private toTarget(m: Motor, target: number, speed: number) {
+  private toTarget(port: Port, target: number, speed: number, r: Ramp) {
+    const m = this.m(port);
     this.finish(m);
-    m.mode = "target"; m.target = target; m.speed = speed || DEFAULT_SPEED;
+    m.mode = "target"; m.late = 0; m.target = target; m.speed = this.limit(port, speed || DEFAULT_SPEED); m.acc = ramp(r.acc); m.dec = ramp(r.dec);
+    this.asked++;
     return new Promise<void>(res => { m.done = res; });
   }
 
@@ -144,26 +177,30 @@ export class SimHub {
     return [v * (s >= 0 ? 1 : 1 + s / 50), v * (s >= 0 ? 1 - s / 50 : 1)];
   }
   /** The left motor is mounted mirrored, so it turns the other way to drive forwards. */
-  moveTank(id: number, left: number, right: number) {
-    const [l, r] = this.getPair(id);
-    this.run(l, -left); this.run(r, right);
+  moveTank(id: number, left: number, right: number, by: Ramp = {}) {
+    const [l, r] = this.getPair(id), a = ramp(by.acc);
+    // both get to their new speed at the same moment
+    const dl = Math.abs(-left - this.m(l).v), dr = Math.abs(right - this.m(r).v), most = Math.max(dl, dr) || 1;
+    this.run(l, -left, { acc: (a * dl) / most }); this.run(r, right, { acc: (a * dr) / most });
   }
-  move(id: number, steering: number, velocity = DEFAULT_SPEED) { const [vl, vr] = this.split(steering, velocity); this.moveTank(id, vl, vr); this.onEvent?.({ type: "move", steering, velocity }); }
-  moveTankForDegrees(id: number, degrees: number, left: number, right: number) {
+  move(id: number, steering: number, velocity = DEFAULT_SPEED, by: Ramp = {}) { const [vl, vr] = this.split(steering, velocity); this.moveTank(id, vl, vr, by); this.onEvent?.({ type: "move", steering, velocity }); }
+  moveTankForDegrees(id: number, degrees: number, left: number, right: number, by: Ramp = {}) {
     const [l, r] = this.getPair(id);
     const fast = Math.max(Math.abs(left), Math.abs(right)) || 1;
     const dl = degrees * (left / fast), dr = degrees * (right / fast);
+    // in step from start to stop: each speeds up and slows down in proportion to its own speed
+    const share = (v: number): Ramp => ({ acc: (ramp(by.acc) * Math.abs(v)) / fast, dec: (ramp(by.dec) * Math.abs(v)) / fast });
     return Promise.all([
-      this.toTarget(this.m(l), this.m(l).angle - dl, Math.abs(left)),
-      this.toTarget(this.m(r), this.m(r).angle + dr, Math.abs(right)),
+      this.toTarget(l, this.m(l).angle - dl, Math.abs(left), share(left)),
+      this.toTarget(r, this.m(r).angle + dr, Math.abs(right), share(right)),
     ]).then(() => undefined);
   }
-  moveForDegrees(id: number, degrees: number, steering: number, velocity = DEFAULT_SPEED) {
+  moveForDegrees(id: number, degrees: number, steering: number, velocity = DEFAULT_SPEED, by: Ramp = {}) {
     const [vl, vr] = this.split(steering, velocity);
-    return this.moveTankForDegrees(id, degrees, vl, vr).then(() => this.onEvent?.({ type: "drove", degrees, steering, velocity }));
+    return this.moveTankForDegrees(id, degrees, vl, vr, by).then(() => this.onEvent?.({ type: "drove", degrees, steering, velocity }));
   }
-  moveForTime(id: number, ms: number, steering: number, velocity = DEFAULT_SPEED) {
-    this.move(id, steering, velocity);
+  moveForTime(id: number, ms: number, steering: number, velocity = DEFAULT_SPEED, by: Ramp = {}) {
+    this.move(id, steering, velocity, by);
     return this.sleep(ms).then(() => this.stopPair(id));
   }
   stopPair(id: number) { const [l, r] = this.getPair(id); this.stop(l); this.stop(r); this.onEvent?.({ type: "stopPair" }); }
@@ -181,10 +218,17 @@ export class SimHub {
     if (!this.devices.force) throw new Error(`ENODEV: no force sensor on port ${port}`);
     return this.devices.force(port);
   }
+  /** The motion sensor inside the hub, in tenths of a degree. */
+  tilt(): [number, number, number] {
+    const [yaw, pitch, roll] = this.devices.tilt?.() ?? [0, 0, 0], y = Math.round((yaw - this.yawZero) * 10);
+    return [((y + 1800) % 3600 + 3600) % 3600 - 1800, Math.round(pitch * 10), Math.round(roll * 10)];
+  }
+  resetYaw(angle = 0) { this.yawZero = (this.devices.tilt?.()[0] ?? 0) - angle / 10; }
+  private yawZero = 0;
   write(text: string) { this.matrix = String(text); this.emit(); this.onEvent?.({ type: "write", text: String(text) }); }
   clear() { this.matrix = ""; this.emit(); }
   print(text: string) { this.log.push(text); this.emit(); }
-  sleep(ms: number) { return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
+  sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
   beep(freq = 440, ms = 500, volume = 100) {
     this.onEvent?.({ type: "beep", freq });
     try {
@@ -202,7 +246,7 @@ export class SimHub {
   }
   reset() {
     this.stopAll();
-    for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0 });
-    this.time = 0; this.matrix = ""; this.log = []; this.emit();
+    for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0 });
+    this.time = 0; this.yawZero = 0; this.matrix = ""; this.log = []; this.emit();
   }
 }

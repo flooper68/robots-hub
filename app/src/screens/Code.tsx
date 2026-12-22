@@ -59,7 +59,7 @@ function tuneFor(line: string, start: number, v: number): Tune {
   if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: 2000, step: 50, meaning: x => `The beep lasts ${(x / 1000).toFixed(2)} s.` };
   if (/[<>]=?\s*$/.test(before) && /\bd\b|distance/.test(line)) return {
     label: "distance", unit: "mm", min: 40, max: 2000, step: 10,
-    meaning: x => `Stop when the box is closer than ${(x / 10).toFixed(1)} cm. The sensor can't see closer than 4 cm.`,
+    meaning: x => `Stop when the box is closer than ${(x / 10).toFixed(1)} cm. The sensor can't see closer than 5 cm.`,
   };
   const r = Math.max(10, Math.abs(v) * 2);
   return { label: "number", unit: "", min: Math.min(0, -r), max: r, step: Number.isInteger(v) ? 1 : 0.1, meaning: () => "A number in your program. Change it and press Run to see what it does." };
@@ -138,6 +138,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
 
   function check(): { ok: boolean; text: string } | null {
     const ps = world.payloadState(), lift = world.liftMM(), s = stats.current;
+    if (program.check) { const missing = program.check(world); return missing ? { ok: false, text: `Goal missed. ${missing}` } : { ok: true, text: `Goal reached: ${program.goal}` }; }
     if (program.goalCheck === "deliver") {
       if (!s.carried) return { ok: false, text: "Goal missed. The pallet never moved. Did the forks get under it?" };
       if (ps.carried || ps.height > 1) return { ok: false, text: "Goal missed. The pallet is still on the forks. Lower it at the end." };
@@ -338,7 +339,7 @@ const REFERENCE: [string, string][] = [
   ["motor_pair.move(pair, steering, velocity=…)", "Start both wheels and keep going until motor_pair.stop. Steering 0 is straight."],
   ["await motor_pair.move_for_degrees(pair, degrees, steering, velocity=…)", "Turn both wheels by degrees. Negative drives backward; steering 100 spins on the spot."],
   ["await motor.run_for_degrees(port, degrees, velocity)", "Turn one motor by degrees. On port C, negative lifts the forks and positive lowers them."],
-  ["distance_sensor.distance(port.D)", "Distance to the nearest object in millimetres, or -1 if nothing is in range (4 cm to 2 m)."],
+  ["distance_sensor.distance(port.D)", "Distance to the nearest object in millimetres, or -1 if nothing is in range (5 cm to 2 m)."],
   ["await runloop.sleep_ms(ms)", "Wait without stopping the motors."],
   ["light_matrix.write(text)", "Show text on the hub's 5×5 lights."],
 ];

@@ -22,7 +22,6 @@ function fromPlan(plan: Plan, k: NonNullable<Plan["mech"]>): Mechanism {
     how: k.how, formula: k.formula, tryThis: k.tryThis, engine: k.dynamic ? "dynamic" : "kinematic",
     hand: { ...hand, label: `Motor ${hand.port}` }, programs: k.programs,
     readouts: readings(),
-    dynamics: { clutch: plan.parts.flatMap((p, i) => (p.args?.clutch ? [tag(i)] : [])) },
     trace: plan.parts.flatMap((p, i) => (p.trace ?? []).map(hole => ({ tag: tag(i), hole }))),
     build: () => {
       const project = projectOf(plan);

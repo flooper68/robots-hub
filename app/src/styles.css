@@ -367,6 +367,7 @@ a.recipechip { color: var(--ink); }
 .robotrow { display: grid; grid-template-columns: 168px minmax(0, 1fr) 24px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--row-line); color: var(--ink); }
 .robotrow:hover { background: var(--canvas); color: var(--ink); }
 .robotrow .img { height: 108px; border-radius: 8px; background: var(--canvas); border: 1px solid var(--row-line); position: relative; display: block; }
+.robotrow .img .thumb-wait { position: absolute; inset: 0; display: grid; place-items: center; }
 .robotrow .img img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
 
 .navlabel-link { color: var(--muted); }
@@ -601,6 +602,23 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
 .sitetools { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .sitetools.on { color: var(--ink); }
 
+/* The course ----------------------------------------------------------------- */
+.lessonrow { min-height: 36px; padding: 7px 16px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; align-items: center; color: var(--ink); border-bottom: 1px solid var(--row-line); }
+.lessonrow .mono { font-size: 12px; }
+.lessonrow:hover { background: var(--canvas); color: var(--ink); }
+.lessonrow[aria-current="page"] { background: var(--sel-row); }
+.coursepage { padding: 24px 28px 36px; display: flex; flex-direction: column; gap: 10px; max-width: 980px; }
+.coursepage section { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.unitgrid { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.unitcard { height: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: flex; flex-direction: column; gap: 4px; color: var(--ink); font-size: 12px; }
+.unitcard:hover { border-color: var(--line-strong); color: var(--ink); }
+.unitcard b { font-size: 14px; font-weight: 600; }
+.unitcard .l { font-size: 13px; line-height: 1.45; color: var(--text-2); flex: 1; margin-bottom: 6px; }
+.donebox { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; align-self: flex-start; }
+.lessonnav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-top: 1px solid var(--row-line); padding-top: 16px; }
+.courselink { align-self: flex-start; color: var(--text-2); }
+.courselink:hover { border-color: var(--line-strong); color: var(--ink); }
+
 /* Phones: a library's link is often opened on one -------------------------- */
 @media (max-width: 640px) {
   .split { display: flex; flex-direction: column; }
@@ -620,5 +638,8 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
   .promptbox { flex-wrap: wrap; }
   .promptbox code { flex-basis: 100%; }
   .askbox { padding: 24px 16px; }
+  /* the course is one thing at a time: the list, or a lesson */
+  .course:not(.one) .split-pane:last-child, .course.one .split-pane:first-child { display: none; }
+  .coursepage { padding: 18px 16px 28px; }
   .asklist { max-height: none; }
 }

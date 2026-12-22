@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { FASTENERS, MORE, TURNTABLE } from "../parts/more";
+import { FASTENERS, MORE } from "../parts/more";
 import { HUB_SIZE, MOTOR, SENSOR } from "../parts/specs";
 import type { Placement } from "../projects/types";
 import { placementMatrix, type Mechanism } from "./assemble";
@@ -50,10 +50,13 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
     case "rack": return [box(v(0.1, 0, 0), v(0.35, +a.n / 2 - 0.05, 0.45))];
     case "distance": return [box(v((SENSOR.front + SENSOR.back) / 2, 0, 0), v((SENSOR.front - SENSOR.back) / 2 - 0.05, SENSOR.h / 2 - 0.05, SENSOR.w / 2 - 0.05))];
     case "turntable": {
-      const t = TURNTABLE[+a.teeth], some = (k: "base" | "top") => t[k].map(([r, h, z]) => cyl(v(0, 0, z), r, h));
-      return sub === "top" || sub === "base" ? some(sub) : [...some("base"), ...some("top")];
+      // open in the middle: a ring of teeth, and on each side of it two bars with the pin holes
+      const big = +a.teeth === 60, inner = big ? 1.45 : 0.5, bars = (s: number): Shape[] => [-1, 1].map(k => box(v(0, k * (big ? 2 : 1), s), v(big ? 1.45 : 1.3, H, H)));
+      const ring = (r: number, z: number, h: number): Shape[] => Array.from({ length: 16 }, (_, k) => { const t = (k * Math.PI) / 8; return cyl(v((Math.cos(t) * (r + inner)) / 2, (Math.sin(t) * (r + inner)) / 2, z), (r - inner) / 2, h); });
+      const base = [...bars(-1), ...ring(big ? 3.3 : 1.35, -0.2, 0.25)], top = [...bars(1), ...ring(big ? 3.67 : 1.67, 0.05, 0.4)];
+      return sub === "base" ? base : sub === "top" ? top : [...base, ...top];
     }
-    case "pulley": return [cyl(v(0, 0, 0), 0.9, 0.22)];
+    case "pulley": return [cyl(v(0, 0, 0), 1.45, 0.22)];
     case "wheel": return [cyl(v(0, 0, 0), +a.d / 16, +a.w / 16)];
     case "ball": return [{ kind: "sphere", c: v(0, 0, 0), r: 19 / 16 }];
     case "hframe": return [box(v(0, 2, 0), v(1.45, H, H)), box(v(0, -2, 0), v(1.45, H, H)), box(v(0, 0, 0), v(H, 1.5, H))];
@@ -72,6 +75,7 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
       return [box(v((MOTOR.front - (MOTOR.length - MOTOR.front)) / 2, 0, -MOTOR.height / 2), v(MOTOR.length / 2 - 0.05, w / 2 - 0.05, MOTOR.height / 2 - 0.05))];
     }
     case "hub": return [box(v(0, 0, 0), v(HUB_SIZE.L / 2 - 0.05, HUB_SIZE.H / 2 - 0.05, HUB_SIZE.W / 2 - 0.05))];
+    case "bent": return MORE.bent.boxes(a).map(([x, y]) => cyl(v(x, y, 0), H, H));
     default: return Object.hasOwn(MORE, p.part) ? MORE[p.part].boxes(a).map(([x, y, z, hx, hy, hz]) => box(v(x, y, z), v(hx, hy, hz))) : [];
   }
 }
@@ -127,6 +131,9 @@ export class Collider {
   /** Hinge / slide lines between pairs of bodies: "a:b" → lines (point, direction), at rest. */
   private lines = new Map<string, { p: THREE.Vector3; d: THREE.Vector3 }[]>();
 
+  /** Pins that sit in or against the other part as built: that isn't a collision later either. */
+  private touching = new Set<string>();
+
   constructor(mech: Mechanism, placements: Placement[], include: (i: number) => boolean) {
     for (const [key, body] of mech.bodyOf) {
       const [si, sub] = key.split(":"), i = +si;
@@ -144,6 +151,13 @@ export class Collider {
     };
     for (const j of mech.joints) addLine(j.parent, j.child, j.p, j.dir);
     for (const l of mech.loops) addLine(l.a, l.b, l.p, l.dir);
+    this.parts.forEach((A, x) => this.parts.forEach((B, y) => {
+      if (y <= x || A.fastener === B.fastener || A.body === B.body || !this.lines.has(`${A.body}:${B.body}`)) return;
+      for (const [P, Q] of [[A, B], [B, A]]) {
+        const toQ = Q.local.clone().invert().multiply(P.local), r = new THREE.Vector3();
+        if (P.pts.some(p => { r.copy(p).applyMatrix4(toQ); return Q.shapes.some(s => inside(s, r)); })) { this.touching.add(`${x}:${y}`); return; }
+      }
+    }));
   }
 
   /** Every pair of parts passing through each other, with the bodies posed by `pose` (rest → now). */
@@ -152,7 +166,7 @@ export class Collider {
     const world = this.parts.map(pt => pose(pt.body).clone().multiply(pt.local));
     const inv = world.map(m => m.clone().invert());
     const centres = this.parts.map((pt, k) => pt.centre.clone().applyMatrix4(world[k]));
-    const q = new THREE.Vector3(), r = new THREE.Vector3();
+    const q = new THREE.Vector3(), r = new THREE.Vector3(), M = new THREE.Matrix4();
     for (let x = 0; x < this.parts.length; x++) for (let y = x + 1; y < this.parts.length; y++) {
       const A = this.parts[x], B = this.parts[y];
       if (A.body === B.body) continue;
@@ -160,15 +174,21 @@ export class Collider {
       const lines = this.lines.get(`${A.body}:${B.body}`) ?? [];
       // meshing teeth interleave
       if (A.teeth && B.teeth) continue;
-      // a pin or axle passes through the holes of the parts it joins, wherever those holes are
-      if (lines.length && (A.fastener || B.fastener)) continue;
+      // a pin or axle passes through the holes of the parts it joins; one that only stands in the way (a stop) counts
+      if (lines.length && (A.fastener || B.fastener)) {
+        const f = A.fastener ? x : y, atRest = v(0, 0, 0).applyMatrix4(this.parts[f].local);
+        if (A.fastener && B.fastener) continue;
+        if (lines.some(l => atRest.clone().sub(l.p).cross(l.d).length() < 0.62)) continue;
+        if (this.touching.has(`${x}:${y}`)) continue;
+      }
       // lines are at rest in A's body frame: bring the point back to A's rest pose
       const backA = pose(A.body).clone().invert();
       for (const [P, Q, kP, kQ] of [[A, B, x, y], [B, A, y, x]] as const) {
+        const toQ = M.multiplyMatrices(inv[kQ], world[kP]), far = Q.radius * Q.radius;
         for (const p0 of P.pts) {
+          r.copy(p0).applyMatrix4(toQ);
+          if (r.distanceToSquared(Q.centre) > far || !Q.shapes.some(s => inside(s, r))) continue;
           q.copy(p0).applyMatrix4(world[kP]);
-          r.copy(q).applyMatrix4(inv[kQ]);
-          if (!Q.shapes.some(s => inside(s, r))) continue;
           // near the pin or axle that joins these two: that's the hole, not a collision
           const rest = q.clone().applyMatrix4(backA);
           if (lines.some(l => rest.clone().sub(l.p).cross(l.d).length() < 0.62)) continue;

@@ -1,0 +1,157 @@
+import * as THREE from "three";
+import { placementMatrix } from "../kinematics/assemble";
+import { Build, type Model } from "../library/build";
+import { realColours } from "../library/colours";
+import { orient } from "../library/orient";
+import { PLASTIC } from "../parts/materials";
+import { nameOf } from "../plans/parts";
+import type { World } from "../sim/World";
+import { hasCable, routeCable, SOCKETS } from "./route";
+import type { Component, MechanicDemo, MotorControl, Placement, Project, ProgramDef, Step, V3 } from "./types";
+
+/**
+ * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
+ * `Build` works here too), and what to say about it. The tray at the start, the cables, the port letters
+ * and the programming step at the end are made here.
+ *
+ * x is forward, z is right, y = 0 is the floor.
+ */
+export interface RobotDef {
+  id: string; name: string; blurb: string; time: string; level: "Beginner" | "Beginner+" | "Intermediate" | "Advanced";
+  build: (b: Robot) => void;
+  /** "dynamic": gravity, contact and friction decide what happens. Leave it out when wheels roll and nothing is pushed. */
+  engine?: "dynamic";
+  start?: Project["start"];
+  camera: Project["camera"];
+  /** What the finished-build screen says. */
+  done: string;
+  /** One slider for each motor. `from`: the title of the first step it makes sense in (default: when all is built). */
+  controls: { port: string; label: string; min: number; max: number; from?: string }[];
+  programs: (Omit<ProgramDef, "id" | "needs" | "type" | "check"> & { type?: ProgramDef["type"]; check?: (w: World, m: Model) => string | undefined })[];
+  /** The pieces of the robot, each made in some steps (by title) or of some tagged parts. */
+  components: { name: string; group: string; job: string; port?: string; steps?: string[]; tags?: string[] }[];
+  demos?: { caption: string; code: string; from?: string }[];
+  readouts?: (w: World, m: Model) => { label: string; value: string }[];
+  /** Tags of parts that are meant to swing or roll freely. */
+  free?: string[];
+}
+type More = Partial<Omit<Step, "title" | "goal" | "do">>;
+
+export class Robot extends Build {
+  private more: More[] = [];
+  private does: string[][] = [];
+  private via: Record<string, V3[]> = {};
+  /**
+   * One build step: everything added until the next. `goal` says what is there at the end, `todo` what to do,
+   * one instruction a line. Every part of it joins what is already there.
+   */
+  override step(title: string, goal: string, todo: string[] = [], more: More = {}) { super.step(title, goal); this.does.push(todo); this.more.push(more); return this; }
+  /** Places a port's cable has to pass, when the way it finds by itself is in the way of something that moves. */
+  cable(port: string, via: V3[]) { this.via[port] = via; return this; }
+
+  /**
+   * A drive base in five steps: the hub between two Beam 15s, a medium motor along the outside of each (A left,
+   * B right), wheels on their rotors at the back and, with `front`, two small free ones on legs at the front.
+   *
+   * With 56 mm wheels the side beams are at y = 3.5, z = ±4, their holes at x = −6 … 8. 88 mm wheels lift all of
+   * it by 2. The drive wheels are at x = −4, the front ones at x = 8. The hub's middle is at (0, y + 1.5, 0), its
+   * top 2 higher. Free for more: the insides of both beams at x = 5 … 7 (pins at z = ±3.5), and all of the hub's
+   * other holes. Returns the height of the side beams.
+   */
+  base({ wheel = 56, front = true }: { wheel?: 56 | 88; front?: boolean } = {}): number {
+    const y = wheel / 16, sides = [-1, 1], black = PLASTIC.black;
+    this.step("Pins in the hub", "The hub is the body. Pins along its sides will hold the frame.",
+      ["Lay the hub flat, light matrix up, the Bluetooth button to the front.", "Push 4 black pins into each long side: the lowest hole of each corner column, and the low hole between the column and the middle."],
+      { check: "Eight pins, four on each long side.", tip: "<b>Two pins or more</b> between two parts lock them together. One pin alone would let them swivel." });
+    this.add("hub", [0, y + 1.5, 0], {}, "hub");
+    for (const s of sides) for (const x of [-4, -2, 2, 4]) this.pin([x, y, s * 3.5]);
+    this.step("Side beams", "A long black beam on each side makes the chassis.", ["Press a black Beam 15 onto the pins on each side, sticking out 3 holes past the front of the hub."], { check: "Both beams stick out equally far." });
+    this.beam(15, [-6, y, -4], [0, 0, 0], black, "railA").beam(15, [-6, y, 4], [0, 0, 0], black, "railB");
+    this.step("Drive motors", "A medium motor along the outside of each beam, rotors facing out at the back.",
+      ["Push 2 black pins into the outside of each beam: holes 2 and 10 from the back.", "Lay a medium motor along each beam, white end at the back, rotor facing out, and press its bottom holes onto the pins."],
+      { mechanism: "diff", check: "The two motors are mirror images.", tip: "<b>Mirror images</b> matter: to drive forwards the left motor turns one way and the right one the other. motor_pair handles that for you." });
+    for (const s of sides) {
+      for (const x of [-5, 3]) this.pin([x, y, s * 4.5]);
+      this.add("motorM", [-4, y, s * 7.5], { rot: orient([-1, 0, 0], [0, -s, 0]), args: { port: s < 0 ? "A" : "B" } }, s < 0 ? "motorA" : "motorB");
+    }
+    this.step("Drive wheels", "A wheel on each motor.", ["Push a grey Axle 5 into the cross hole in the middle of each rotor, 3 holes deep, so that 2 stick out.", "Press a wheel onto each axle, up to the motor."],
+      { mechanism: "wheel", check: "Each wheel turns with its rotor and doesn't rub the motor." });
+    for (const s of sides) { this.axle(5, [-4, y, s * 7.9]); this.add("wheel", [-4, y, s * 9.425], { args: { d: wheel, w: 14 } }, s < 0 ? "wheelA" : "wheelB"); }
+    if (!front) return y;
+    this.step("Front wheels", "Two small wheels that turn freely keep the front up.",
+      [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
+        `Push a long pin through the leg's corner hole and the beam, and hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its end, inside: a second leg.`,
+        "Slide a small wheel onto an Axle 6 between two half bushes, at one end.", "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end."],
+      { check: "All four wheels touch the table, and the small ones spin freely without sliding out.", tip: "<b>Free wheels</b> sit on axles in round holes, so they spin by themselves as the robot rolls. Two legs hold the axle in two places, so it can't lean. When it turns on the spot they have to skid a little: that is why they are small and narrow." });
+    for (const s of sides) {
+      for (const x of wheel === 56 ? [5, 7] : [6, 7]) this.pin([x, y, s * 4.5]);
+      if (wheel === 56) this.add("lbeam", [8, y, s * 5], { rot: orient([0, -1, 0], [-1, 0, 0]), args: { a: 3, b: 5, color: PLASTIC.azure } });
+      else this.add("lbeam", [8, y, s * 5], { rot: orient([-1, 0, 0], [0, -1, 0]), args: { a: 3, b: 5, color: PLASTIC.azure } });
+      this.add("longPin", [8, y, s * 4]).beam(wheel === 56 ? 3 : 5, [8, y, s * 3], [0, 0, -Math.PI / 2], PLASTIC.lightGrey);
+      this.axle(6, [8, 1.5, s * 4.5]).bush([8, 1.5, s * 2]);
+      for (const z of [5.75, 7.25]) this.add("halfBush", [8, 1.5, s * z]);
+      this.add("wheel", [8, 1.5, s * 6.5], { args: { d: 24, w: 7 } }, s < 0 ? "frontA" : "frontB");
+    }
+    return y;
+  }
+
+  finish(def: RobotDef): Model & { cables: number } {
+    if (!this.marks.length || this.marks[0].from > 0) throw new Error(`${def.id}: call step() before adding parts`);
+    realColours(this.P);
+    const steps: Step[] = [{ title: "Find all the parts", tray: true, goal: `Everything for the ${def.name.toLowerCase()}, laid out.`, do: ["Charge the hub first."] }];
+    this.marks.forEach((m, k) => {
+      this.P.slice(m.from, this.marks[k + 1]?.from).forEach(p => { p.step = steps.length; });
+      steps.push({ title: m.title, goal: m.goal, do: this.does[k], ...this.more[k] });
+    });
+    // cables: one from every motor and sensor
+    const devices = this.P.map((p, i) => ({ p, i })).filter(x => hasCable(x.p.part) && !x.p.prop), cables = steps.length, ports: Record<string, string> = { A: "", B: "", C: "", D: "", E: "", F: "" };
+    for (const { p, i } of devices) {
+      const port = String(p.args?.port ?? "");
+      if (!(port in SOCKETS)) throw new Error(`${def.id}: ${nameOf(p)} (#${i}) has no port`);
+      if (ports[port]) throw new Error(`${def.id}: two things in port ${port}`);
+      ports[port] = nameOf(p);
+      this.P.push({ step: cables, part: "cable", pos: [0, 0, 0], args: { to: port, pts: JSON.stringify(routeCable(this.P, i, port, this.via[port])) } });
+    }
+    steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${nameOf(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves once by hand: no cable gets caught or pulled tight." });
+    steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
+    this.P.forEach(p => { if (p.prop) p.step = steps.length - 1; });
+    this.hinges();
+    this.mesh();
+    const project = { id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, placements: this.P, steps, camera: def.camera, controls: [], programs: [], components: [] } as Project;
+    return { project, step: cables, camera: def.camera, tags: this.tags, cables };
+  }
+}
+
+/** A robot for the library. It is only put together when somebody looks at it. */
+export function robot(def: RobotDef): Project {
+  let model: (Model & { cables: number }) | undefined;
+  const make = () => { if (!model) { const b = new Robot(); def.build(b); model = b.finish(def); } return model; };
+  const stepOf = (title: string) => { const k = make().project.steps.findIndex(s => s.title === title); if (k < 0) throw new Error(`${def.id}: no step called "${title}"`); return k; };
+  const tagged = (t: string) => { const i = make().tags[t]; if (i === undefined) throw new Error(`${def.id}: no part tagged "${t}"`); return i; };
+  const lazy: { [K in keyof Project]?: () => Project[K] } = {
+    placements: () => make().project.placements,
+    steps: () => make().project.steps,
+    controls: () => def.controls.map((c): MotorControl => ({ port: c.port, label: c.label, min: c.min, max: c.max, fromStep: c.from ? stepOf(c.from) : make().cables - 1 })),
+    mechanics: () => def.demos?.map((d): MechanicDemo => ({ caption: d.caption, code: d.code, fromStep: d.from ? stepOf(d.from) : make().cables - 1 })),
+    components: () => def.components.map((c, k): Component => {
+      const steps = new Set((c.steps ?? []).map(stepOf)), parts = new Set((c.tags ?? []).map(tagged)), P = make().project.placements;
+      const dev = c.port ? P.find(p => p.args?.port === c.port) : P.find((p, i) => p.part === "hub" && (parts.has(i) || steps.has(p.step)));
+      return {
+        ref: `${def.id.slice(0, 2).toUpperCase()}-${String(k + 1).padStart(2, "0")}`, name: c.name, group: c.group, job: c.job, port: c.port, device: dev && nameOf(dev),
+        match: (p: Placement, i: number) => p.part !== "cable" && !p.prop && (parts.has(i) || steps.has(p.step) || (!!c.port && p.args?.port === c.port)),
+      };
+    }),
+    labels: () => {
+      const { project: { placements: P }, cables } = make(), H = placementMatrix(P.find(p => p.part === "hub")!), used = new Set(P.filter(p => p.part === "cable").map(p => p.args!.to));
+      return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
+    },
+    free: () => def.free?.map(tagged),
+  };
+  const out = {
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, camera: def.camera, done: def.done, code: def.programs[0].code,
+    programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
+    readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
+  } as unknown as Project;
+  for (const [k, get] of Object.entries(lazy)) Object.defineProperty(out, k, { get, enumerable: true });
+  return out;
+}
