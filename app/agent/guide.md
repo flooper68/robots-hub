@@ -43,7 +43,7 @@ codex mcp add robots-hub -- node /full/path/robots-hub.mjs mcp
 <!-- /local -->
 ## The way to work
 
-1. `examples` lists 37 mechanisms and 4 robots that work. Start from the closest one when there is one: `add_item` with `from`.
+1. `examples` lists 50 mechanisms and 10 robots that work. Start from the closest one when there is one: `add_item` with `from`.
 2. Otherwise `add_item` with `"from": "motor"`, which gives a large motor behind a beam, with an axle through both. If the beam is too short, make it longer: `change` with `"set": [{"index": 0, "args": {"n": 13}}]`.
 3. Add parts with `place`, a few at a time: first the pin or axle, then what hangs on it. Read what it says back: `joins` is how many of the part's own holes, pins and axles meet something, `joinedTo` is what they meet, and `problems` should be empty. Look at `pos` and `rot` too, because a part can join well and still be upside down.
 4. `motion` turns the motor and says what moves, how far, and what runs into something on the way. Compare that with what the mechanism should do. A mechanism that passes `check` can still do nothing. Turn it far enough for the slowest part to go round once: with 9 to 1 that is 3240°.
@@ -167,7 +167,7 @@ link {"name": "Gears for beginners"}
 <!-- local -->
 ## Give it to the person
 
-- `link` puts the whole library in the link, after the `#`, which browsers don't send to a server. One mechanism takes about a thousand characters, and all 37 of the app's own about 21 thousand.
+- `link` puts the whole library in the link, after the `#`, which browsers don't send to a server. One mechanism takes about a thousand characters, and all 50 of the app's own about 30 thousand.
 - For a big library, or one that will change, the file can go online, for example in a public GitHub repository. Then `link` with `"url"` gives a link to that. Only put it online if the person asks you to.
 - The app shows the name, the author and the contents, and asks before it opens a library. After that it is kept in that browser.
 - Leave `by` empty unless the person told you which name to show. Everybody with the link sees it.

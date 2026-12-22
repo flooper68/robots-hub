@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const site = 'https://robots.flooper.me';
 // the app's own files are checked by its bundler; its hash routes are listed here
-const APP_ROUTES = /^#\/(build(\/(forklift|rover|windmill|grabber))?|robot\/(forklift|rover|windmill|grabber)|code\/[PRWG]0[123]|program|play\/\d+|mechanisms(\/[a-z0-9]+)?|parts(\/checklist)?|libraries|anatomy|audit)$/;
+const robots = readdirSync(new URL('../app/src/projects', import.meta.url)).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).join('|');
+const APP_ROUTES = new RegExp(String.raw`^#\/(build(\/(${robots}))?|robot\/(${robots})|course(\/[a-z0-9-]+)?|code\/[A-Z]+0[1-9]|program|play\/\d+|mechanisms(\/[a-z0-9]+)?|parts(\/checklist)?|libraries|anatomy|audit)$`);
 
 const pages = readdirSync(dist, { recursive: true }).map(String).filter(f => f.endsWith('.html') && !f.startsWith('app/'));
 const idsOf = new Map();

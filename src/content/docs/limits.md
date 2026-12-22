@@ -16,7 +16,7 @@ Both fixes came from building the real thing. A guide is hooked round one mast, 
 - **Weight and strength.** On exact kinematics nothing is heavy, and nothing tips over. With gravity and contact it does, but a beam still doesn't bend and a pin still doesn't pull out.
 - **Skipping gears.** Teeth always mesh, in the physics engine too. Only the clutch gear can slip.
 - **Wheel slip.** On exact kinematics a robot goes exactly as far as its wheels turn. On a real floor, distances and quarter turns need adjusting.
-- **Motor behaviour.** Torque and friction are approximate. Acceleration is ignored, and so is the battery.
+- **Motor behaviour.** Torque and friction are approximate, and the battery is always full.
 - **Collisions while driving.** Robots on exact kinematics don't check for them. The rover can drive through its box if the program tells it to.
 - **Sensor trouble.** The sensors have no noise and no drift, and they only see what is in the scene. A real distance sensor sees your furniture, and a real colour sensor cares about the lamp.
 - **Cables.** They are drawn on the built-in robots, but they don't pull, catch or fall out.
