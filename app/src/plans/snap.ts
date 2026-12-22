@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { placementMatrix } from "../kinematics/assemble";
 import { inside, sample, type Shape } from "../kinematics/collide";
 import type { ConnKind } from "../kinematics/connectors";
+import { FASTENERS } from "../parts/more";
 import { SPECS } from "../parts/specs";
 import type { PartRef, Placement, V3 } from "../projects/types";
 import { allSolids, boxOf, v3, type PlanPart } from "./plan";
@@ -96,12 +97,12 @@ const TURNS: THREE.Quaternion[] = (() => {
 })();
 
 interface Solid { m: THREE.Matrix4; inv: THREE.Matrix4; shapes: Shape[]; pts: THREE.Vector3[]; c: THREE.Vector3; r: number }
-const FASTENERS = new Set(["pin", "longPin", "axlePin", "axle", "bush", "cable", "belt", "ld", "ball"]);
+const INSIDE = new Set([...FASTENERS, "cable", "belt", "ld", "ball"]);
 const TEETH = new Set(["gear", "rack", "qrack", "pulley"]);
 const pointCache = new Map<string, THREE.Vector3[]>();
 /** Something solid: what other parts can't be inside of. Pins and axles are, but they live in holes. */
 export function solid(p: PartRef, m: THREE.Matrix4): Solid | null {
-  if (FASTENERS.has(p.part)) return null;
+  if (INSIDE.has(p.part)) return null;
   const shapes = allSolids(p);
   if (!shapes.length) return null;
   const key = p.part + JSON.stringify([p.args?.n, p.args?.a, p.args?.b, p.args?.teeth, p.args?.d, p.args?.w]);

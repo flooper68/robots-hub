@@ -22,6 +22,19 @@ export function Block({ x, y, z, color }: { x: number; y: number; z: number; col
   return <RoundedBox args={[x, y, z]} radius={Math.min(0.08, x / 4, y / 4, z / 4)} material={m} castShadow receiveShadow />;
 }
 
+/**
+ * Coloured tape on the floor: a strip `x` by `z`, or a bend of a track: a ring of radius `r` and width `w`
+ * from angle `from` to `to` (degrees, 0 along x, 90 along −z). Drawn just above the floor.
+ */
+export function Tape({ x, z, r, w = 2, from = 0, to = 360, color }: { x?: number; z?: number; r?: number; w?: number; from?: number; to?: number; color?: string }) {
+  const m = useMat(color ?? PLASTIC.black, "matte"), rad = Math.PI / 180;
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} material={m} receiveShadow>
+      {r ? <ringGeometry args={[+r - +w / 2, +r + +w / 2, 48, 1, +from * rad, (+to - +from) * rad]} /> : <planeGeometry args={[+(x ?? 2), +(z ?? 2)]} />}
+    </mesh>
+  );
+}
+
 /** Wide cardboard box (3 deep × 8 tall × 14 wide), centred on x/z, bottom at y = 0. */
 export function Crate() {
   const card = useMat(PLASTIC.cardboard, "matte");

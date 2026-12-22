@@ -4,6 +4,7 @@ import { glyph } from "./font5x5";
 import { MatrixContext } from "./electronics";
 import { ldrawBasis, LDrawPart, preloadParts } from "./ldraw";
 import { PLASTIC, useMat } from "./materials";
+import { MORE } from "./more";
 import { HUB_SIZE, MOTOR } from "./specs";
 
 /**
@@ -67,6 +68,22 @@ export function RealWheel({ d }: { d: number }) {
   );
 }
 
+/** The pins that turn freely, and the axle-pins. */
+const SMOOTH: Record<string, [string, string]> = { smoothPin: ["3673", PLASTIC.lightGrey], smoothLongPin: ["39888", PLASTIC.tan], smoothAxlePin: ["3749", PLASTIC.tan], axlePin3: ["18651", PLASTIC.black] };
+export function RealFastener({ part }: { part: string }) {
+  if (part === "halfBush") return <LDrawPart id="32123b" color={PLASTIC.yellow} colors={PALETTE} align={SAME} />;
+  // LDraw draws the axle-pins with the axle end at −x, except the long one
+  return <LDrawPart id={SMOOTH[part][0]} color={SMOOTH[part][1]} colors={PALETTE} align={ALONG_Z} finish="matte" />;
+}
+/** A part from parts/more.ts; a turntable is two files, one for each half. */
+export function RealMore({ part, args, body }: { part: string; args: Record<string, string | number>; body?: string }) {
+  const m = MORE[part], align = ldrawBasis(...m.basis(args)), color = (args.color as string | undefined) ?? m.color;
+  const piece = (id: string) => <LDrawPart id={id} color={color} colors={PALETTE} align={align} />;
+  if (part !== "turntable") return piece(m.id(args));
+  const base = +args.teeth === 60 ? "18939" : "99009";
+  return <group>{body !== "top" && piece(base)}{body !== "base" && piece(m.id(args))}</group>;
+}
+
 /** Any part from the library, as LDraw draws it (the parts library shows the whole set this way). */
 export function RealAny({ id, hex }: { id: string; hex?: string }) {
   return <LDrawPart id={id} color={hex} colors={PALETTE} align={SAME} />;
@@ -87,8 +104,8 @@ export const QRACK = ldrawBasis(X, [0, 0, -1], [0, -1, 0]);
 export function RealHFrame({ color }: { color?: string }) { return <LDrawPart id="14720" color={color ?? PLASTIC.lightGrey} colors={PALETTE} align={QRACK} />; }
 export function RealQuarterRack({ color }: { color?: string }) { return <LDrawPart id="24121" color={color ?? PLASTIC.black} colors={PALETTE} align={QRACK} />; }
 
-export function RealRack() {
-  return <LDrawPart id="64781" color={PLASTIC.black} colors={PALETTE} align={ldrawBasis(Y, nX, Z)} />;
+export function RealRack({ n = 13 }: { n?: number }) {
+  return <LDrawPart id={n === 7 ? "87761" : "64781"} color={PLASTIC.black} colors={PALETTE} align={ldrawBasis(Y, nX, Z)} />;
 }
 
 // hub: LDraw width x, length z (Bluetooth end at +z), bottom at y 0 → ours length x (Bluetooth +x), width z, centred

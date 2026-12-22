@@ -2,17 +2,18 @@ import { KIT } from "../library/kit";
 import { partInfo, PART_CATS, type PartCat } from "../library/parts";
 import { partLdraw, partName } from "../parts/catalog";
 import { PLASTIC } from "../parts/materials";
+import { MORE } from "../parts/more";
 import { AXLE_ID, BEAM_ID, GEAR_ID, LBEAM_ID } from "../parts/real";
 import type { PartRef } from "../projects/types";
 
 type Args = Record<string, string | number>;
 
 /** Parts that plug into the hub, and the hub. */
-export const DEVICES = new Set(["hub", "motorM", "motorL", "distance"]);
+export const DEVICES = new Set(["hub", "motorM", "motorL", "distance", "colour", "force"]);
 export const needsPort = (part: string) => DEVICES.has(part) && part !== "hub";
 export const PORTS = ["A", "B", "C", "D", "E", "F"];
 /** Small parts you add several of in a row. */
-export const SMALL = new Set(["pin", "longPin", "axlePin", "bush"]);
+export const SMALL = new Set(["pin", "longPin", "axlePin", "bush", "smoothPin", "smoothLongPin", "smoothAxlePin", "axlePin3", "halfBush"]);
 
 export const nameOf = (p: PartRef) => partName(p);
 /** "2 × black pin", "beam 15 (black)" … each different part once. */
@@ -31,16 +32,17 @@ export const PALETTE_PARTS: PartRef[] = [
   { part: "hub" }, { part: "motorM" }, { part: "motorL" }, { part: "distance" },
   beam(3, PLASTIC.yellow), beam(5, PLASTIC.magenta), beam(7, PLASTIC.azure), beam(9, PLASTIC.black), beam(11, PLASTIC.magenta), beam(13, PLASTIC.azure), beam(15, PLASTIC.black),
   { part: "lbeam", args: { a: 2, b: 4, color: PLASTIC.yellow } }, { part: "lbeam", args: { a: 3, b: 5, color: PLASTIC.azure } }, { part: "beam2", args: { color: PLASTIC.azure } }, { part: "link" }, { part: "hframe", args: { color: PLASTIC.lightGrey } },
-  { part: "pin" }, { part: "longPin" }, { part: "axlePin" }, { part: "bush" },
+  { part: "pin" }, { part: "longPin" }, { part: "axlePin" }, { part: "bush" }, { part: "smoothPin" }, { part: "smoothLongPin" }, { part: "smoothAxlePin" }, { part: "axlePin3" }, { part: "halfBush" },
   ...[2, 3, 4, 5, 6, 7, 8, 9, 11, 12].map(axle),
-  gear(12), gear(20), gear(28), gear(36), { part: "rack", args: { n: 13 } }, { part: "qrack", args: { color: PLASTIC.black } },
+  gear(12), gear(20), gear(28), gear(36), { part: "rack", args: { n: 13 } }, { part: "rack", args: { n: 7 } }, { part: "qrack", args: { color: PLASTIC.black } },
   { part: "wheel", args: { d: 24, w: 7 } }, { part: "wheel", args: { d: 56, w: 14 } }, { part: "wheel", args: { d: 88, w: 14 } }, { part: "pulley" },
+  ...Object.entries(MORE).flatMap(([part, m]) => m.sizes.map(s => (Object.keys(s.args).length ? { part, args: s.args } : { part }))),
 ];
 export const paletteCat = (p: PartRef): PartCat => (p.part === "beam2" || p.part === "link" ? "Beams" : p.part === "hframe" ? "Frames" : p.part === "qrack" ? "Gears" : p.part === "pulley" ? "Wheels" : partInfo(p).cat);
 export const paletteCats = PART_CATS.filter(c => PALETTE_PARTS.some(p => paletteCat(p) === c));
 
 export const COLOURS: [string, string][] = [["black", PLASTIC.black], ["white", PLASTIC.white], ["grey", PLASTIC.lightGrey], ["dark grey", PLASTIC.darkGrey], ["yellow", PLASTIC.yellow], ["azure", PLASTIC.azure], ["blue", PLASTIC.blue], ["magenta", PLASTIC.magenta], ["red", PLASTIC.red]];
-export const hasColour = (part: string) => ["beam", "lbeam", "beam2", "hframe", "qrack"].includes(part);
+export const hasColour = (part: string) => ["beam", "lbeam", "beam2", "hframe", "qrack", "tbeam", "block3"].includes(part);
 
 /** The sizes a part can be changed to, as [label, args]. */
 export function sizesOf(p: PartRef): [string, Args][] {
@@ -50,17 +52,18 @@ export function sizesOf(p: PartRef): [string, Args][] {
     case "axle": return Object.keys(AXLE_ID).map(n => [`${n} long`, { length: +n }]);
     case "gear": return Object.keys(GEAR_ID).map(n => [`${n} teeth`, { teeth: +n }]);
     case "wheel": return [["24 mm", { d: 24, w: 7 }], ["56 mm", { d: 56, w: 14 }], ["88 mm", { d: 88, w: 14 }]];
-    default: return [];
+    case "rack": return [["13 long", { n: 13 }], ["7 long", { n: 7 }]];
+    default: { const s = Object.hasOwn(MORE, p.part) ? MORE[p.part].sizes : []; return s.length > 1 ? s.map(x => [x.label, x.args]) : []; }
   }
 }
 
 /** How many of a part's shape the two sets hold together, in any colour; null when it isn't listed. */
 export function inSets(p: PartRef): number | null {
-  const id = p.part === "axlePin" ? "43093" : partLdraw(p).ids[0];
+  const id = partLdraw(p).ids[0];
   const items = KIT.filter(k => k.ldraw === id);
   return items.length ? items.reduce((n, k) => n + k.qty.core + k.qty.expansion, 0) : null;
 }
-export const shapeKey = (p: PartRef) => (p.part === "axlePin" ? "43093" : partLdraw(p).ids[0]) ?? p.part;
+export const shapeKey = (p: PartRef) => partLdraw(p).ids[0] ?? p.part;
 
 // --- reading a part from a file --------------------------------------------------------
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -82,12 +85,15 @@ const colour = { "color?": hex };
 const RULES: Record<string, Record<string, Rule>> = {
   hub: {}, motorM: { "port?": oneOf(PORTS) }, motorL: { "port?": oneOf(PORTS) }, distance: { "port?": oneOf(PORTS) },
   beam: { n: oneOf([...nums(BEAM_ID), 4]) /* some of the library's arms are 4 holes long; checkPlan says no set has one */, "density?": num(0.1, 20), ...colour }, lbeam: { a: oneOf([2, 3]), b: oneOf([4, 5]), ...colour }, beam2: colour, link: {}, hframe: colour,
-  pin: {}, longPin: {}, axlePin: {}, bush: {}, axle: { length: oneOf(nums(AXLE_ID)), ...colour },
-  gear: { teeth: oneOf(nums(GEAR_ID)), "clutch?": oneOf([0, 1]), "ratchet?": oneOf([0, 1]) }, rack: { n: oneOf([13]) }, qrack: colour,
+  colour: { "port?": oneOf(PORTS) }, force: { "port?": oneOf(PORTS) },
+  pin: {}, longPin: {}, smoothPin: {}, smoothLongPin: {}, smoothAxlePin: {}, axlePin3: {}, halfBush: {}, axlePin: {}, bush: {}, axle: { length: oneOf(nums(AXLE_ID)), ...colour },
+  gear: { teeth: oneOf(nums(GEAR_ID)), "clutch?": oneOf([0, 1]), "ratchet?": oneOf([0, 1]) }, rack: { n: oneOf([13, 7]) }, qrack: colour,
   wheel: { d: oneOf([24, 56, 88]), w: num(1, 40) }, pulley: {}, belt: { len: num(1, 60), "r?": num(0.2, 5), "crossed?": oneOf([0, 1]), ...colour },
   ball: {}, cable: { pts: cablePts },
   ld: { id: v => (KIT.some(k => k.ldraw && k.ldraw === v) ? (v as string) : undefined), "hex?": hex, "code?": num(0, 100000), "name?": text, "cat?": oneOf(PART_CATS) },
 };
+
+for (const [part, m] of Object.entries(MORE)) if (!RULES[part]) RULES[part] = { ...Object.fromEntries(Object.keys(m.sizes[0].args).map(k => [k, oneOf(m.sizes.map(s => s.args[k]))])), ...colour };
 
 /** A part read from outside: only known parts with sensible arguments get in. Returns what is wrong instead, as text. */
 export function readPart(part: unknown, args: unknown): PartRef | string {
@@ -102,5 +108,6 @@ export function readPart(part: unknown, args: unknown): PartRef | string {
     out[name] = ok;
   }
   if (part === "lbeam" && !LBEAM_ID[`${out.a}x${out.b}`]) return `there is no ${out.a} × ${out.b} L-beam`;
+  if (part === "frame" && !MORE.frame.sizes.some(s => s.args.l === out.l && s.args.w === out.w)) return `there is no ${out.w} × ${out.l} frame`;
   return Object.keys(out).length ? { part, args: out } : { part };
 }

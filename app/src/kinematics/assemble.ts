@@ -57,6 +57,8 @@ export interface GearCoupling {
   slideMin?: number; slideMax?: number;
   /** k is for a turn about driverAxis moving the follower along / about followerAxis. */
   driverAxis: THREE.Vector3; followerAxis: THREE.Vector3;
+  /** Where the driver's and the follower's centres are, at rest. */
+  at: THREE.Vector3; to: THREE.Vector3;
 }
 
 export interface WheelInfo { body: number; center: THREE.Vector3; axis: THREE.Vector3; r: number; grounded: boolean }
@@ -143,7 +145,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
       });
     }
     for (const j of spec.internal ?? []) {
-      raw.push({ a: ids[j.a], b: ids[j.b], type: "motor", p: new THREE.Vector3(...j.pos).applyMatrix4(M), dir: new THREE.Vector3(...j.axis).applyMatrix3(R).normalize(), port: pl.args?.port as string | undefined });
+      raw.push({ a: ids[j.a], b: ids[j.b], type: j.kind === "motor" ? "motor" : "revolute", p: new THREE.Vector3(...j.pos).applyMatrix4(M), dir: new THREE.Vector3(...j.axis).applyMatrix3(R).normalize(), port: pl.args?.port as string | undefined });
     }
   });
 
@@ -174,7 +176,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
   }
   for (const m of males) {
     const pl = placements[m.placement];
-    if (pl.part === "axle" || pl.part === "cable") continue;
+    if (m.optional || pl.part === "axle" || pl.part === "cable") continue;
     const hits = maleHits.get(m)?.size ?? 0;
     if (hits < 1) faults.push({ kind: "empty", parts: [m.placement] }), issues.push(`Pin #${m.placement} (${pl.part}) isn't in any hole.`);
   }
@@ -314,12 +316,12 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
       const v = g.A.clone().cross(contact.clone().sub(g.P));
       const k = v.dot(rk.D) * RACK_SCALE; // one tooth of the gear moves the rack one 3.2 mm tooth
       // rack slides by s ⇒ contact param = along − s, must stay on the teeth
-      couplings.push({ driver: gb, follower: rb, k, kind: "rack", slideMin: along - len + 0.3, slideMax: along - 0.3, driverAxis: g.A.clone(), followerAxis: rk.D.clone() });
+      couplings.push({ driver: gb, follower: rb, k, kind: "rack", slideMin: along - len + 0.3, slideMax: along - 0.3, driverAxis: g.A.clone(), followerAxis: rk.D.clone(), at: g.P.clone(), to: rk.P.clone() });
     }
     for (const g2 of gears) {
       if (g2 === g || find(g2) === find(g)) continue;
       const k = meshRatio(g, g2);
-      if (k !== null) couplings.push({ driver: find(g), follower: find(g2), k, kind: "gear", driverAxis: g.A.clone(), followerAxis: g2.A.clone() });
+      if (k !== null) couplings.push({ driver: find(g), follower: find(g2), k, kind: "gear", driverAxis: g.A.clone(), followerAxis: g2.A.clone(), at: g.P.clone(), to: g2.P.clone() });
     }
   }
   // belts: the two pulleys at a belt's ends turn the same way
@@ -333,7 +335,7 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
     if (!p1 || !p2 || find(p1) === find(p2)) { if (i < j && (!p1 || !p2)) issues.push(`Belt #${e1.placement} isn't on two pulleys.`); continue; }
     // a crossed belt (a figure of eight) turns the second pulley the other way
     const crossed = placements[e1.placement].args?.crossed ? -1 : 1;
-    couplings.push({ driver: find(p1), follower: find(p2), k: ((p1.r ?? 1) / (p2.r ?? 1)) * Math.sign(p1.A.dot(p2.A)) * crossed, kind: "belt", driverAxis: p1.A.clone(), followerAxis: p2.A.clone() });
+    couplings.push({ driver: find(p1), follower: find(p2), k: ((p1.r ?? 1) / (p2.r ?? 1)) * Math.sign(p1.A.dot(p2.A)) * crossed, kind: "belt", driverAxis: p1.A.clone(), followerAxis: p2.A.clone(), at: p1.P.clone(), to: p2.P.clone() });
   }
   const wheels: WheelInfo[] = conns.filter(c => c.kind === "wheel").map(c => ({ body: find(c), center: c.P.clone(), axis: c.A.clone(), r: c.r ?? 1, grounded: Math.abs(c.P.y - (c.r ?? 1)) < 0.2 }));
   const sensors: SensorInfo[] = conns.filter(c => c.kind === "sensor").map(c => ({ body: find(c), pos: c.P.clone(), dir: c.A.clone(), placement: c.placement }));

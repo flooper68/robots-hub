@@ -1,14 +1,17 @@
 import * as THREE from "three";
-import { assemble, type Mechanism } from "../kinematics/assemble";
+import { assemble, placementMatrix, type Mechanism } from "../kinematics/assemble";
 import { Solver } from "../kinematics/solve";
 import { specOf } from "../parts/catalog";
 import type { Project } from "../projects/types";
 import { SimHub, type Port } from "./hub";
 import type { Dynamics } from "./dynamics";
-import { Collider } from "../kinematics/collide";
+import { Collider, sample, shapesOf } from "../kinematics/collide";
+import { Senses } from "./sense";
 
 /** Distance sensor limits, like the real one. */
 const SENSOR_MIN_MM = 40, SENSOR_MAX_MM = 2000;
+/** The hub's colour numbers, in words. */
+export const COLOUR_NAMES: Record<number, string> = { 0: "black", 1: "magenta", 2: "purple", 3: "blue", 4: "azure", 5: "turquoise", 6: "green", 7: "yellow", 8: "orange", 9: "red", 10: "white" };
 /** Height of a pallet's deck underside above the floor (studs). */
 const DECK_BOTTOM = 2.2;
 
@@ -34,10 +37,10 @@ export class World {
   /** Rest-pose boxes of every part, filled in by the 3D view after it mounts. */
   boxes: PartBox[] = [];
   payloadBox = new THREE.Box3();
-  /** The pallet's 3D object, for the distance sensor to look at. */
-  payloadObject: THREE.Object3D | null = null;
   private reached: Record<string, number> = {};
-  private raycaster = new THREE.Raycaster();
+  private senses: Senses;
+  /** For each force sensor (by placement): how far its button reaches, with what is on it, and those parts. */
+  private buttons = new Map<number, { len: number; parts: Set<number> }>();
 
   /** Parts can't pass through each other: a move that would make them is refused, like a jam. */
   private collider: Collider | null = null;
@@ -52,9 +55,28 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, distance: port => this.distance(port) });
+    this.hub = new SimHub({ motors, distance: port => this.distance(port), colour: port => this.colour(port), force: port => this.force(port) });
+    const here = (i: number) => project.placements[i].step <= step;
+    this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4());
+    project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
     if (opts.solid) this.collider = new Collider(this.mech, project.placements, i => project.placements[i].step <= step);
+    this.setBoxes(this.solidBoxes(here));
+    project.placements.forEach(p => { if (p.prop && (p.part === "crate" || p.part === "pallet")) { const [x, y, z] = p.part === "crate" ? [1.5, 8, 7] : [3, 2.6, 7.25]; this.payloadBox.union(new THREE.Box3(new THREE.Vector3(-x, 0, -z), new THREE.Vector3(x, y, z)).applyMatrix4(placementMatrix(p))); } });
     if (opts.atStart) this.resetToStart(); else this.solver.update({});
+  }
+  /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
+  private solidBoxes(here: (i: number) => boolean): PartBox[] {
+    const out: PartBox[] = [];
+    for (const [key, body] of this.mech.bodyOf) {
+      const [si, sub] = key.split(":"), i = +si, p = this.project.placements[i];
+      if (!here(i) || p.prop) continue;
+      const m = placementMatrix(p);
+      for (const s of shapesOf(p, sub === "main" ? undefined : sub)) {
+        const pts = sample(s).map(q => q.applyMatrix4(m));
+        out.push({ body, placement: i, box: new THREE.Box3().setFromPoints(pts), pts: new Float32Array(pts.flatMap(q => [q.x, q.y, q.z])) });
+      }
+    }
+    return out;
   }
 
   /** Put the robot at the program's start position with all motors at 0. */
@@ -181,23 +203,47 @@ export class World {
     this.wasUnder = under;
   }
 
-  // --- distance sensor: a ray from its eyes into the scenery ----------------------
+  // --- sensors (sim/sense.ts) ------------------------------------------------------
+  /** The eyes of the sensor on a port, where they are now. */
+  private eyes(part: string, name: string, port: Port) {
+    const at = this.project.placements.findIndex(p => p.part === part && p.args?.port === port && p.step <= this.step);
+    const eyes = this.mech.sensors.filter(x => x.placement === at);
+    if (!eyes.length) throw new Error(`ENODEV: no ${name} sensor on port ${port}`);
+    return { at, eyes: eyes.map(s => { const M = this.bodyMatrix(s.body); return { from: s.pos.clone().applyMatrix4(M), dir: s.dir.clone().transformDirection(M) }; }) };
+  }
+  /** Millimetres to what is in front, −1 when nothing is in range. */
   distance(port: Port): number {
-    const sp = this.project.placements.findIndex(p => p.part === "distance" && p.args?.port === port && p.step <= this.step);
-    const eyes = this.mech.sensors.filter(x => x.placement === sp);
-    if (!eyes.length) throw new Error(`ENODEV: no distance sensor on port ${port}`);
-    if (!this.payloadObject) return -1;
-    this.payloadObject.updateMatrixWorld(true);
-    let best = Infinity;
-    for (const s of eyes) {
-      const M = this.bodyMatrix(s.body);
-      this.raycaster.set(s.pos.clone().applyMatrix4(M), s.dir.clone().transformDirection(M));
-      this.raycaster.far = SENSOR_MAX_MM / 8;
-      const hit = this.raycaster.intersectObject(this.payloadObject, true)[0];
-      if (hit) best = Math.min(best, hit.distance * 8);
-    }
-    if (!isFinite(best) || best < SENSOR_MIN_MM) return -1;
-    return Math.round(best);
+    const { at, eyes } = this.eyes("distance", "distance", port);
+    const best = Math.min(...eyes.map(e => (this.senses.look(e.from, e.dir, SENSOR_MAX_MM / 8, new Set([at]))?.d ?? Infinity) * 8));
+    return !isFinite(best) || best < SENSOR_MIN_MM ? -1 : Math.round(best);
+  }
+  colour(port: Port) { const { at, eyes } = this.eyes("colour", "colour", port); return this.senses.colour(eyes[0].from, eyes[0].dir, new Set([at])); }
+  /** Newtons on the button, 0 to 10. It gives way by 4 mm at most. */
+  force(port: Port): number {
+    const { at, eyes } = this.eyes("force", "force", port), b = this.buttons.get(at)!;
+    const deep = this.senses.push(eyes[0].from.clone().addScaledVector(eyes[0].dir, -0.5), eyes[0].dir, b.len + 0.5, new Set([at, ...b.parts]));
+    return Math.min(10, Math.max(0, deep) * 20);
+  }
+  /** What sits on a force sensor's button: an axle in it, and anything locked to that axle. */
+  private button(i: number) {
+    const P = this.project.placements, M = placementMatrix(P[i]), tip = new THREE.Vector3(3.5, 0, 0).applyMatrix4(M), dir = new THREE.Vector3(1, 0, 0).transformDirection(M);
+    let len = 0; const parts = new Set<number>();
+    const reach = (p: THREE.Vector3) => { const d = p.clone().sub(tip), t = d.dot(dir); return d.addScaledVector(dir, -t).length() < 0.1 ? t : null; };
+    P.forEach((p, k) => {
+      if (p.part !== "axle" || p.step > this.step) return;
+      const m = placementMatrix(p), half = +(p.args?.length ?? 2) / 2, ends = [-half, half].map(z => reach(new THREE.Vector3(0, 0, z).applyMatrix4(m)));
+      if (ends[0] === null || ends[1] === null || Math.min(ends[0], ends[1]) > -0.4 || Math.max(ends[0], ends[1]) < 0) return;
+      parts.add(k); len = Math.max(len, ends[0], ends[1]);
+    });
+    if (parts.size) P.forEach((p, k) => {
+      if (k === i || parts.has(k) || p.step > this.step || p.prop) return;
+      for (const c of specOf(p)?.connectors ?? []) {
+        if (c.kind !== "axleHole") continue;
+        const t = reach(new THREE.Vector3(...c.pos).applyMatrix4(placementMatrix(p)));
+        if (t !== null && t > -0.5 && t < len + 0.5) { parts.add(k); len = Math.max(len, t + 0.5); }
+      }
+    });
+    return { len, parts };
   }
 
   /** Carriage height above its rest position, in mm (0 if there is no lift). */
@@ -226,9 +272,11 @@ export class World {
     }
     this.project.placements.forEach(p => {
       if (p.part === "distance" && p.step <= this.step && p.args?.port) {
-        const d = this.payloadObject ? this.distance(p.args.port as Port) : -1;
+        const d = this.distance(p.args.port as Port);
         out.push({ label: `Distance ${p.args.port}`, value: d < 0 ? "nothing" : `${d} mm` });
       }
+      if (p.part === "colour" && p.step <= this.step && p.args?.port) { const c = this.colour(p.args.port as Port); out.push({ label: `Colour ${p.args.port}`, value: `${COLOUR_NAMES[c.colour] ?? "nothing"}, ${c.light} %` }); }
+      if (p.part === "force" && p.step <= this.step && p.args?.port) out.push({ label: `Force ${p.args.port}`, value: `${this.force(p.args.port as Port).toFixed(1)} N` });
     });
     return out;
   }

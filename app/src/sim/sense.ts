@@ -1,0 +1,124 @@
+import * as THREE from "three";
+import { placementMatrix } from "../kinematics/assemble";
+import { shapesOf, type Shape } from "../kinematics/collide";
+import { partLdraw } from "../parts/catalog";
+import { FASTENERS } from "../parts/more";
+import { PLASTIC } from "../parts/materials";
+import type { Placement } from "../projects/types";
+
+/**
+ * What the sensors see, worked out from the shapes of the parts and the scenery, so a program reads
+ * the same on screen and in a test without one.
+ *
+ *  distance  a ray from each eye to the first solid thing
+ *  colour    the colour of the first thing in front, and the light it throws back over a spot 8 mm wide
+ *  force     how far the button (with what is on it) is pushed into something
+ */
+const V = THREE.Vector3;
+const v = (x: number, y: number, z: number) => new V(x, y, z);
+
+/** The hub's colour numbers. */
+const COLOURS: [number, string][] = [[0, PLASTIC.black], [1, PLASTIC.magenta], [3, PLASTIC.blue], [4, PLASTIC.azure], [6, "#00852b"], [7, PLASTIC.yellow], [8, "#f57d20"], [9, PLASTIC.red], [10, "#ffffff"]];
+const FLOOR = "#f0efe9";
+const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+export const hubColour = (hex: string) => { const c = rgb(hex); return COLOURS.map(([n, h]) => [n, rgb(h).reduce((s, x, i) => s + (x - c[i]) ** 2, 0)]).sort((a, b) => a[1] - b[1])[0][0]; };
+/** The sensor's red light coming back, 0–100: most from white and red, least from black and blue. */
+const light = (hex: string) => { const [r, g, b] = rgb(hex); return Math.max(4, Math.min(99, ((0.6 * r + 0.25 * g + 0.15 * b) / 255) * 100)); };
+
+interface Thing { i: number; key: string; m: THREE.Matrix4; prop: boolean; shapes: Shape[]; colour: string }
+export interface Seen { d: number; colour: string; i: number }
+
+/** Boxes of the scenery, in its own frame. */
+function propShapes(p: Placement): Shape[] {
+  const a = p.args ?? {}, box = (y0: number, x: number, y: number, z: number, dx = 0): Shape => ({ kind: "box", c: v(dx, y0 + y / 2, 0), h: v(x / 2, y / 2, z / 2) });
+  if (p.part === "crate") return [box(0, 3, 8, 14)];
+  if (p.part === "pallet") return [box(2.2, 6, 0.4, 14.5)];
+  if (p.part === "block") return [{ kind: "box", c: v(0, 0, 0), h: v(+a.x / 2, +a.y / 2, +a.z / 2) }];
+  return p.part === "tape" ? [] : shapesOf(p);
+}
+function colourOf(p: Placement) {
+  if (typeof p.args?.color === "string") return p.args.color;
+  if (p.part === "crate") return PLASTIC.cardboard;
+  if (p.part === "pallet" || p.part === "block") return PLASTIC.wood;
+  if (p.part === "ball") return PLASTIC.white;
+  return partLdraw(p).ids.length ? PLASTIC.lightGrey : PLASTIC.white;
+}
+
+/** Where a ray enters a shape, or Infinity. */
+export function rayShape(s: Shape, o: THREE.Vector3, d: THREE.Vector3): number {
+  if (s.kind === "box") {
+    let near = 0, far = Infinity;
+    for (const k of ["x", "y", "z"] as const) {
+      const lo = s.c[k] - s.h[k] - o[k], hi = s.c[k] + s.h[k] - o[k];
+      if (Math.abs(d[k]) < 1e-9) { if (lo > 0 || hi < 0) return Infinity; continue; }
+      near = Math.max(near, Math.min(lo / d[k], hi / d[k])); far = Math.min(far, Math.max(lo / d[k], hi / d[k]));
+    }
+    return near <= far ? near : Infinity;
+  }
+  const p = o.clone().sub(s.c);
+  if (s.kind === "sphere") { const b = p.dot(d), q = b * b - p.lengthSq() + s.r * s.r; return q < 0 ? Infinity : -b - Math.sqrt(q) >= 0 ? -b - Math.sqrt(q) : p.length() < s.r ? 0 : Infinity; }
+  // a cylinder along z: its side, then its two ends
+  const A = d.x * d.x + d.y * d.y, B = p.x * d.x + p.y * d.y, C = p.x * p.x + p.y * p.y - s.r * s.r;
+  if (C < 0 && Math.abs(p.z) < s.h) return 0;
+  let best = Infinity;
+  if (A > 1e-12 && B * B - A * C >= 0) { const t = (-B - Math.sqrt(B * B - A * C)) / A; if (t >= 0 && Math.abs(p.z + d.z * t) <= s.h) best = t; }
+  if (Math.abs(d.z) > 1e-9) for (const e of [-s.h, s.h]) { const t = (e - p.z) / d.z; if (t >= 0 && t < best && (p.x + d.x * t) ** 2 + (p.y + d.y * t) ** 2 <= s.r * s.r) best = t; }
+  return best;
+}
+
+export class Senses {
+  private things: Thing[] = [];
+  private tapes: { p: Placement; inv: THREE.Matrix4; colour: string }[] = [];
+  /** `pose` moves a part from where it was built to where it is now. */
+  constructor(placements: Placement[], include: (i: number) => boolean, private pose: (i: number, sub: string, prop: boolean) => THREE.Matrix4) {
+    placements.forEach((p, i) => {
+      if (!include(i) && !p.prop) return;
+      const m = placementMatrix(p);
+      if (p.part === "tape") { this.tapes.push({ p, inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black) }); return; }
+      if (p.part === "cable" || p.part === "belt") return;
+      const subs = p.part === "motorL" || p.part === "motorM" ? ["housing", "rotor"] : p.part === "turntable" ? ["base", "top"] : ["main"];
+      for (const sub of subs) { const shapes = p.prop ? propShapes(p) : shapesOf(p, sub === "main" ? undefined : sub); if (shapes.length) this.things.push({ i, key: sub, m, prop: !!p.prop, shapes, colour: colourOf(p) }); }
+    });
+  }
+
+  /** The first solid thing along a ray, leaving out some parts (the sensor itself). */
+  look(from: THREE.Vector3, dir: THREE.Vector3, far: number, skip: Set<number>, sceneryOnly = false): Seen | null {
+    let best: Seen | null = null;
+    for (const t of this.things) {
+      if (skip.has(t.i) || (sceneryOnly && !t.prop)) continue;
+      const inv = this.pose(t.i, t.key, t.prop).clone().multiply(t.m).invert(), o = from.clone().applyMatrix4(inv), d = dir.clone().transformDirection(inv);
+      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) best = { d: k, colour: t.colour, i: t.i }; }
+    }
+    if (dir.y < -1e-6) { const k = from.y / -dir.y; if (k >= 0 && k < (best?.d ?? far)) { const q = from.clone().addScaledVector(dir, k); best = { d: k, colour: this.floorAt(q.x, q.z), i: -1 }; } }
+    return best;
+  }
+
+  /** The colour of the floor at a point: the tape laid last wins. */
+  floorAt(x: number, z: number) {
+    for (let k = this.tapes.length - 1; k >= 0; k--) {
+      const { p, inv, colour } = this.tapes[k], a = p.args ?? {}, q = v(x, 0, z).applyMatrix4(inv);
+      if (a.r) {
+        const w = +(a.w ?? 2), t = ((Math.atan2(-q.z, q.x) * 180) / Math.PI + 720) % 360, from = +(a.from ?? 0), to = +(a.to ?? 360);
+        if (Math.abs(Math.hypot(q.x, q.z) - +a.r) <= w / 2 && ((t - from + 720) % 360) <= to - from) return colour;
+      } else if (Math.abs(q.x) <= +(a.x ?? 2) / 2 && Math.abs(q.z) <= +(a.z ?? 2) / 2) return colour;
+    }
+    return FLOOR;
+  }
+
+  /** Colour number (−1: nothing near enough) and light thrown back (0–100). */
+  colour(from: THREE.Vector3, dir: THREE.Vector3, skip: Set<number>) {
+    const FAR = 5, mid = this.look(from, dir, FAR, skip);
+    const side = Math.abs(dir.y) < 0.9 ? v(0, 1, 0) : v(1, 0, 0), a = dir.clone().cross(side).normalize(), b = dir.clone().cross(a).normalize();
+    let sum = 0, n = 0;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      if (i * i + j * j > 5) continue;
+      const s = this.look(from.clone().addScaledVector(a, i * 0.25).addScaledVector(b, j * 0.25), dir, FAR, skip);
+      n++; if (s) sum += light(s.colour) * Math.min(1, 1.35 - 0.2 * s.d);
+    }
+    return { colour: mid ? hubColour(mid.colour) : -1, light: Math.round(Math.max(0, sum / n)), rgb: mid ? rgb(mid.colour) : [0, 0, 0] };
+  }
+
+  /** How deep a rod from `from` along `dir`, `len` long, is pushed into something. */
+  push(from: THREE.Vector3, dir: THREE.Vector3, len: number, skip: Set<number>) { const s = this.look(from, dir, len, skip); return s ? len - s.d : 0; }
+}
+export const isFastener = (part: string) => FASTENERS.has(part);

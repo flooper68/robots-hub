@@ -1,3 +1,4 @@
+import { MORE } from "../parts/more";
 import type { PartRef } from "../projects/types";
 
 /** What the parts library says about each kind of part. */
@@ -64,7 +65,7 @@ const INFO: Record<string, Info> = {
     tip: "Use it to fix a wheel or gear to a beam without a long axle.",
   },
   bush: {
-    cat: "Connectors", connects: "Slides onto an axle", size: () => "½ hole",
+    cat: "Connectors", connects: "Slides onto an axle", size: () => "1 hole",
     desc: "A small collar that stops an axle from sliding out, or spaces parts apart.",
     tip: "Put one outside each free wheel so it stays on its axle.",
   },
@@ -118,6 +119,15 @@ const INFO: Record<string, Info> = {
     tip: "A belt can slip, so use gears where the position matters.",
   },
 };
+
+Object.assign(INFO, {
+  smoothPin: { cat: "Connectors", connects: "Two beam holes", size: () => "2 holes long", desc: "A pin without friction ridges. What it joins swings freely.", tip: "Use it wherever something has to turn. Black pins drag." },
+  smoothLongPin: { cat: "Connectors", connects: "Three beam holes", size: () => "3 holes long", desc: "The long pin without friction ridges.", tip: "A hinge through three layers." },
+  smoothAxlePin: { cat: "Connectors", connects: "A beam hole on one side, a cross hole on the other", desc: "Half axle, half free pin.", tip: "Carries a gear or wheel that turns on a beam." },
+  axlePin3: { cat: "Connectors", connects: "A beam hole on one side, two cross holes on the other", size: () => "3 holes long", desc: "One hole of friction pin, two of axle.", tip: "Fixes a thick part, or a gear and a bush." },
+  halfBush: { cat: "Connectors", connects: "Slides onto an axle", size: () => "½ hole", desc: "A collar half as long as a bush.", tip: "Fills half a hole, next to a pulley or a narrow wheel." },
+} satisfies Record<string, Info>);
+for (const [part, m] of Object.entries(MORE)) INFO[part] = { cat: m.cat, desc: m.desc, tip: m.tip, connects: m.connects, size: m.size };
 
 /** Parts that only appear in the library: what their kind of part is for. */
 const BY_CAT: Record<PartCat, Omit<Info, "cat">> = {
