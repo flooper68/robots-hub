@@ -8,9 +8,12 @@ const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
 const canvas = find<HTMLCanvasElement>('canvas'), play = find<HTMLButtonElement>('[data-play]'), clock = find('[data-clock]'), message = find('[data-message]');
 const lines = [...root.querySelectorAll<HTMLElement>('[data-from]')].map(el => ({ el, from: +el.dataset.from!, to: +el.dataset.to! }));
 
+/** On a phone the robot stands between the text and the timeline: that middle, as a share of the height below the centre. */
+const gap = (h: number) => ((find('.hero-copy').getBoundingClientRect().bottom + find('.run').getBoundingClientRect().top) / 2 - canvas.getBoundingClientRect().top) / h - 0.5;
+
 const stage = await createStage(canvas, {
   target: [0, 6.5, 0], from: [38, 28, 58], fov: 24, grid: 'rgba(24,25,27,.085)',
-  offset: (w, h) => (w > 900 ? { x: Math.min(0.225, 310 / w), y: 0.02, back: Math.max(1.1, 1.95 / (w / h)) } : { x: 0, y: 0.155, back: 1.1 + 0.74 * (h / w) }),
+  offset: (w, h) => (w > 900 ? { x: Math.min(0.225, 310 / w), y: 0.02, back: Math.max(1.1, 1.95 / (w / h)) } : { x: 0, y: gap(h), back: 1.05 + 0.74 * (h / w) }),
 });
 // the camera keeps the point between the robot and the pallet in the middle
 atRest(stage.model);
