@@ -1,68 +1,110 @@
 ---
 import { Image } from 'astro:assets';
 import Site from '../layouts/Site.astro';
+import Clip from '../components/Clip.astro';
 import { SITE } from '../config/site';
 import { ldraw } from '../lib/credits';
+import run from '../data/forklift-run.json';
 import simulator from '../assets/simulator.png';
-import buildStep from '../assets/build-step.png';
-import mechanism from '../assets/mechanism.png';
-import forklift from '../assets/robot-forklift.png';
-import rover from '../assets/robot-rover.png';
-import windmill from '../assets/robot-windmill.png';
-import grabber from '../assets/robot-grabber.png';
+
+const at = (text: RegExp) => run.messages.find(([, m]) => text.test(m as string))![0] as number;
+// when each part of the program ends, read from the recorded console
+const ends = [['Find the box', at(/^Drive stopped/)], ['Slide under the pallet', at(/forward/)], ['Lift it 30 mm', at(/^Lifted/)], ['Back up', at(/backward/)], ['Turn round', at(/^Spun/)], ['Put it down', run.seconds]] as [string, number][];
+const phases = ends.map(([label, to], i) => ({ label, from: i ? ends[i - 1][1] : 0, to }));
 
 const robots = [
-  { id: 'windmill', name: 'Windmill', image: windmill, alt: 'The windmill: a hub, a tall beam, a motor and a small fan', text: 'A motor on a tower. Gears spin the fan three times as fast as the motor. Start here.', facts: '7 steps · 1 motor' },
-  { id: 'rover', name: 'Rover', image: rover, alt: 'The rover: four wheels and a distance sensor at the front', text: 'Drives until its distance sensor sees something, then stops or turns away.', facts: '11 steps · 2 motors · 1 sensor' },
-  { id: 'grabber', name: 'Grabber', image: grabber, alt: 'The grabber: two curved claws raised in front of a ball', text: 'Drives up to a ball and swings two curved claws down over it.', facts: '16 steps · 3 motors' },
-  { id: 'forklift', name: 'Forklift', image: forklift, alt: 'The forklift: a mast with forks and a sensor, in front of a pallet', text: 'Finds a box, slides its forks under the pallet, lifts it and carries it away.', facts: '17 steps · 3 motors · 1 sensor' },
+  { id: 'windmill', name: 'Windmill', alt: 'The windmill: a motor on a tall beam turns two gears and a small fan', text: 'A motor on a tower. Gears spin the fan three times as fast as the motor. Start here.', facts: '7 steps · 1 motor' },
+  { id: 'rover', name: 'Rover', alt: 'The rover drives towards a box and stops in front of it', text: 'Drives until its distance sensor sees something, then stops or turns away.', facts: '11 steps · 2 motors · 1 sensor' },
+  { id: 'grabber', name: 'Grabber', alt: 'The grabber drives up to a ball and lowers two curved claws over it', text: 'Drives up to a ball and swings two curved claws down over it.', facts: '16 steps · 3 motors' },
+  { id: 'forklift', name: 'Forklift', alt: 'The forklift slides its forks under a pallet, lifts it, backs up and turns round', text: 'Finds a box, slides its forks under the pallet, lifts it and carries it away.', facts: '17 steps · 3 motors · 1 sensor' },
+];
+const mechanisms = [
+  { id: 'scissor', name: 'Scissor lift', alt: 'Crossed beams open upwards and close again' },
+  { id: 'catapult', name: 'Catapult', alt: 'An arm flicks up and throws a ball' },
+  { id: 'pantograph', name: 'Pantograph', alt: 'Four linked beams copy a movement at a larger size' },
+  { id: 'clock', name: 'Clock hands', alt: 'Two hands turn at different speeds, driven by gears' },
+  { id: 'crank', name: 'Crank and slider', alt: 'A turning crank pushes a beam back and forth' },
+  { id: 'ratchet', name: 'Ratchet and pawl', alt: 'A gear turns one way while a pawl clicks over its teeth' },
+  { id: 'ackermann', name: 'Ackermann steering', alt: 'Two steering arms turn by different angles' },
+  { id: 'claw', name: 'Claw', alt: 'Two fingers close and open' },
 ];
 const sizes = '(max-width: 760px) 100vw, 1152px';
 ---
 <Site>
-  <div class="fm-wrap">
-    <section class="fm-hero">
-      <h1>Build a robot in the browser, then program it</h1>
-      <p class="fm-lead">Robots Hub is a workshop for one robotics kit. Pick a robot, put it together one part at a time, and run its Python program on a simulated hub. The same steps build the real thing, and the same program can be copied to it.</p>
-      <div class="fm-actions">
-        <a class="fm-button fm-button-primary" href="/app/">Open the workshop</a>
-        <a class="fm-button" href="/docs/">Read the docs</a>
+  <section class="hero" data-hero>
+    <picture>
+      <source media="(max-width: 900px)" srcset="/landing/hero-phone.webp" />
+      <img class="hero-still" src="/landing/hero.webp" alt="" fetchpriority="high" />
+    </picture>
+    <canvas role="img" aria-label="A 3D forklift robot built from beams, gears and motors. It drives to a pallet, lifts it, turns round and sets it down. Drag to look around it."></canvas>
+    <div class="fm-wrap hero-in">
+      <div class="hero-copy">
+        <h1>Build a robot in the browser, then program it</h1>
+        <p>Robots Hub is a workshop for one robotics kit. Pick a robot, put it together one part at a time, and run its Python program on a simulated hub. The same steps build the real thing, and the same program can be copied to it.</p>
+        <div class="fm-actions">
+          <a class="fm-button fm-button-primary" href="/app/">Open the workshop</a>
+          <a class="fm-button" href="/docs/">Read the docs</a>
+        </div>
+        <p class="small">Free, no account. It works best on a computer: on a phone the panels don't fit.</p>
       </div>
-      <p class="note">Free, no account. It works best on a computer: on a phone the panels don't fit.</p>
-      <Image class="shot" src={simulator} alt="The forklift lifting a pallet in the simulator. The Python program is on the left, the hub's messages are below the model." widths={[640, 960, 1280, 1920]} {sizes} loading="eager" fetchpriority="high" />
-    </section>
+      <div class="run">
+        <p class="small">A run recorded from the simulator, at real speed. Drag to look around.</p>
+        <ol style={`grid-template-columns:${phases.map(p => `minmax(0, ${Math.max(0.9, p.to - p.from).toFixed(2)}fr)`).join(' ')}`}>
+          {phases.map(p => <li><button type="button" data-from={p.from} data-to={p.to}>{p.label}</button></li>)}
+        </ol>
+        <div class="run-line"><button type="button" class="run-play" data-play>Pause</button><span data-clock>0.0 s</span><span data-message>Run started</span></div>
+      </div>
+    </div>
+  </section>
 
-    <section class="fm-section">
-      <h2>Four robots</h2>
-      <p>Each one has build steps, a parts list and three programs to start from.</p>
-      <ul class="fm-grid robots">
+  <section class="build" data-build style={`--steps:${run.steps.length}`}>
+    <div class="build-in">
+      <canvas role="img" aria-label="The forklift, built up to the chosen step"></canvas>
+      <div class="fm-wrap build-copy">
+        <h2>One part at a time</h2>
+        <p>Scroll to build the forklift. In the workshop, each step shows its parts faintly, where they go, until you put them in.</p>
+        {run.steps.map((s, i) => (
+          <div class="step" data-step={i + 1} hidden={i > 0}>
+            <p class="step-number">{s.step}</p>
+            <div>
+              <h3>{s.title}</h3>
+              <ul>{s.parts.map(([name, n]) => <li><b>{n}×</b> {name}</li>)}</ul>
+            </div>
+          </div>
+        ))}
+        <label>Build step<input type="range" min="1" max={run.steps.length} value="1" step="1" /></label>
+        <p><a href="/docs/first-robot/">Build your first robot</a></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="fm-wrap">
+    <section class="fm-section first">
+      <div class="with-button"><h2>Four robots</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
+      <p>Each one has build steps, a parts list and three programs to start from. The videos are those programs, running in the workshop.</p>
+      <ul class="robots">
         {robots.map(r => (
-          <li><a class="fm-card" href={`/app/#/robot/${r.id}`}>
-            <Image src={r.image} alt={r.alt} widths={[320, 640, 960]} sizes="(max-width: 620px) 100vw, 280px" />
-            <h3>{r.name}</h3><p>{r.text}</p><small>{r.facts}</small>
+          <li><a class="fm-card tile" href={`/app/#/robot/${r.id}`}>
+            <Clip name={r.id} alt={r.alt} />
+            <div><h3>{r.name}</h3><p>{r.text}</p><small>{r.facts}</small></div>
           </a></li>
         ))}
       </ul>
     </section>
 
-    <section class="fm-section split">
-      <div>
-        <h2>One part at a time</h2>
-        <p>Every step shows its parts faintly, where they go. Apply the step and they are in. Drag the model to look behind it, or point at a part in the list to find it.</p>
-        <p><a href="/docs/first-robot/">Build your first robot</a></p>
-      </div>
-      <Image class="shot" src={buildStep} alt="Step 15 of the forklift: the gear rack shown faintly between the masts, with the list of parts and the instructions" widths={[640, 960, 1280, 1920]} sizes="(max-width: 900px) 100vw, 700px" />
+    <section class="fm-section">
+      <h2>Then write its program</h2>
+      <p>Programs are real Python for the kit's own hub, run in the browser. The console says what the hub was told to do and what happened, with the time on the hub's clock.</p>
+      <Image class="shot" src={simulator} alt="The forklift lifting a pallet in the simulator. The Python program is on the left, the hub's messages are below the model." widths={[640, 960, 1280, 1920]} {sizes} />
     </section>
 
-    <section class="fm-section split">
-      <div>
-        <h2>37 mechanisms</h2>
-        <p>Gear trains, linkages, a ratchet, a catapult. Each is a small model made from the same kit. Turn it by hand, read the numbers, or write a program for it.</p>
-        <p>Nothing is animated by hand. Which holes the pins and axles go into decides what can move.</p>
-        <p><a href="/app/#/mechanisms">See the mechanisms</a></p>
-        <p><a href="/docs/simulation/">How the simulation works</a></p>
-      </div>
-      <Image class="shot" src={mechanism} alt="A pantograph built from beams on a motor, with its explanation, programs and live readings" widths={[640, 960, 1280, 1920]} sizes="(max-width: 900px) 100vw, 700px" />
+    <section class="fm-section">
+      <div class="with-button"><h2>37 mechanisms</h2><button class="fm-button" type="button" data-clips hidden>Pause the videos</button></div>
+      <p>Gear trains, linkages, a ratchet, a catapult. Each is a small model made from the same kit. Turn it by hand, read the numbers, or write a program for it. Nothing is animated by hand: which holes the pins and axles go into decides what can move.</p>
+      <ul class="mechanisms">
+        {mechanisms.map(m => <li><a class="fm-card tile" href={`/app/#/mechanisms/${m.id}`}><Clip name={m.id} alt={m.alt} /><div><h3>{m.name}</h3></div></a></li>)}
+      </ul>
+      <p class="after"><a href="/app/#/mechanisms">See all the mechanisms</a> · <a href="/docs/simulation/">How the simulation works</a></p>
     </section>
 
     <section class="fm-section">
@@ -78,17 +120,94 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     </section>
   </div>
 </Site>
+<script>
+  import '../scripts/clips';
+  // the 3D parts come after the page itself, and the page works without them
+  const start = () => { void import('../scripts/hero').catch(e => console.warn('No 3D view:', e)); };
+  if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  const build = document.querySelector('[data-build]')!;
+  new IntersectionObserver((entries, watch) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    watch.disconnect();
+    void import('../scripts/build-steps').catch(e => console.warn('No 3D view:', e));
+  }, { rootMargin: '600px' }).observe(build);
+</script>
 <style>
-  .note { margin: 16px 0 0; font-size: .9375rem; color: var(--color-text-muted); }
-  .shot { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
-  .fm-hero .shot { margin-top: 48px; }
+  .hero, .build { --ink: #18191B; color: var(--ink); --color-accent: var(--ink); }
+  .hero { position: relative; overflow: hidden; background: #F2C94C; }
+  .hero canvas, .hero-still { position: absolute; }
+  .hero canvas { inset: 0; width: 100%; height: 100%; opacity: 0; cursor: grab; transition: opacity .2s linear; }
+  .hero canvas:active { cursor: grabbing; }
+.hero-still { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; transition: opacity .3s; }
+  .hero[data-hero='live'] .hero-still { opacity: 0; }
+  .hero-in { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: min(760px, calc(100svh - 65px)); padding-block: clamp(40px, 7vh, 80px) 28px; pointer-events: none; }
+  .hero-in :where(a, button) { pointer-events: auto; }
+  .hero-copy { max-width: 540px; }
+  h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 4.25rem); line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+  .hero-copy > p { margin: 20px 0 0; max-width: 46ch; font-size: 1.0625rem; }
+  .hero-in p.small { font-size: .875rem; }
+  .hero .fm-button { background: transparent; border-color: var(--ink); color: var(--ink); }
+  .hero a.fm-button-primary { background: var(--ink); color: #F2C94C; }
+  .hero .fm-button:hover { background: rgb(24 25 27 / .1); }
+  .hero a.fm-button-primary:hover { background: #000; }
+  .run > p { margin: 0 0 8px; }
+  .run ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .run ol button { width: 100%; min-height: 44px; padding: 8px 2px 0; border: 0; border-top: 4px solid rgb(24 25 27 / .28); background: none; color: var(--ink); font: 500 .875rem/1.3 var(--font-sans); text-align: left; vertical-align: top; cursor: pointer; }
+  .run ol button:hover { border-top-color: rgb(24 25 27 / .6); }
+  .run ol button[data-now] { border-top-color: var(--ink); font-weight: 700; }
+  .run-line { display: flex; align-items: center; gap: 14px; min-height: 44px; font: 500 .8125rem/1.4 var(--font-mono); }
+  .run-play { min-width: 76px; min-height: 36px; border: 1px solid var(--ink); border-radius: var(--radius-control); background: none; color: var(--ink); font: 600 .875rem var(--font-sans); cursor: pointer; }
+  [data-clock] { min-width: 5ch; white-space: nowrap; }
+
+  .build { --grid: rgba(24,25,27,.085); position: relative; height: calc(100svh + var(--steps) * 15svh); background: #9FD9EA; }
+  .build-in { position: sticky; top: 65px; height: calc(100svh - 65px); overflow: hidden; }
+  .build canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  .build-copy { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100%; pointer-events: none; }
+  .build-copy > * { max-width: 420px; pointer-events: auto; }
+  .build h2 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.05; letter-spacing: -.03em; }
+  .build-copy > p { margin: 12px 0 0; }
+  .build a { color: var(--ink); text-underline-offset: 3px; }
+  .step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; min-height: 176px; margin-top: 32px; }
+  .step[hidden] { display: none; }
+  .step-number { margin: 0; min-width: 1.15em; font-size: 7rem; font-weight: 800; line-height: .8; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .step h3 { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.2; }
+  .step ul { margin: 0; padding: 10px 14px; list-style: none; border-radius: var(--radius-control); background: #fff; font-size: .9375rem; width: fit-content; }
+  .build label { display: block; margin-top: 16px; font-size: .875rem; font-weight: 600; }
+  .build input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); }
+
+  .first { border-top: 0; padding-top: 72px; }
+  .with-button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+  .with-button h2 { margin: 0; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; }
+  .with-button .fm-button { color: inherit; font-family: inherit; cursor: pointer; }
+  .with-button [hidden] { display: none; }
   .fm-section p a { color: var(--color-accent); text-underline-offset: 3px; }
   .fm-section p { margin-bottom: 16px; }
-  .robots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); margin-top: 24px; }
-  .robots img { display: block; width: 100%; height: auto; border-radius: var(--radius-control); }
-  .robots small { margin-top: auto; }
-  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 4fr); gap: 32px 48px; align-items: start; }
-  .split h2 { margin: 0 0 8px; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; }
-  .split p { margin: 0 0 16px; color: var(--color-text-secondary); }
-  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+  .shot { display: block; width: 100%; height: auto; margin-top: 24px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+  .robots, .mechanisms { display: grid; gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
+  .robots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mechanisms { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tile { padding: 0; gap: 0; overflow: hidden; }
+  .tile > div { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 20px; }
+  .mechanisms .tile > div { padding: 12px 16px 14px; }
+  .mechanisms h3 { font-size: 1rem; }
+  .after { margin-top: 24px; }
+  @media (max-width: 900px) {
+    .mechanisms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-in { min-height: 0; gap: 0; }
+    .hero-copy { max-width: none; }
+    .run { margin-top: min(84vw, 460px); }
+    .run ol { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .run-line { min-height: 72px; }
+    .hero-still { object-position: 50% 100%; }
+    .build canvas { inset: 0 0 auto; height: 50%; mask-image: linear-gradient(#000 80%, transparent); }
+    .build-copy { justify-content: flex-end; padding-bottom: 16px; }
+    .build-copy > * { max-width: none; }
+    .build-copy > p { font-size: .9375rem; margin-top: 8px; }
+    .step { margin-top: 16px; min-height: 148px; }
+    .step-number { font-size: 5rem; }
+    .step ul { font-size: .875rem; padding: 8px 12px; }
+    .build label { margin-top: 4px; }
+  }
+  @media (max-width: 620px) { .robots { grid-template-columns: minmax(0, 1fr); } .mechanisms { gap: 10px; } .mechanisms h3 { font-size: .9375rem; } }
+  @media (max-width: 900px) and (max-height: 700px) { .build-copy > p { display: none; } }
 </style>

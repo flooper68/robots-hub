@@ -27,7 +27,7 @@ bun run preview   # serves dist/
 
 - `src/`: the site (Astro). Landing page, docs, credits.
 - `app/`: the app (Vite, React 18), with its own dependencies. See [app/README.md](app/README.md).
-- `scripts/`: development server, type check, link check.
+- `scripts/`: development server, type check, link check. `scripts/landing/` exports the landing page's 3D forklift and records its videos from the app.
 
 More in the docs: [project structure](https://robots.flooper.me/docs/structure/), [add a robot](https://robots.flooper.me/docs/add-a-robot/).
 

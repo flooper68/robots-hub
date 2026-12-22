@@ -178,7 +178,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
         const steps = new Map<number, typeof list>();
         list.forEach(x => { const s = project.placements[x.i].step; steps.set(s, [...(steps.get(s) ?? []), x]); });
         return (
-          <group key={body} ref={el => { if (el) bodyRefs.current.set(body, el); else bodyRefs.current.delete(body); }} matrixAutoUpdate={false}>
+          <group key={body} ref={el => { if (el) bodyRefs.current.set(body, el); else bodyRefs.current.delete(body); }} matrixAutoUpdate={false} userData={{ body }}>
             {[...steps.entries()].map(([s, xs]) => {
               const isCur = highlight && !options.select && (options.newSteps ? options.newSteps.includes(s) : s === step);
               const lookOf = (i: number) => options.select
@@ -208,7 +208,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
         </group>
       )}
       {showProps && props.length > 0 && (
-        <group ref={payloadRef} matrixAutoUpdate={false}>
+        <group ref={payloadRef} matrixAutoUpdate={false} userData={{ body: "payload" }}>
           {props.map(({ p, i }) => (
             <group key={i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
               <Placed p={p} index={i} />

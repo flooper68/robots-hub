@@ -18,11 +18,13 @@
     "@astrojs/sitemap": "3.7.8",
     "@fontsource-variable/hanken-grotesk": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "astro": "7.5.3"
+    "astro": "7.5.3",
+    "three": "0.186.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@types/node": "24.10.1",
+    "@types/three": "0.185.4",
     "typescript": "6.0.3",
     "wrangler": "4.176.2"
   }

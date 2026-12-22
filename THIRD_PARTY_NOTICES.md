@@ -8,6 +8,8 @@ From the [LDraw parts library](https://library.ldraw.org/). Each file is by the 
 
 Changes: the files were extracted from the library, and each part was packed with its sub-files into one `.mpd` file. `s/12787s02.dat`, an embossed logo, was flattened and its edge lines removed. Its header says so.
 
+The site's 3D forklift (`public/landing/forklift.glb`) and its videos and pictures (`public/landing/`, `src/assets/`) are made from the same shapes, under the same licences. For the `.glb`, meshes were simplified and compressed.
+
 Every part with its author and licence is listed at <https://robots.flooper.me/credits/>.
 
 ## Python wheels: `app/vendor/pyodide/`

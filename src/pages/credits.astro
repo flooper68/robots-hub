@@ -54,6 +54,7 @@ const software: { label: string; href: string; use: string; version: string; lic
       <h3 id="changes">What was changed</h3>
       <ul>
         <li>The files were extracted from the library, and each part was packed with its sub-files into one <code>.mpd</code> file. The headers with the author and licence were kept.</li>
+        <li>For the landing page's 3D forklift, the shapes were simplified and compressed into one model. Its videos and pictures show the same shapes.</li>
         {changed.map(f => <li>One file was edited: <code>{f.file}</code>, an embossed logo by {f.author}. Its faces were flattened and its edge lines removed, so the parts carry no brand mark. The file says so in its header. It is used in {usingChanged.map((p, i) => <>{i > 0 && (i === usingChanged.length - 1 ? ' and ' : ', ')}<a href={`#part-${p.number}`}>{p.number}</a></>)}.</li>)}
         <li>On screen, the app replaces some colours and draws the parts with its own materials.</li>
       </ul>
