@@ -41,6 +41,7 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
     <canvas role="img" aria-label="A 3D forklift robot built from beams, gears and motors. It drives to a pallet, lifts it, turns round and sets it down. Drag to look around it."></canvas>
     <div class="fm-wrap hero-in">
       <div class="hero-copy">
+        <p class="dedication">For my son Oliver</p>
         <h1>Robot building and simulation in the browser</h1>
         <p>Robots Hub has build steps, a 3D simulator and a Python editor for one robotics kit. The same steps build the physical robot, and the same program can be copied to its hub.</p>
         <div class="fm-actions">
@@ -158,6 +159,8 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
   h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 4.25rem); line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
   .hero-copy > p { margin: 20px 0 0; max-width: 46ch; font-size: 1.0625rem; }
   .hero-in p.small { font-size: .875rem; }
+  /* a sticker, like the ones on the kit's models. Not dark: that is what the buttons look like */
+  .hero-copy > p.dedication { width: fit-content; margin: 0 0 24px; padding: 8px 16px; border-radius: 6px; background: #fff; color: var(--ink); font-size: clamp(1.25rem, 1.9vw, 1.5rem); font-weight: 600; line-height: 1.3; transform: rotate(-2deg); }
   .hero .fm-button { background: transparent; border-color: var(--ink); color: var(--ink); }
   .hero a.fm-button-primary { background: var(--ink); color: #F2C94C; }
   .hero .fm-button:hover { background: rgb(24 25 27 / .1); }
