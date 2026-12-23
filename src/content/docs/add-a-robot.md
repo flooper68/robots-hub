@@ -42,7 +42,7 @@ Set `engine: "dynamic"` if the robot has to push, carry or climb. Leave it out o
 
 ## 3. List it
 
-Put its id in a lesson in `app/src/library/course.ts` and run `bun scripts/index-models.ts` in `app/`. If a page on this site links to it, add its id to `APP_ROUTES` in `scripts/check-links.mjs`.
+Put its id in a lesson in `app/src/library/course.ts` and run `bun scripts/index-models.ts` in `app/`.
 
 ## 4. Check it
 
