@@ -14,7 +14,7 @@ const store = await import("./store");
 
 /** Where every body is after the motor has turned this far. */
 function poses(id: string, port: string, angle: number) {
-  const model = modelOf(id)!, w = new World(model.project, model.step, { solid: true });
+  const model = modelOf(id)!, w = new World(model.project, model.step, { solid: mechanismById(id)!.engine !== "dynamic" }); // on the physics engine, contact pushes parts instead of stopping the motor
   w.turnTo(port, angle);
   return [...w.mech.bodyOf].map(([key, b]) => [key, w.bodyMatrix(b).elements.map(n => Math.round(n * 1e3) / 1e3 + 0)] as const).sort(([a], [b]) => a.localeCompare(b));
 }

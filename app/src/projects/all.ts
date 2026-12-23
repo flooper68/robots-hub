@@ -1,9 +1,14 @@
 // Written by scripts/index-models.ts.
 import type { Project } from "./types";
+import r_gate from "./gate";
 import r_buggy from "./buggy";
-import r_rover from "./rover";
 import r_windmill from "./windmill";
 import r_forklift from "./forklift";
+import r_rover from "./rover";
+import r_linefollower from "./linefollower";
 import r_grabber from "./grabber";
+import r_sorterbot from "./sorterbot";
+import r_walker from "./walker";
+import r_arm from "./arm";
 
-export const PROJECTS: Project[] = [r_buggy, r_rover, r_windmill, r_forklift, r_grabber];
+export const PROJECTS: Project[] = [r_gate, r_buggy, r_windmill, r_forklift, r_rover, r_linefollower, r_grabber, r_sorterbot, r_walker, r_arm];

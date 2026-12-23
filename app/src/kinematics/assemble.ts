@@ -387,7 +387,7 @@ function combine(all: Relation[]): Relation | "fixed" {
   const allColinear = list.every(r => colinear(r.p, r.dir, ref.p, ref.dir));
   if (motor) return allColinear ? motor : "fixed";
   if (list.length === 1) return list[0];
-  if (allColinear) return { ...ref, type: list.some(r => r.type === "revolute") ? "revolute" : "cylindrical" };
+  if (allColinear) return { ...ref, type: list.some(r => r.type === "revolute") ? "revolute" : list.every(r => r.type === "prismatic") ? "prismatic" : "cylindrical" };
   const allParallel = list.every(r => parallel(r.dir, ref.dir));
   if (allParallel && list.every(r => r.type === "cylindrical" || r.type === "prismatic")) return { ...ref, type: "prismatic" };
   return "fixed";
