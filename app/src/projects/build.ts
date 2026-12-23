@@ -80,8 +80,8 @@ export class Robot extends Build {
     if (!front) return y;
     this.step("Front wheels", "Two small wheels that turn freely keep the front up.",
       [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
-        `Push a long pin through the leg's corner hole and the beam, and hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its end, inside: a second leg.`,
-        "Slide a small wheel onto an Axle 6 between two half bushes, at one end.", "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end."],
+        `Push a smooth long pin through the leg's corner hole and the beam, and hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its end, inside: a second leg.`,
+        "Slide a small wheel onto an Axle 6 between two half bushes, at one end.", "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end.", "Do the same on the other side."],
       { check: "All four wheels touch the table, and the small ones spin freely without sliding out.", tip: "<b>Free wheels</b> sit on axles in round holes, so they spin by themselves as the robot rolls. Two legs hold the axle in two places, so it can't lean. When it turns on the spot they have to skid a little: that is why they are small and narrow." });
     for (const s of sides) {
       for (const x of wheel === 56 ? [5, 7] : [6, 7]) this.pin([x, y, s * 4.5]);
@@ -105,14 +105,16 @@ export class Robot extends Build {
     });
     // cables: one from every motor and sensor
     const devices = this.P.map((p, i) => ({ p, i })).filter(x => hasCable(x.p.part) && !x.p.prop), cables = steps.length, ports: Record<string, string> = { A: "", B: "", C: "", D: "", E: "", F: "" };
+    // two motors can be the same part, so the words use the names from the anatomy: "left motor"
+    const called = (p: Placement) => def.components.find(c => c.port === p.args?.port)?.name ?? nameOf(p);
     for (const { p, i } of devices) {
       const port = String(p.args?.port ?? "");
       if (!(port in SOCKETS)) throw new Error(`${def.id}: ${nameOf(p)} (#${i}) has no port`);
       if (ports[port]) throw new Error(`${def.id}: two things in port ${port}`);
-      ports[port] = nameOf(p);
+      ports[port] = called(p);
       this.P.push({ step: cables, part: "cable", pos: [0, 0, 0], args: { to: port, pts: JSON.stringify(routeCable(this.P, i, port, this.via[port])) } });
     }
-    steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${nameOf(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves once by hand: no cable gets caught or pulled tight." });
+    steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves once by hand: no cable gets caught or pulled tight." });
     steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
     this.P.forEach(p => { if (p.prop) p.step = steps.length - 1; });
     this.hinges();
