@@ -11,7 +11,7 @@ const mechanism: Mechanism = {
   how: ["A turning gear (the pinion) pushes a straight toothed bar (the rack).", "Each tooth of the pinion moves the rack on by one tooth, 3.2 mm.", "The track leaves the rack only one way to go: left and right."],
   formula: "travel = turns × 12 teeth × 3.2 mm = 38.4 mm a turn",
   tryThis: "Turn the motor to 120°, then to 240°. Twice the angle, twice the distance: 12.8 mm, then 25.6 mm.",
-  note: "The rack has 22 teeth, with a raised block at each end. On a real rack the pinion runs into the block about 32 mm from the middle and the motor stalls. The model doesn't know the blocks and would go on to 50 mm, so stay within 270° either way.",
+  note: "The rack has 22 teeth, with a raised block at each end. On a real rack the pinion runs into the block about 32 mm from the middle and the motor stalls. The model stops there too, so the slider stays within 270° either way.",
   inForklift: { title: "The lift", note: "Steps 13–15 · Gear and rack", href: "#/play/15" },
   combines: ["guide", "slowrack"],
   hand: handA(-270, 270),

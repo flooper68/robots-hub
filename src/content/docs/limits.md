@@ -17,8 +17,9 @@ Both fixes came from building the real thing. A guide is hooked round one mast, 
 - **Skipping gears.** Teeth always mesh, in the physics engine too. Only the clutch gear can slip.
 - **Wheel slip.** On exact kinematics a robot goes exactly as far as its wheels turn. On a real floor, distances and quarter turns need adjusting.
 - **Motor behaviour.** Torque and friction are approximate, and the battery is always full.
+- **Friction in pins and axles.** Tyres, plastic and the floor have an estimated grip, but a hinge has almost none. Anything that hangs freely swings longer than the real one, and a real balance or arm can stop a little off.
 - **Collisions while driving.** Robots on exact kinematics don't check for them. The rover can drive through its box if the program tells it to.
-- **Sensor trouble.** The sensors have no noise and no drift, and they only see what is in the scene. A real distance sensor sees your furniture, and a real colour sensor cares about the lamp.
+- **Sensor trouble.** The sensors have no noise and no drift, and they only see what is in the scene. The distance sensor looks straight ahead along two thin lines; a real one hears echoes from a wider cone, and sees your furniture. The colour sensor looks at one point, and a real colour sensor cares about the lamp.
 - **Cables.** They are drawn on the built-in robots, but they don't pull, catch or fall out.
 - **The hub's Python.** Here it is full CPython with its standard library. An `import` that works on screen can fail on the hub.
 

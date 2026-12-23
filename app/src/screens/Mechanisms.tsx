@@ -167,7 +167,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
   const world = useMemo(() => new World(model.project, model.step, { solid: true }), [model]);
   const [tab, setTab] = useState<Tab>("model");
   const [, tick] = useState(0);
-  const [hand, setHand] = useState(0);
+  const [hand, setHand] = useState<Record<string, number>>({});
   const [running, setRunning] = useState<number | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [traceKey, setTraceKey] = useState(0);
@@ -197,7 +197,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
     setTab("model");
     handle.current?.stop();
     world.resetToBuilt();
-    setHand(0); setLog([]); setTraceKey(x => x + 1); setRunning(k);
+    setHand({}); setLog([]); setTraceKey(x => x + 1); setRunning(k);
     const out = (s: string) => alive.current && setLog(l => [...l.slice(-3), s]);
     try {
       await loadPython();
@@ -207,18 +207,21 @@ function MechanismDetail({ m }: { m: Mechanism }) {
       await handle.current.done;
       out("✓ Finished");
     } catch (e) { out("✗ " + String((e as Error).message ?? e)); }
-    if (alive.current) { setRunning(null); setHand(world.hub.angles()[m.hand.port] ?? 0); }
+    if (alive.current) { setRunning(null); setHand({ ...world.hub.angles() }); }
   }
   const stop = () => { handle.current?.stop(); setRunning(null); };
-  const reset = () => { stop(); world.resetToBuilt(); setHand(0); setLog([]); setTraceKey(k => k + 1); };
-  const plan = ownPlan(m.id), from = libraryOf(m.id), turns = model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === m.hand.port);
+  const reset = () => { stop(); world.resetToBuilt(); setHand({}); setLog([]); setTraceKey(k => k + 1); };
+  const plan = ownPlan(m.id), from = libraryOf(m.id);
+  // one slider for every motor that can be turned by hand, the main one first; together they may have less room than each alone
+  const main = model.project.controls.find(c => c.port === m.hand.port);
+  const sliders = [{ ...m.hand, min: Math.max(m.hand.min, main?.min ?? -Infinity), max: Math.min(m.hand.max, main?.max ?? Infinity) }, ...model.project.controls.filter(c => c.port !== m.hand.port)].filter(c => model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === c.port));
   function copy() {
     if (from) { location.hash = `#/edit/${takeCopy(planById(m.id)!).id}`; return; }
     const p = mechanismToPlan(m, freeName(myName(m.name)));
     if (savePlan(p)) toast(`Copied as “${p.name}”.`); else toast(NOT_SAVED, { bad: true });
     location.hash = `#/edit/${p.id}`;
   }
-  const angle = running !== null ? world.hub.angles()[m.hand.port] ?? 0 : hand;
+  const angleOf = (port: string) => (running !== null ? world.hub.angles()[port as keyof ReturnType<typeof world.hub.angles>] : hand[port]) ?? 0;
 
   return (
     <>
@@ -256,15 +259,15 @@ function MechanismDetail({ m }: { m: Mechanism }) {
                     {m.readouts(world, model).map(r => <div key={r.k}><dt>{r.k}</dt><dd className="mono" style={{ color: RC[r.c] }}>{r.v}</dd></div>)}
                   </dl>
                 </div>
-                {turns && <div className="ctrlbar">
-                  <label style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                {sliders.length > 0 && <div className="ctrlbar" style={{ gap: 24 }}>
+                  {sliders.map(s => <label key={s.port} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                     <span style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                      <span style={{ color: "var(--text-2)" }}>Turn by hand · {m.hand.label}</span>
-                      <span className="mono" style={{ fontWeight: 600, color: "var(--tune)" }}>{Math.round(angle)}°</span>
+                      <span style={{ color: "var(--text-2)" }}>Turn by hand · {s.label}</span>
+                      <span className="mono" style={{ fontWeight: 600, color: "var(--tune)" }}>{Math.round(angleOf(s.port))}°</span>
                     </span>
-                    <input type="range" min={m.hand.min} max={m.hand.max} step={5} disabled={running !== null} style={{ accentColor: "var(--orange)" }}
-                      value={angle} onChange={e => { const v = +e.target.value; world.setMotor(m.hand.port, v); setHand(v); }} />
-                  </label>
+                    <input type="range" min={s.min} max={s.max} step={5} disabled={running !== null} style={{ accentColor: "var(--orange)" }}
+                      value={angleOf(s.port)} onChange={e => { const v = +e.target.value; world.setMotor(s.port, v); setHand(h => ({ ...h, [s.port]: v })); }} />
+                  </label>)}
                 </div>}
               </>
             )}

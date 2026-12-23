@@ -53,7 +53,7 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
       // open in the middle: a ring of teeth, and on each side of it two bars with the pin holes
       const big = +a.teeth === 60, inner = big ? 1.45 : 0.5, bars = (s: number): Shape[] => [-1, 1].map(k => box(v(0, k * (big ? 2 : 1), s), v(big ? 1.45 : 1.3, H, H)));
       const ring = (r: number, z: number, h: number): Shape[] => Array.from({ length: 16 }, (_, k) => { const t = (k * Math.PI) / 8; return cyl(v((Math.cos(t) * (r + inner)) / 2, (Math.sin(t) * (r + inner)) / 2, z), (r - inner) / 2, h); });
-      const base = [...bars(-1), ...ring(big ? 3.3 : 1.35, -0.2, 0.25)], top = [...bars(1), ...ring(big ? 3.67 : 1.67, 0.05, 0.4)];
+      const base = [...bars(-1), ...ring(big ? 3.3 : 1.35, -0.42, 0.06)], top = [...bars(1), ...ring(big ? 3.67 : 1.67, 0.05, 0.4)];
       return sub === "base" ? base : sub === "top" ? top : [...base, ...top];
     }
     case "pulley": return [cyl(v(0, 0, 0), 1.45, 0.22)];

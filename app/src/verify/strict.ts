@@ -205,6 +205,17 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
     if (ways.length) add("not held", `Lies beside its guide, but nothing keeps it there; it can come off ${ways.map(dirName).join(", ")}: ${naming(r.a)}.`, membersOf(r.a));
   }
 
+  // --- bushes take up room too: the general overlap rule leaves them out, because an axle goes through them ------
+  const round = ["bush", "halfBush"], bulk = P.map((p, i) => (!mine(i) || (FASTENERS.has(p.part) && !round.includes(p.part)) ? null : { m: placementMatrix(p), inv: placementMatrix(p).invert(), shapes: p.part === "wheel" ? [{ kind: "cyl" as const, c: new V(), r: 1, h: 0.5 }] : shapesOf(p) })); // (a wheel's tyre is wider than its hub: a bush goes in as far as that)
+  P.forEach((p, i) => {
+    const a = bulk[i]; if (!a || !round.includes(p.part)) return;
+    bulk.forEach((b, k) => {
+      if (!b || k === i || (round.includes(P[k].part) && k < i)) return;
+      const into = (x: typeof a, y: typeof a) => x.shapes.some(s => sample(s, 0.2).some(q => { const w = q.applyMatrix4(x.m).applyMatrix4(y.inv); return y.shapes.some(t => insideBy(t, w, 0.08)); }));
+      if (into(a, b) || into(b, a)) add("overlap", `${label(i)} sits inside ${label(k)}.`, [i, k]);
+    });
+  });
+
   // --- it stands ---------------------------------------------------------------------------------
   const pts: { p: THREE.Vector3; b: number }[] = [], mass: { c: THREE.Vector3; g: number; b: number }[] = [];
   for (const b of mech.bodies) for (const x of bodySolid(b)) for (const q of sample(x.s, 0.4)) pts.push({ p: q.applyMatrix4(x.m), b });
@@ -229,11 +240,14 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   if (o.robot && !P.some(p => p.part === "hub")) add("hub", "A robot needs a hub.");
 
   // --- it moves, all the way, without hitting itself --------------------------------------------------
-  if (o.dynamic) return out;
+  // (on the physics engine floor, balance and load are what the engine is for; here only whether parts run into each other)
   const free = new Set((o.free ?? []).map(i => at.get(`${i}:main`)!));
   const collider = new Collider(mech, P, () => true), moved = new Set<number>();
   let idle: Set<number> | null = null, worst = 0, worstAt = "", tip = Infinity, tipAt = "";
   const loads = new Map<string, number>();
+  // on the physics engine a part that is pushed gets out of the way or stops the motor, and is often meant to. What the motor
+  // carries and what stands still can't.
+  const driven = (i: number) => !P[i].prop && [at.get(`${i}:main`) ?? at.get(`${i}:housing`)].some(b => b !== undefined && (b === mech.root || mech.joints.some(j => j.type === "motor" && j.child === b)));
   const energy = () => mass.reduce((s, m) => s + m.g * m.c.clone().applyMatrix4(pose(m.b)).y, 0);
   for (const s of o.sweeps) {
     const lo = Math.max(s.min, -1080), hi = Math.min(s.max, 1080), others = Object.fromEntries(o.sweeps.filter(x => x !== s).map(x => [x.port, 0]));
@@ -242,14 +256,14 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
       const n = Math.max(1, Math.ceil(Math.abs(to - from) / 3));
       for (let k = 1; k <= n; k++) {
         const a = from + ((to - from) * k) / n, e0 = energy(), got = solver.update({ ...others, [s.port]: a }), e1 = energy(), where = `at ${s.port} = ${Math.round(a)}°`;
-        if (got[s.port] !== undefined && Math.abs(got[s.port] - a) > 0.5) { if (!stuck) add("runs out", `Motor ${s.port} stops at ${Math.round(got[s.port])}°: the rack runs out of teeth, or something meets the floor. The slider goes to ${a > 0 ? s.max : s.min}°.`, [], "warn"); stuck = true; }
+        if (got[s.port] !== undefined && Math.abs(got[s.port] - a) > 0.5) { if (!stuck) o.dynamic || add("runs out", `Motor ${s.port} stops at ${Math.round(got[s.port])}°: the rack runs out of teeth, or something meets the floor. The slider goes to ${a > 0 ? s.max : s.min}°.`, [], "warn"); stuck = true; }
         const step = Math.abs(a - last) * (Math.PI / 180); last = a;
         if (step > 1e-6 && !stuck) loads.set(s.port, Math.max(loads.get(s.port) ?? 0, ((e1 - e0) / step) * 9.81e-3 * 0.8)); // g·stud per radian → N·cm
         const err = solver.loopError(); if (err > worst) { worst = err; worstAt = where; }
         if (k % 4 === 0) {
           for (const b of mech.bodies) { const m = pose(b).elements; if (m.some((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) > 0.01)) moved.add(b); }
-          if (hit < 3) for (const h of collider.check(pose)) { if (hit++ < 3) add("hits", `${label(h.a)} runs into ${label(h.b)} ${where}.`, [h.a, h.b]); }
-          if (k % 12 === 0) {
+          if (hit < 3) for (const h of collider.check(pose)) { if (o.dynamic && !(driven(h.a) && driven(h.b))) continue; if (hit++ < 3) add("hits", `${label(h.a)} runs into ${label(h.b)} ${where}.`, [h.a, h.b]); }
+          if (k % 12 === 0 && !o.dynamic) {
             const l = lowest(); if (l < -0.1) add("floor", `It goes ${(-l * 8).toFixed(0)} mm into the table ${where}.`, []);
             const t = balance(); if (t < tip) { tip = t; tipAt = where; }
             const f = new Set(solver.freedom()); idle = idle === null ? f : new Set([...(idle as Set<number>)].filter(b => f.has(b)));
@@ -258,6 +272,7 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
       }
     }
   }
+  if (o.dynamic) return out;
   if (worst > 0.02) add("doesn't close", `The linkage comes apart by ${(worst * 8).toFixed(1)} mm ${worstAt}.`);
   if (steady >= 0.25 && tip < 0.1 && low <= 0.2) add("tips", `It falls over ${tipAt}: its weight is ${(-tip * 8).toFixed(0)} mm outside its feet.`);
   for (const b of (idle as Set<number> | null) ?? solver.freedom()) if (!free.has(b) && membersOf(b).length) add("hangs", `Nothing decides where this is: it swings or slides by itself: ${naming(b)}.`, membersOf(b));

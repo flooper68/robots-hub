@@ -171,7 +171,7 @@ export function planToProject(plan: Plan, opts: { settle?: boolean } = {}): Proj
       .filter(c => placements.some((p, j) => c.match(p, j))),
   ];
   const seen = new Set<string>();
-  const controls = devices.filter(({ p }) => p.part !== "hub" && p.part !== "distance" && p.args?.port && !seen.has(String(p.args.port)) && seen.add(String(p.args.port)))
+  const controls = devices.filter(({ p }) => p.part.startsWith("motor") && p.args?.port && !seen.has(String(p.args.port)) && seen.add(String(p.args.port)))
     .map(({ p }): MotorControl => ({ port: String(p.args!.port), label: `Motor ${p.args!.port}`, min: -360, max: 360, fromStep: p.step + 1 }))
     .sort((a, b) => a.port.localeCompare(b.port));
   return {

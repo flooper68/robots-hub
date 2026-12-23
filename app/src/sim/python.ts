@@ -52,8 +52,13 @@ class port:
     A, B, C, D, E, F = range(6)
 hub.port = port
 
+def _write(text, intensity=100, time_per_character=500):
+    _sim.write(str(text))
+    text = str(text)
+    # it can be waited for, like on the hub: until a longer text has run through
+    return _sim.sleep(time_per_character * len(text) if len(text) > 1 else 0)
 light_matrix = types.SimpleNamespace(
-    write=lambda text, intensity=100, time_per_character=500: _sim.write(str(text)),
+    write=_write,
     clear=lambda: _sim.clear(),
     show_image=lambda image: _sim.write("img:" + str(image)),
     set_pixel=lambda x, y, intensity: None,
@@ -73,6 +78,7 @@ sys.modules["hub.sound"] = hub.sound
 # motor -----------------------------------------------------------------------
 motor = _module("motor")
 motor.READY, motor.RUNNING, motor.STALLED = 0, 1, 2
+motor.COAST, motor.BRAKE, motor.HOLD, motor.CONTINUE, motor.SMART_COAST, motor.SMART_BRAKE = range(6)
 motor.CLOCKWISE, motor.COUNTERCLOCKWISE, motor.SHORTEST_PATH = 0, 1, 2
 def _run_for_degrees(port, degrees, velocity, *, stop=1, acceleration=1000, deceleration=1000):
     return _sim.runForDegrees(_p(port), degrees, velocity, acceleration, deceleration)
