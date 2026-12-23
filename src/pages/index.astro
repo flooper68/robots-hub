@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Site from '../layouts/Site.astro';
+import BuiltBy from '../components/BuiltBy.astro';
 import Clip from '../components/Clip.astro';
 import { SITE } from '../config/site';
 import { ldraw } from '../lib/credits';
@@ -127,6 +128,7 @@ const sizes = '(max-width: 760px) 100vw, 1152px';
       <p>The code is on <a href={SITE.repo}>GitHub</a> under the MIT licence.</p>
     </section>
   </div>
+  <BuiltBy />
 </Site>
 <noscript><style>.run, .build { display: none !important; }</style></noscript>
 <script>
