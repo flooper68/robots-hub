@@ -88,10 +88,10 @@ export function Hand({ x, y, z, color }: { x: number; y: number; z: number; colo
   );
 }
 
-/** A cat that walks along x, as big as a block. Its legs swing as it moves. */
+/** A cat that walks along its own x, whichever way that points. As big as a block. Its legs swing as it moves. */
 export function Cat({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
-  const fur = useMat(color ?? "#e08a3c", "matte"), pale = useMat("#f7ead8", "matte"), dark = useMat("#2b2f31", "matte"), legs = useRef<(THREE.Group | null)[]>([]), at = useMemo(() => new THREE.Vector3(), []);
-  useFrame(() => legs.current.forEach((l, k) => { if (l) l.rotation.z = 0.45 * Math.sin(l.parent!.getWorldPosition(at).x * 1.1 + (k % 3 ? 0 : Math.PI)); }));
+  const fur = useMat(color ?? "#e08a3c", "matte"), pale = useMat("#f7ead8", "matte"), dark = useMat("#2b2f31", "matte"), legs = useRef<(THREE.Group | null)[]>([]), at = useMemo(() => new THREE.Vector3(), []), nose = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => legs.current.forEach((l, k) => { if (l) l.rotation.z = 0.45 * Math.sin(l.parent!.getWorldPosition(at).dot(nose.setFromMatrixColumn(l.parent!.matrixWorld, 0)) * 1.1 + (k % 3 ? 0 : Math.PI)); }));
   const leg = y * 0.42, belly = -y / 2 + leg, r = y * 0.19;
   const tail = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.3, 0.12], [-0.42, 0.2], [-0.47, 0.36], [-0.43, 0.48]].map(([a, b]) => new THREE.Vector3(a * x, b * y, 0))), 24, y * 0.045, 10), [x, y]);
   useEffect(() => () => tail.dispose(), [tail]);

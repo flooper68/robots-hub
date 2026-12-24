@@ -77,7 +77,7 @@ The rain on the windscreen of the car wipers is only for looking at. Drops land 
 
 The [turtle](/app/#/robot/turtle)'s pen draws a line wherever its tip goes. Every run starts on a clean sheet. A program's goal is checked against that line. Sensors don't see it. The turtle's simulated wheels never slip, so its square closes to within 3 mm. Real wheels slip a little on paper. The text beside the program says which number to change then.
 
-The cat and the hand at the [burglar alarm](/app/#/robot/alarm) follow a fixed path. The hand pulls back when a moving part of the robot touches it, and takes a biscuit when nothing does. For the sensor both are plain boxes. A real cat is soft, and its fur may send back too little sound for the sensor to notice it.
+The cat and the hand at the [burglar alarm](/app/#/robot/alarm) follow a fixed path. The hand pulls back when a moving part of the robot touches it, and takes a biscuit when nothing does. The cats at the [sliding door](/app/#/robot/door) follow a fixed path too, and one that a door touches runs back. For the sensor they are all plain boxes. A real cat is soft, and its fur may send back too little sound for the sensor to notice it.
 
 The bread in the [toaster](/app/#/robot/toaster) browns while a program is at work and the slice is down. It is golden after 3 seconds, dark after 7 and burnt after 10. Real bread takes a few minutes. We made those numbers up, and there is no heat in the simulator. A visitor's finger presses the button, unless you press it yourself on the page.
 

@@ -66,7 +66,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => this.tilt() });
+    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => this.tilt() });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? undefined : null));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -141,8 +141,10 @@ export class World {
   passers: Passers | null = null;
   /** When the program first looked at a distance sensor: the visits start there. */
   private lookedOut: number | null = null;
+  /** When it last did. Nobody comes by themselves when no program has looked for a second. */
+  private looksOut = -1;
   private pass(dt: number) {
-    this.passers?.step(dt, this.lookedOut === null ? null : this.hub.time - this.lookedOut, this.hub.angles(), (who, at) => this.inTheWay(this.project.passers!.list[who].at, at));
+    this.passers?.step(dt, this.lookedOut === null || this.hub.time - this.looksOut > 1 ? null : this.hub.time - this.lookedOut, this.hub.angles(), (who, at) => this.inTheWay(this.project.passers!.list[who].at, at));
   }
   /** Whether a moving part of the robot is where this block of scenery would be. */
   private inTheWay(i: number, by: [number, number, number]) {
@@ -211,7 +213,7 @@ export class World {
   }
   /** The presses by hand: from when to when, and with which card. */
   private taps: [from: number, to: number, card: number][] = [];
-  private noCards() { this.passers?.reset(); this.lookedOut = null; this.lookedAt = null; this.hand = undefined; this.looked = -1; this.came.clear(); this.away.clear(); this.taps = []; }
+  private noCards() { this.passers?.reset(); this.lookedOut = null; this.looksOut = -1; this.lookedAt = null; this.hand = undefined; this.looked = -1; this.came.clear(); this.away.clear(); this.taps = []; }
 
   // --- a lever for somebody to flip ----------------------------------------------------
   /** How long the lever was on each time, in seconds. The last one still counts while it is on. */

@@ -53,7 +53,7 @@ export const COURSE: Unit[] = [
     id: "straight", title: "Straight lines", about: "How to turn a motor's spin into a movement along a line, or up.",
     lessons: [
       { id: "racks", title: "Rack and pinion", goal: "A rack is a gear unrolled into a bar. Each turn of the pinion, the small gear, moves it the same distance.", mechanisms: ["guide", "rack", "slowrack"], robots: ["forklift"] },
-      { id: "two-racks", title: "Two racks", goal: "One gear between two racks moves them apart, each by the same distance.", mechanisms: ["twinrack"], robots: [] },
+      { id: "two-racks", title: "Two racks", goal: "One gear between two racks moves them apart, each by the same distance.", mechanisms: ["twinrack"], robots: ["door"] },
       { id: "lifting", title: "Lifting without tilting", goal: "When opposite bars are equally long they stay parallel, so what stands on them stays level.", mechanisms: ["parallel", "scissor"], robots: ["toaster"] },
     ],
   },
