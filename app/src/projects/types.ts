@@ -115,6 +115,16 @@ export interface Cards {
   visitors: [from: number, to: number, card: number][];
 }
 
+/** Rain on a pane of glass, for wipers to clear. It falls while a program runs. */
+export interface RainDef {
+  /** The placement that is the pane: `glass`, scenery. */
+  at: number;
+  /** The beams that wipe it, by placement: each clears what it passes over, from its first hole to its last. */
+  blades: number[];
+  /** Drops that land in a second, and those that are there from the start. */
+  perSecond: number; first: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -125,6 +135,7 @@ export interface Project {
   placements: Placement[];
   /** Where the robot starts for the program, relative to where it was built (studs). */
   start?: { x?: number; z?: number; yaw?: number };
+  rain?: RainDef;
   /** Cards to hold in front of a sensor. */
   cards?: Cards;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */

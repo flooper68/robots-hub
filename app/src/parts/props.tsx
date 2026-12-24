@@ -35,6 +35,11 @@ export function Tape({ x, z, r, w = 2, from = 0, to = 360, color }: { x?: number
   );
 }
 
+/** A pane of glass, upright, centred on its origin. */
+export function Glass({ x, y }: { x: number; y: number }) {
+  return <mesh><boxGeometry args={[x, y, 0.06]} /><meshBasicMaterial color="#8fb4c8" transparent opacity={0.2} depthWrite={false} /></mesh>;
+}
+
 /** Wide cardboard box (3 deep × 8 tall × 14 wide), centred on x/z, bottom at y = 0. */
 export function Crate() {
   const card = useMat(PLASTIC.cardboard, "matte");

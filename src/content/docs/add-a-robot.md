@@ -36,6 +36,7 @@ export default nodder;
 - Part names are the keys of `CATALOG` in `app/src/parts/catalog.tsx`. Their connectors are in `app/src/parts/specs.ts`.
 - Motors and sensors need a `port`. Their cables, and the step that plugs them in, are made for you.
 - Scenery, such as a box, takes `prop: true` and stays out of the parts list.
+- `rain` puts drops on a pane of `glass`, and names the beams that wipe them off. `wipers.ts` has an example.
 - `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example.
 
 ## 2. Describe it

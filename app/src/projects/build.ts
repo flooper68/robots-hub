@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, MechanicDemo, MotorControl, Placement, Project, ProgramDef, Step, V3 } from "./types";
+import type { Cards, Component, MechanicDemo, MotorControl, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -22,6 +22,8 @@ export interface RobotDef {
   /** "dynamic": gravity, contact and friction decide what happens. Leave it out when wheels roll and nothing is pushed. */
   engine?: "dynamic";
   start?: Project["start"];
+  /** Rain on a pane of `glass` (`tag`), and the beams that wipe it. */
+  rain?: Omit<RainDef, "at" | "blades"> & { tag: string; blades: string[] };
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
   cards?: Omit<Cards, "at"> & { tag: string };
   camera: Project["camera"];
@@ -153,6 +155,7 @@ export function robot(def: RobotDef): Project {
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
     cards: () => def.cards && { at: tagged(def.cards.tag), list: def.cards.list, visitors: def.cards.visitors },
+    rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),
   };

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PartRef, V3 } from "../projects/types";
 import { Axle, AxlePin, Beam, Cable, LBeam } from "./basic";
 import { MORE } from "./more";
-import { Block, Crate, Pallet, Tape } from "./props";
+import { Block, Crate, Glass, Pallet, Tape } from "./props";
 import { PLASTIC } from "./materials";
 import { Gear } from "./gears";
 import { SPECS } from "./specs";
@@ -75,6 +75,7 @@ export const CATALOG: Record<string, Entry> = {
   pallet: { name: () => "Pallet", render: () => <Pallet />, order: 99 },
   crate: { name: () => "Crate", render: () => <Crate />, order: 99 },
   // scenery for the dynamic models: a ramp, a bin wall, a table edge (not a set part)
+  glass: { name: () => "Glass", render: a => <Glass x={+a.x} y={+a.y} />, order: 99 },
   block: { name: () => "Block", render: a => <Block x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />, order: 99 },
 };
 

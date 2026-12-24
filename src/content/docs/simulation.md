@@ -71,6 +71,8 @@ The simulated hub keeps the angle of each motor and a clock. Each frame it moves
 
 The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in. The motion sensor reads which way the hub faces and how it leans.
 
+The rain on the windscreen of the car wipers is only for looking at. Drops land while a program is at work, the same ones each time, and a wiper clears the ones it passes over. No sensor sees them.
+
 ## The parts on screen
 
 Shapes come from the LDraw library and are only for looking at and for measuring sizes. Movement uses the connectors. A shape that looks slightly off does not change how the robot moves. Whose shapes they are is on the [credits page](/credits/).
