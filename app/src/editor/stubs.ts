@@ -3,8 +3,8 @@
  * server (completions, hover, signatures). They mirror src/sim/python.ts.
  */
 export const STUBS: Record<string, string> = {
-  "hub/__init__.py": `"""The hub: ports, light matrix and sound."""
-from . import light_matrix, sound
+  "hub/__init__.py": `"""The hub: ports, light matrix, motion sensor and sound."""
+from . import light_matrix, motion_sensor, sound
 
 class port:
     """The six ports on the hub, A to F."""
@@ -45,6 +45,16 @@ def set_orientation(top: int) -> int:
 def get_orientation() -> int:
     """Which side of the hub is the top of the picture."""
 `,
+  "hub/motion_sensor.py": `"""The motion sensor in the hub: which way it is turned, and how it leans."""
+def tilt_angles() -> tuple[int, int, int]:
+    """Yaw, pitch and roll, in tenths of a degree."""
+
+def reset_yaw(angle: int = 0) -> None:
+    """Count the yaw from here."""
+
+def stable() -> bool:
+    """True while the hub lies still."""
+`,
   "orientation.py": `"""The sides of the hub, for light_matrix.set_orientation()."""
 UP: int = 0
 RIGHT: int = 1
@@ -59,6 +69,12 @@ async def beep(freq: int = 440, duration: int = 500, volume: int = 100) -> None:
 READY: int = 0
 RUNNING: int = 1
 STALLED: int = 2
+COAST: int = 0
+BRAKE: int = 1
+HOLD: int = 2
+CONTINUE: int = 3
+SMART_COAST: int = 4
+SMART_BRAKE: int = 5
 CLOCKWISE: int = 0
 COUNTERCLOCKWISE: int = 1
 SHORTEST_PATH: int = 2
@@ -143,6 +159,13 @@ async def sleep_ms(duration: int) -> None:
 
 async def until(function, timeout: int = 0) -> bool:
     """Wait until a function returns True (or the timeout in ms runs out). Use with await."""
+`,
+  "time.py": `"""A stopwatch, by the hub's own clock."""
+def ticks_ms() -> int:
+    """The stopwatch now, in milliseconds."""
+
+def ticks_diff(end: int, start: int) -> int:
+    """The milliseconds from start to end."""
 `,
   "color.py": `"""Colour names."""
 BLACK: int = 0

@@ -131,6 +131,13 @@ A module is a group of commands that a program fetches with `import`. This is th
 | `sleep_ms(ms)` | Waits in simulation time. Use with `await`. |
 | `until(function, timeout=0)` | Waits until `function` gives `True`, and checks every 10 thousandths of a second. After `timeout` thousandths of a second it stops waiting and gives `False`. 0 means no limit. Use with `await`. |
 
+### time
+
+| Call | In the simulator |
+|---|---|
+| `ticks_ms()` | A stopwatch: thousandths of a second, by the simulator's clock. |
+| `ticks_diff(end, start)` | The thousandths of a second from `start` to `end`. On the real hub the stopwatch starts again from 0 after a while, and this still gives the right answer. |
+
 ### color
 
 The colours that `color_sensor.color` can give, such as `color.RED` and `color.WHITE`. Each is a number.

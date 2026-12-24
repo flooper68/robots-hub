@@ -55,13 +55,14 @@ There is no weight, no friction and no force in any of this. The numbers on some
 
 ## Rigid-body physics
 
-Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the gate, the grabber, the colour sorter and the walker.
+Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the big wheel, the useless box, the gate, the motorbike, the woodpecker, the grabber, the colour sorter and the walker.
 
 - The hinges and slides come from the same connections.
 - Every part is solid, made of simple boxes, cylinders and balls. Parts collide with each other and the floor.
 - Parts have about their real weight: the hub 160 g, a large motor 64 g, a beam a quarter of a gram for each hole.
 - Motors turn with a limited torque, 18 N·cm for the large one and 8 for the medium one, and less the faster they already turn. A heavy load slows them, and a jam holds them.
 - Wheels grip by friction, so a robot skids a little when it turns on the spot.
+- The 56 and 88 mm tyres are round from side to side, like the real ones. Something that stands on two of them, one behind the other, falls over.
 - Gears and belts are still pushed to their ratio, not driven tooth by tooth. In the slipping clutch, the belt slips above a set torque.
 - The engine takes 600 steps per simulated second.
 

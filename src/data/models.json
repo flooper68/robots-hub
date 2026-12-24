@@ -41,6 +41,16 @@
    "motors": 1
   },
   {
+   "id": "motorbike",
+   "name": "Motorbike",
+   "about": "A motorbike with a driven rear wheel. One motor drives it, the other lifts the training wheels, so you can see what happens without them. The hub measures how far the bike leans.",
+   "level": "Beginner+",
+   "time": "about 40 min",
+   "parts": 53,
+   "steps": 9,
+   "motors": 2
+  },
+  {
    "id": "buggy",
    "name": "Buggy",
    "about": "The simplest robot here that drives: a hub, two motors with a wheel each, and two small free wheels in front. It steers by turning its big wheels at different speeds.",

@@ -67,6 +67,12 @@ export interface DynOptions {
 }
 
 /**
+ * The tread of the 56 and 88 mm tyres is round from side to side: so many mm from the middle, the tyre is so many mm
+ * lower (measured on the part's drawing). A disc for each, so it rolls evenly, and something on two wheels can fall over.
+ */
+const TREAD = [[0.4, 0], [2.8, 0.4], [5.3, 1.3], [7, 2.4]];
+
+/**
  * Colliders for a part, in its own frame: the same solid shapes the collision check uses
  * (src/kinematics/collide.ts), so what the check calls a collision, the physics prevents.
  * A ratchet gear gets one block per tooth, so a pawl can catch on them.
@@ -83,6 +89,7 @@ function collidersOf(R: R, p: Placement, sub: string | undefined): { desc: RAPIE
     }
     return out;
   }
+  if (p.part === "wheel" && +a.d >= 40) return TREAD.map(([half, less]) => ({ desc: R.ColliderDesc.cylinder(half / 8, (+a.d / 2 - less) / 8), at: new THREE.Vector3(), rot: alongZ }));
   return solidShapes(p, sub).map(s => s.kind === "box" ? { desc: R.ColliderDesc.cuboid(s.h.x, s.h.y, s.h.z), at: s.c }
     : s.kind === "cyl" ? { desc: R.ColliderDesc.cylinder(s.h, s.r), at: s.c, rot: alongZ }
     : { desc: R.ColliderDesc.ball(s.r), at: s.c });
@@ -112,6 +119,8 @@ export class Dynamics {
     const W = new R.World({ x: 0, y: -GRAVITY, z: 0 });
     W.timestep = DT;
     W.integrationParameters.numSolverIterations = 8;
+    // more passes in each: a motor and the joint of the light arm it holds have to agree, or the arm gives way far below what the motor can do
+    W.integrationParameters.numInternalPgsIterations = 4;
     // contacts are found a little before they touch (thin teeth against a pawl), and pushed apart firmly
     W.integrationParameters.normalizedPredictionDistance = 0.002;
     W.integrationParameters.contact_natural_frequency = 240;
@@ -339,7 +348,8 @@ export class Dynamics {
         const v = this.relVel(j), want = Math.max(-top, Math.min(top, speed + W_MOTOR * (mt.set - now)));
         // the faster it already turns that way, the less it can push
         const most = NCM * Math.min(mt.can.hold, mt.can.stall * Math.max(0.02, 1 - Math.max(0, v * Math.sign(want - v)) / top));
-        mt.joint.configureMotorVelocity(SIGN * (v + Math.max(-SLACK, Math.min(SLACK, want - v))), most / SLACK);
+        // it aims at the speed it wants, not at one a little nearer: a push that the solver leaves over in one step would add up in the next
+        mt.joint.configureMotorVelocity(SIGN * want, most / Math.max(SLACK, Math.abs(want - v)));
       }
       // gears, belts, racks: the follower is servoed to the driver (stiff); a clutch gear is a
       // torque-capped spring between the two that slips, and forgets the slip, like the real one
