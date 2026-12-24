@@ -111,6 +111,12 @@ runloop.run(main())
     { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
     { s: 4, text: "Five lines, five corners: a star" },
   ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
+  robot("door", [
+    { s: 3.8, text: "A cat comes", acts: [rate(1), run(1, 0), then(1.5, "The doors slide apart")] },
+    { s: 1.9, text: "The cat stops half way. The doors wait" },
+    { s: 3.3, text: "The cat walks on", acts: [then(2.1, "The doors shut behind its tail")] },
+    { s: 3.3, text: "One gear between two racks", label: { tag: "gear@6", hole: [0, 0, 0.5], text: "Gear", by: [-90, -250] }, acts: [again, { look: { zoom: 2.35, hole: [-2.5, 6.9, 1], az: -22, el: -16, over: 0.7 } }, turn(225, 1.1, 0.8), then(1.4, "It moves both doors"), turn(0, 1.1, 2.1)] },
+  ], at(1.32, [-4, 2.3, 3.4], { az: -10 }), 4.6),
   robot("alarm", [
     { s: 3.75, text: "The lid opens", acts: [rate(1), run(1, 0), then(0.95, "The cat walks past"), then(2.35, "The lid stays open")] },
     { s: 5, text: "A hand comes closer …", acts: [{ look: { zoom: 1.12, hole: [-6.5, -1.2, 7], az: 14, el: -2, over: 1 } }, rate(0.4, 1.7), then(1.7, "… and the lid shuts · slow motion"), rate(1, 3.3), then(3.3, "No biscuit today")] },

@@ -91,6 +91,16 @@
    "motors": 3
   },
   {
+   "id": "door",
+   "name": "Sliding door",
+   "about": "Two doors slide apart when the cat comes. They stay open until the whole cat is through, however long it stands there.",
+   "level": "Beginner+",
+   "time": "about 40 min",
+   "parts": 74,
+   "steps": 10,
+   "motors": 1
+  },
+  {
    "id": "toaster",
    "name": "Toaster",
    "about": "Press the button and the bread goes down. The hub counts the seconds, and the toast pops up golden, or burnt.",

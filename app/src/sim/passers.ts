@@ -24,8 +24,8 @@ export class Passers {
   constructor(private def: PassersDef) { this.trips = def.list.map(() => null); }
 
   reset() { this.trips.fill(null); this.next = 0; this.own = false; this.took.clear(); this.turned.clear(); this.left = []; }
-  /** Sent by hand. The visits stop until the next start. */
-  send(who: number) { this.own = true; this.start(who); }
+  /** Sent by hand. The visits stop until the next start. Nothing happens when they are already there. */
+  send(who: number) { if (this.start(who)) this.own = true; }
   there(who: number) { return this.trips[who] !== null; }
   private start(who: number) { if (this.trips[who]) return false; this.trips[who] = { u: 0, dir: 1, stay: this.def.list[who].stay ?? 0 }; return true; }
 
