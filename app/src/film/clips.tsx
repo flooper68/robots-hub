@@ -87,6 +87,20 @@ runloop.run(main())
     { s: 1.4, text: "The box flips it back" },
     { s: 3.1, text: "Tease it again, and it shakes its arm at you" },
   ], at(1.4, [0, -1.6, 0]), 1.42),
+  robot("bigwheel", [
+    { s: 2.9, text: "Each cabin hangs on one pin, so it stays level", acts: [run(`from hub import port, light_matrix
+import motor, runloop
+async def main():
+    light_matrix.write("1")
+    await motor.run_for_degrees(port.E, 360, 160, acceleration=300, deceleration=300)
+    for n in range(2, 4):
+        await runloop.sleep_ms(500 if n < 3 else 700)
+        await motor.run_for_degrees(port.E, 90, 160, acceleration=300, deceleration=300)
+        light_matrix.write(str(n))
+runloop.run(main())
+`, 0.2)] },
+    { s: 4.7, text: "A quarter turn brings the next cabin to the bottom" },
+  ], at(1.1, [0, 0, 0]), 4.9),
   robot("situp", [
     { s: 1.75, text: "One turn of the motor is one sit-up", label: { tag: "beam@5", hole: [0, 0, 0.5], text: "Goes round", by: [235, 22] }, acts: [run(`from hub import port, light_matrix
 import motor, orientation, runloop
