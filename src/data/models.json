@@ -81,6 +81,16 @@
    "motors": 3
   },
   {
+   "id": "fish",
+   "name": "Swimming fish",
+   "about": "Three cranks, each a quarter turn behind the one before, send a wave from the head of a fish to its tail.",
+   "level": "Intermediate",
+   "time": "about 45 min",
+   "parts": 66,
+   "steps": 8,
+   "motors": 1
+  },
+  {
    "id": "wipers",
    "name": "Car wipers",
    "about": "The motor turns one way all the time, and two wipers swing there and back over a wet windscreen.",
