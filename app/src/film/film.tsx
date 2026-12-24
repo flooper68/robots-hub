@@ -277,7 +277,7 @@ function act(a: Act) {
   if (a.program !== undefined && st.set) {
     st.turns.clear();
     const set = st.set, code = typeof a.program === "string" ? a.program : (set.mech?.programs ?? set.project.programs)[a.program].code;
-    st.running = st.starting = true; void runProgram(code, set.world.hub, () => undefined).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
+    st.running = st.starting = true; void runProgram(code, set.world.hub, line => set.world.hub.print(line)).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
   }
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];

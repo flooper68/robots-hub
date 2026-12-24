@@ -130,4 +130,6 @@ export interface Project {
   readouts?: (w: World) => { label: string; value: string }[];
   /** Parts that are meant to swing or roll freely (a caster, a pendulum), by placement. */
   free?: number[];
+  /** Light parts that a friction pin holds where they are put, by placement. */
+  still?: number[];
 }

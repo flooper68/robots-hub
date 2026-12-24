@@ -64,6 +64,8 @@ A module is a group of commands that a program fetches with `import`. This is th
 | `light_matrix.clear()` | Clears it. |
 | `light_matrix.show_image(image)` | The picture isn't drawn: you see its name as text, such as `img:HEART`. Only `IMAGE_HEART`, `HAPPY`, `SMILE`, `SAD`, `YES`, `NO` and `ARROW_N` are known. |
 | `light_matrix.set_pixel(x, y, intensity)` | Accepted, does nothing. |
+| `light_matrix.set_orientation(top)` | Turns what the lights show. `top` is the side of the hub that becomes the top: `orientation.UP`, `RIGHT`, `DOWN` or `LEFT`, after `import orientation`. `UP` is the end with the USB socket, and a program starts with it. Here `LEFT` is the side with ports A, C and E. |
+| `light_matrix.get_orientation()` | The side that is the top now, from 0 to 3 in the order above. |
 | `sound.beep(freq, duration, volume)` | Plays a beep. Use with `await`. |
 | `motion_sensor.tilt_angles()` | Three angles of the hub, in tenths of a degree. Yaw is which way it faces, and is larger after a turn to the left. Pitch is larger when its front goes up, and roll when its left side goes up. |
 | `motion_sensor.reset_yaw(angle)` | Makes the way it faces now count as `angle`, also in tenths of a degree. |

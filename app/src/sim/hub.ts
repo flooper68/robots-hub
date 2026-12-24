@@ -69,6 +69,8 @@ export class SimHub {
   motors: Partial<Record<Port, Motor>> = {};
   pairs = new Map<number, [Port, Port]>();
   matrix = "";
+  /** Which side of the hub is the top of the light matrix: 0 the end with the USB socket, 1 right, 2 the other end, 3 left. */
+  top = 0;
   log: string[] = [];
   listeners = new Set<() => void>();
   /** Called for each command the program gives (console messages). */
@@ -227,6 +229,7 @@ export class SimHub {
   private yawZero = 0;
   write(text: string) { this.matrix = String(text); this.emit(); this.onEvent?.({ type: "write", text: String(text) }); }
   clear() { this.matrix = ""; this.emit(); }
+  orient(top: number) { this.top = ((Math.round(top) % 4) + 4) % 4; this.emit(); }
   print(text: string) { this.log.push(text); this.emit(); }
   sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
   beep(freq = 440, ms = 500, volume = 100) {
@@ -247,6 +250,6 @@ export class SimHub {
   reset() {
     this.stopAll();
     for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0 });
-    this.time = 0; this.yawZero = 0; this.matrix = ""; this.log = []; this.emit();
+    this.time = 0; this.yawZero = 0; this.matrix = ""; this.top = 0; this.log = []; this.emit();
   }
 }

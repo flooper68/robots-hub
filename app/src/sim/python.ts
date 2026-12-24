@@ -62,7 +62,14 @@ light_matrix = types.SimpleNamespace(
     clear=lambda: _sim.clear(),
     show_image=lambda image: _sim.write("img:" + str(image)),
     set_pixel=lambda x, y, intensity: None,
+    set_orientation=lambda top: _orient(top),
+    get_orientation=lambda: int(_sim.top()),
 )
+def _orient(top):
+    if top not in (0, 1, 2, 3):
+        raise ValueError("Use a side like orientation.LEFT")
+    _sim.orient(top)
+    return top
 for _i, _n in enumerate(["HEART", "HAPPY", "SMILE", "SAD", "YES", "NO", "ARROW_N"]):
     setattr(light_matrix, "IMAGE_" + _n, _n)
 hub.light_matrix = light_matrix
@@ -73,6 +80,8 @@ hub.motion_sensor = types.SimpleNamespace(tilt_angles=_tilt, reset_yaw=lambda an
 sys.modules["hub.motion_sensor"] = hub.motion_sensor
 hub.sound = types.SimpleNamespace(beep=lambda freq=440, duration=500, volume=100: _sim.beep(freq, duration, volume))
 sys.modules["hub.light_matrix"] = light_matrix
+orientation = _module("orientation")
+orientation.UP, orientation.RIGHT, orientation.DOWN, orientation.LEFT = range(4)
 sys.modules["hub.sound"] = hub.sound
 
 # motor -----------------------------------------------------------------------
@@ -195,12 +204,12 @@ export async function runProgram(code: string, sim: SimHub, out: (line: string) 
   // fresh modules every run
   await py.runPythonAsync(`
 import sys
-for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "_sim"]:
+for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "_sim"]:
     sys.modules.pop(_m, None)
 `);
   const P = (p: string) => p as Port;
   py.registerJsModule("_sim", {
-    write: (t: string) => sim.write(t), clear: () => sim.clear(), beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
+    write: (t: string) => sim.write(t), clear: () => sim.clear(), orient: (top: number) => sim.orient(top), top: () => sim.top, beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
     run: (p: string, v: number, acc?: number) => sim.run(P(p), v, { acc }), stop: (p: string) => sim.stop(P(p)),
     runForDegrees: (p: string, d: number, v: number, acc?: number, dec?: number) => sim.runForDegrees(P(p), d, v, { acc, dec }),
     runForTime: (p: string, ms: number, v: number, acc?: number) => sim.runForTime(P(p), ms, v, { acc }),

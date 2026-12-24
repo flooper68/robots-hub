@@ -184,9 +184,10 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
     onClick: (e: { stopPropagation: () => void; object: THREE.Object3D }) => { e.stopPropagation(); const i = placementOf(e.object); if (i !== null) options.onPick?.(i); },
   } : {};
   // the hub's light matrix shows what the program writes
-  const [matrix, setMatrix] = useState(world.hub.matrix);
+  const [matrix, setMatrix] = useState({ text: world.hub.matrix, top: world.hub.top });
   useEffect(() => {
-    const on = () => setMatrix(world.hub.matrix);
+    const on = () => setMatrix(m => (m.text === world.hub.matrix && m.top === world.hub.top ? m : { text: world.hub.matrix, top: world.hub.top }));
+    on();
     world.hub.listeners.add(on);
     return () => { world.hub.listeners.delete(on); };
   }, [world]);

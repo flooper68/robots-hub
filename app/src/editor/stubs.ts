@@ -35,6 +35,18 @@ def show_image(image: int) -> None:
 
 def set_pixel(x: int, y: int, intensity: int) -> None:
     """Set one light (x, y from 0 to 4) to a brightness from 0 to 100."""
+
+def set_orientation(top: int) -> int:
+    """Choose which side of the hub is the top of the picture, like orientation.LEFT."""
+
+def get_orientation() -> int:
+    """Which side of the hub is the top of the picture."""
+`,
+  "orientation.py": `"""The sides of the hub, for light_matrix.set_orientation()."""
+UP: int = 0
+RIGHT: int = 1
+DOWN: int = 2
+LEFT: int = 3
 `,
   "hub/sound.py": `"""The hub's speaker."""
 async def beep(freq: int = 440, duration: int = 500, volume: int = 100) -> None:

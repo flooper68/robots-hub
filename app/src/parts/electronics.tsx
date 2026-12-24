@@ -44,7 +44,7 @@ export function HoleMark({ pos, rot, color, axle = false, rim = true }: { pos: [
 }
 
 /** Show the hub's light matrix text, one character at a time like the real hub. */
-function useMatrixText(text: string | undefined) {
+export function useMatrixText(text: string | undefined) {
   const [i, setI] = useState(0);
   useEffect(() => {
     setI(0);
@@ -61,10 +61,15 @@ function useMatrixText(text: string | undefined) {
  * Ports A C E on the left (−z) from front to back, B D F on the right.
  */
 /** What the hub's light matrix shows (set by the 3D view from the simulated hub). */
-export const MatrixContext = createContext<string>("");
+export const MatrixContext = createContext({ text: "", top: 0 });
+/** Where the i-th light is, row by row from the top left, when this side of the hub is the top (0 the USB end, 1 right, 2 the other end, 3 left). */
+export function lightAt(i: number, top: number): [x: number, z: number] {
+  const up = 2 - Math.floor(i / 5), right = (i % 5) - 2;
+  return [[up, right], [-right, up], [-up, -right], [right, -up]][top] as [number, number];
+}
 
 export function Hub() {
-  const matrix = useContext(MatrixContext);
+  const { text: matrix, top: upper } = useContext(MatrixContext);
   const { L, H, W } = HUB_SIZE;
   const top = H / 2;
   const white = useMat(PLASTIC.white);
@@ -96,7 +101,7 @@ export function Hub() {
       <RoundedBox args={[0.9, 0.05, 0.9]} radius={0.02} smoothness={3} position={[4, top + 0.015, -2]} material={logo} />
       {/* light matrix: invisible when off, warm white squares when lit */}
       {lit.map((on, i) => on && (
-        <mesh key={i} position={[2 - Math.floor(i / 5), top + 0.004, -2 + (i % 5)]} rotation={[-Q, 0, 0]} material={pixel}>
+        <mesh key={i} position={[lightAt(i, upper)[0], top + 0.004, lightAt(i, upper)[1]]} rotation={[-Q, 0, 0]} material={pixel}>
           <planeGeometry args={[0.72, 0.72]} />
         </mesh>
       ))}

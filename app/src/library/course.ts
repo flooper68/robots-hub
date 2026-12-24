@@ -12,7 +12,7 @@ export const COURSE: Unit[] = [
   {
     id: "joints", title: "Holding things together", about: "Before anything can move the right way, the rest has to stay still.",
     lessons: [
-      { id: "pins", title: "One pin or two", goal: "One pin is a hinge, two pins are a lock, and a triangle can't fold.", mechanisms: ["joint"], robots: [] },
+      { id: "pins", title: "One pin or two", goal: "One pin is a hinge, two pins are a lock, and a triangle can't fold.", mechanisms: ["joint"], robots: ["weatherdial"] },
       { id: "axles", title: "Axles and bearings", goal: "An axle turns in round holes, locks in cross holes, and needs a stop at both ends.", mechanisms: ["bearing"], robots: [] },
     ],
   },

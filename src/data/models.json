@@ -1,6 +1,16 @@
 {
  "robots": [
   {
+   "id": "weatherdial",
+   "name": "Weather dial",
+   "about": "A needle turns to the day's temperature on a scale of coloured marks, from 0 to 30 °C.",
+   "level": "Beginner",
+   "time": "about 20 min",
+   "parts": 34,
+   "steps": 8,
+   "motors": 1
+  },
+  {
    "id": "gate",
    "name": "Level-crossing gate",
    "about": "A 20 cm barrier that two wheels hold in balance, and a sensor that opens it for whoever comes.",
