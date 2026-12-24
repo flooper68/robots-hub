@@ -1,0 +1,253 @@
+import { MECHANISMS } from "../library/mechanisms";
+import { buildSteps } from "../progress";
+import { PROJECTS } from "../projects";
+import type { Act, Label, Look, Video } from "./types";
+
+/**
+ * One short silent clip for every robot (`robot-<id>`) and mechanism (`mech-<id>`): what it does, with a few words
+ * on the picture. A robot's clip ends with its build in fast motion, and the parts, steps and time from its own file.
+ * scripts/videos/README.md says how to film them.
+ */
+interface Beat { /** Seconds. */ s: number; text: string; label?: Label | Label[]; acts?: Act[] }
+
+const beats = (list: Beat[], show: string, look?: Look, reads?: string[]): Video["scenes"] => list.map((b, i) => ({
+  say: "", hold: b.s, show: i ? undefined : show,
+  acts: [...(i ? [] : [{ look: { zoom: 1, over: 0, ...look } }, ...(reads ? [{ readouts: reads }] : [])]), { big: b.text }, ...(b.label ? [{ label: b.label }] : []), ...(b.acts ?? [])],
+}));
+const mech = (id: string, list: Beat[], more: { look?: Look; reads?: string[]; poster?: number } = {}): [string, Video] =>
+  [`mech-${id}`, { silent: true, poster: more.poster, id: `mech-${id}`, kicker: "", title: MECHANISMS.find(m => m.id === id)!.name, scenes: beats(list, `mech:${id}`, more.look, more.reads) }];
+
+/** The finished robot, then its build in fast motion, then the finished robot again. */
+const DONE = 0.6, REST = 0.9;
+const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"]): [string, Video] => {
+  const p = PROJECTS.find(p => p.id === id)!, steps = buildSteps(p), last = steps[steps.length - 1], n = p.placements.filter(x => !x.prop && x.part !== "cable").length;
+  const build = Math.min(5, steps.length * 0.42), grow: Act[] = [{ step: last }, ...steps.map((k, i): Act => ({ wait: DONE + (build * i) / steps.length, step: k, keep: true }))];
+  return [`robot-${id}`, { silent: true, poster, reads, id: `robot-${id}`, kicker: "", title: p.name, scenes: [
+    ...beats(list, `robot:${id}`, look),
+    { say: "", hold: DONE + build + REST, acts: [{ look: { zoom: 1, over: 0 }, readouts: false }, { big: `${n} parts · ${steps.length} steps · ${p.time}` }, ...grow] },
+  ] }];
+};
+/** The camera, from the middle of the model or from its frame: the working parts fill the picture, not the foot. */
+const at = (zoom: number, hole: Look["hole"], more: Look = {}): Look => ({ zoom, hole, ...more }), frame = (zoom: number, hole: Look["hole"], more: Look = {}): Look => ({ tag: "frame", zoom, hole, ...more });
+/** Turn a motor, `at` seconds into the beat. */
+const turn = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at, turn: { port, to, over } });
+const steady = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at, turn: { port, to, over, steady: true } });
+const run = (program: string | number, at = 0): Act => ({ wait: at, program });
+const again: Act = { reset: true };
+/** Other words, while the labels stay. */
+const then = (at: number, text: string): Act => ({ wait: at, big: text });
+const rate = (rate: number, at = 0): Act => ({ wait: at, rate });
+
+/** The two cranks by their names, as long as they stand up: lower down the words would cover them. */
+const CRANKS = (one: string, two: string): Label[] => [{ tag: "c1Arm", hole: [2, 0, 0.6], text: one, by: [-190, -60] }, { tag: "c2", hole: [2, 0, 0.6], text: two, by: [210, -60] }];
+
+export const CLIPS: Record<string, Video> = Object.fromEntries([
+  // --- robots ---
+  robot("gate", [
+    { s: 7.7, text: "The sensor sees a ball, and the ball has to wait", label: { tag: "distance@3", text: "Sensor", by: [90, 150] }, acts: [rate(0), rate(1, 0.5), run(PROJECTS.find(p => p.id === "gate")!.programs[2].code.replace("range(8)", "range(4)"), 0.1), then(3, "The gate opens and lets it through"), { wait: 3, unlabel: true }, then(5.4, "Then it shuts again")] },
+  ], at(0.76, [4, 4.6, 0], { az: 110 }), 3.4),
+  robot("buggy", [{ s: 8.8, text: "Drives away, turns round and comes back", acts: [run(1, 0.2)] }], at(0.62, [13, 0, 0], { still: true }), 5),
+  robot("windmill", [
+    { s: 7, text: "One turn of the motor, three turns of the sails", label: [{ tag: "gear@4", text: "36 teeth", by: [230, 90] }, { tag: "gear@5", text: "12 teeth", by: [240, -10] }], acts: [{ readouts: true }, steady(360, 6.4, 0.2, "B")] },
+  ], at(1.05, [0, 2, 0], { az: 14 }), 3.4, w => { const a = Math.abs(w.hub.angles().B ?? 0) / 360; return [{ k: "Motor", v: `${a.toFixed(1)} turns`, c: "in" }, { k: "Sails", v: `${(a * 3).toFixed(1)} turns`, c: "out" }]; }),
+  robot("forklift", [
+    { s: 4.4, text: "Finds a pallet and lifts it", acts: [run(0, 0.2)] },
+    { s: 5.6, text: "Carries it away and sets it down", acts: [{ look: at(0.92, [3, 0, 0], { still: true, az: 60, over: 1 }) }] },
+  ], at(1.2, [7, 0, 0], { still: true, az: 60 }), 3.8),
+  robot("rover", [{ s: 6.6, text: "Sees the box in time, and turns away", acts: [run(1, 0.2)] }], at(0.74, [6, 0, 1], { still: true }), 1.2),
+  robot("linefollower", [{ s: 7.6, text: "Follows the line with one colour sensor", acts: [run(2, 0.2)] }], at(0.62, [6, 0, 0])),
+  robot("grabber", [{ s: 7, text: "Fetches a ball with two curved claws", acts: [run(0, 0.2)] }], at(1.15, [4, 0.5, 0], { still: true, az: -30, el: 10 }), 2.6),
+  robot("sorterbot", [
+    { s: 8.2, text: "The sensor looks at the colour of a brick", acts: [run(1, 0.2), rate(0.5, 2), then(2, "Blue goes left · half speed"), rate(1, 3.4), then(3.4, "Then it looks at the next one"), rate(0.5, 5.9), then(5.9, "White goes right · half speed")] },
+  ], at(1.6, [0, 3, 0]), 7.4),
+  robot("walker", [{ s: 9, text: "Walks on four legs, with only two motors", acts: [run(0, 0.2)] }], at(0.75, [9, 0, 0], { still: true })),
+  robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
+
+  // --- mechanisms, in the order of the course ---
+  mech("joint", [
+    { s: 5, text: "One pin: this beam swings freely", label: { tag: "hinged", text: "One pin" }, acts: [steady(360, 9.6, 0.2)] },
+    { s: 5, text: "Two pins: this one is locked to the arm", label: { tag: "locked", text: "Two pins", by: [120, -80] } },
+  ], { look: at(1.05, [0, 2.2, 0]) }),
+  mech("bearing", [
+    { s: 4.5, text: "Cross hole: the arm turns with the axle", label: { tag: "stopR", hole: [0, 0, 0.6], text: "Cross hole", by: [90, 110] }, acts: [steady(720, 8.6, 0.2)] },
+    { s: 4.5, text: "Round hole: the short beam stays hanging", label: { tag: "loose", hole: [0, 0, 0.5], text: "Round hole", by: [-60, -170] } },
+  ], { look: at(1.3, [1, 0, 0]) }),
+  mech("lever", [
+    { s: 3.6, text: "Push the long side down, and the load comes up", acts: [turn(49, 3, 0.2)] },
+    { s: 3.2, text: "Half the distance, twice the force", acts: [turn(0, 2.6, 0.4)] },
+  ], { reads: ["Long side down", "Load up"], look: at(1.3, [0, 0.5, 0]), poster: 3.2 }),
+  mech("balance", [
+    { s: 8.2, text: "A light weight further out holds up a heavy one", label: [{ tag: "yoke", text: "Pivot", by: [-60, -150] }, { tag: "slider", text: "Light", by: [150, -110] }, { tag: "load", text: "Heavy", by: [-190, 20] }],
+      acts: [turn(50, 2, 1.7), then(1.7, "Move the light one out, and its side sinks"), turn(-50, 2.8, 4.5), then(4.5, "Move it in, and the heavy side sinks")] },
+  ], { look: frame(1.5, [4, -2.3, 0]), poster: 4 }),
+  mech("catapult", [
+    { s: 2.5, text: "A fast swing throws the ball · half speed", acts: [rate(0.5), run(0, 0.6)] },
+    { s: 2.6, text: "After a slow swing, it stays in its cup", acts: [again, rate(1), run(2, 0.4)] },
+  ], { look: at(0.75, [-9, 4.5, 0], { still: true }), poster: 1.4 }),
+  mech("wheel", [{ s: 5.6, text: "One turn rolls it 176 mm", acts: [turn(360, 5, 0.2)] }], { reads: ["Wheel turns", "Rolled"], look: at(0.85, [10, 0, 0]), poster: 5.3 }),
+  mech("wheels", [{ s: 6, text: "One turn each: the bigger wheel goes further", acts: [turn(-360, 5.2, 0.3), turn(360, 5.2, 0.3, "B")] }], { reads: ["Big wheel rolled", "Small wheel rolled"], look: at(0.8, [8, 0, 0]), poster: 5.6 }),
+  mech("diff", [{ s: 10.4, text: "Both wheels forwards: straight on", acts: [{ lines: 1, under: true }, run(1, 0.3), rate(0.5, 1.4), then(1.4, "Opposite ways: it turns on the spot · half speed"), rate(1, 3), then(3, "Four sides and four turns make a square")] }],
+    { look: at(0.5, [9, -8, 2]), poster: 10 }),
+  mech("belt", [
+    { s: 4, text: "The belt takes the turn to the far pulley", acts: [turn(720, 7.4, 0.2)] },
+    { s: 4, text: "Same speed, same way round" },
+  ], { look: frame(1.8, [5, -1, 0]) }),
+  mech("xbelt", [
+    { s: 4, text: "Cross the belt", acts: [turn(720, 7.4, 0.2)] },
+    { s: 4, text: "…and the far pulley turns the other way" },
+  ], { look: frame(1.8, [4.5, -1, 0]) }),
+  mech("gear", [
+    { s: 4.5, text: "Three turns of the small gear", acts: [turn(1080, 8.4, 0.2)] },
+    { s: 4.5, text: "One turn of the big gear: slower and stronger" },
+  ], { reads: ["Motor A", "36-tooth gear"], look: frame(2, [5, -0.6, 0]) }),
+  mech("gearup", [
+    { s: 4, text: "One turn of the big gear", acts: [turn(360, 7.4, 0.2)] },
+    { s: 4, text: "Three turns of the small gear: faster and weaker" },
+  ], { reads: ["Motor A", "12-tooth gear"], look: frame(2, [4.5, -0.6, 0]) }),
+  mech("idler", [
+    { s: 4, text: "The first and last gear turn the same way", acts: [turn(720, 7.4, 0.2)] },
+    { s: 4, text: "The one in the middle turns the other way" },
+  ], { look: frame(1.75, [5.8, -1, 0]) }),
+  mech("ladder", [
+    { s: 5, text: "One motor turns four gears", acts: [turn(1800, 9.4, 0.2)] },
+    { s: 5, text: "The more teeth, the slower the gear" },
+  ], { look: frame(1.7, [7, -1, 0]) }),
+  mech("gear2", [
+    { s: 5, text: "Three times slower, and three times again", acts: [turn(3240, 9.4, 0.2)] },
+    { s: 5, text: "Nine motor turns make one turn at the end" },
+  ], { reads: ["Motor A", "Middle axle", "Output"], look: frame(1.5, [6.6, -0.6, 0]) }),
+  mech("odometer", [
+    { s: 10.6, text: "Each dial turns three times slower than the one before", label: ["Motor", "Dial 1", "Dial 2", "Dial 3"].map((text, i): Label => ({ tag: `p${i}`, text, by: [[-90, 130], [-60, 170], [40, 170], [110, 130]][i] as [number, number] })),
+      acts: [turn(9720, 9.6, 0.2), then(5.2, "27 motor turns move the last dial round once")] },
+  ], { reads: ["Motor", "Dial 1", "Dial 2", "Dial 3"], look: at(1.35, [0.5, 1, 0]), poster: 10.2 }),
+  mech("clock", [
+    { s: 11, text: "One motor, two hands", label: [{ tag: "minute", hole: [8, 0, 0.6], text: "Long hand", by: [150, 10] }, { tag: "hour", hole: [6, 0, 0.6], text: "Short hand", by: [150, 60] }],
+      acts: [turn(4320, 9.4, 1.3), { wait: 1.3, unlabel: true }, then(2.4, "The long hand goes about twelve times as fast")] },
+  ], { reads: ["Long hand", "Short hand"], look: at(1.3, [0, 0.6, 0]), poster: 0.9 }),
+  mech("clutch", [
+    { s: 7, text: "The belt turns the arm, until it hits a stop", label: { tag: "stop", text: "Stop", by: [60, 140] }, acts: [steady(540, 5.4, 1), then(2.1, "Then the belt slips, and the motor can go on")] },
+  ], { reads: ["Motor A", "Arm"], look: frame(1.8, [6.3, -1, 0]) }),
+  mech("bevel", [
+    { s: 3.4, text: "Two gears meet at a corner: 12 teeth drive 20", label: [{ tag: "frame", hole: [1.5, 0.1, 1.3], text: "12 teeth", by: [-190, 130] }, { tag: "out", text: "20 teeth", by: [260, 60] }], acts: [steady(1620, 10.7, 0.1)] },
+    { s: 3.3, text: "The turning goes round the corner", acts: [{ look: frame(2.1, [5.6, 0, 2], { az: -14, el: 36, over: 1 }) }, { wait: 0.6, label: [{ tag: "inPtr", text: "Goes in", by: [-150, 60] }, { tag: "outPtr", hole: [0, 0, 0.6], text: "Comes out", by: [130, 90] }] }] },
+    { s: 4.2, text: "It comes out slower", acts: [{ look: frame(2.3, [6.6, 0, 2], { az: 35, el: -14, over: 1 }) }, { wait: 0.6, label: [{ tag: "inPtr", text: "Goes in", by: [-120, 100] }, { tag: "outPtr", text: "Comes out", by: [130, 90] }] }] },
+  ], { reads: ["Motor A", "Output"], look: frame(3.1, [3, -0.6, 2], { az: -62, el: 5 }), poster: 1.6 }),
+  mech("drill", [{ s: 7, text: "One turn of the handle, three turns of the bit", acts: [turn(360, 6.4, 0.2)] }], { reads: ["Handle", "Bit"], look: frame(1.6, [6.5, -0.7, 2]) }),
+  mech("turntable", [
+    { s: 4.5, text: "A wide ring carries a load far off to one side", label: { tag: "load", text: "Load" }, acts: [turn(1800, 8.4, 0.2)] },
+    { s: 4.5, text: "Five motor turns take it round once" },
+  ], { look: at(0.95, [0, 1, 0]), poster: 0.5 }),
+  mech("differential", [
+    { s: 3.7, text: "Like a car going straight: both sides turn together", acts: [run(0, 0.2)] },
+    { s: 3.9, text: "One side held still: the other turns twice as fast", acts: [again, run(1, 0.2)] },
+  ], { reads: ["Left side", "Right side"], look: at(1.25, [0, 0.8, 0]) }),
+  mech("guide", [
+    { s: 6.6, text: "The carriage slides up and down its rail", label: [{ tag: "rail", hole: [13, 0, 0.5], text: "Rail", by: [-170, 0] }, { tag: "carriage", text: "Carriage", by: [-200, 30] }],
+      acts: [turn(375, 2.9, 0.2), then(3.3, "The rail keeps it straight"), turn(0, 2.9, 3.4)] },
+  ], { look: at(1.3, [0, 2.2, 0]) }),
+  mech("rack", [
+    { s: 3.2, text: "The gear turns", label: { tag: "in", text: "Gear", by: [-120, -130] }, acts: [turn(270, 2.8, 0.2)] },
+    { s: 4.8, text: "The toothed bar moves in a straight line", acts: [turn(-270, 4.4, 0.1)] },
+  ], { reads: ["Motor A", "Rack"], look: frame(1.7, [7.4, -1, 0]) }),
+  mech("slowrack", [
+    { s: 7.4, text: "One motor turn moves the rack 13 mm", label: [{ tag: "in", text: "12 teeth", by: [-170, -60] }, { tag: "back", hole: [0, 1.9, 2.4], text: "36 teeth", by: [70, -90] }], acts: [turn(360, 3.2, 0.2), then(3.7, "The big gear makes the rack three times slower"), turn(0, 3.2, 3.8)] },
+  ], { reads: ["Motor A", "Rack"], look: at(1.4, [0, 1.8, 0]), poster: 3.4 }),
+  mech("twinrack", [
+    { s: 7.6, text: "One gear between two racks opens both doors", label: { tag: "in", hole: [0, 0, 0.6], text: "Gear", by: [150, 150] }, acts: [turn(450, 3.4, 0.2), then(3.8, "Both slide the same distance"), turn(0, 3.4, 4)] },
+  ], { reads: ["Left door", "Right door"], look: at(1.12, [0.6, 2.6, 0]), poster: 2 }),
+  mech("parallel", [
+    { s: 3.3, text: "The arm swings up", acts: [turn(-60, 2.9, 0.2)] },
+    { s: 4.3, text: "The tray stays level, up or down", acts: [turn(45, 3.8, 0.2)] },
+  ], { reads: ["Arm angle", "Tray tilt"], look: at(0.95, [0, 3.2, 0]) }),
+  mech("scissor", [
+    { s: 3.9, text: "Crossed arms stand up and lift the platform", acts: [turn(20, 0), turn(-20, 3.4, 0.2)] },
+    { s: 4.4, text: "It stays level all the way", acts: [turn(20, 2, 0.1), turn(-20, 2, 2.1)] },
+  ], { reads: ["Height above axle"], look: at(0.84, [0, 5, 0], { az: -12, el: -10 }), poster: 2.6 }),
+  mech("crank", [
+    { s: 3.7, text: "The crank goes round and round", label: { tag: "crank", hole: [0, 0, 0.5], text: "Crank", by: [-130, 150] }, acts: [turn(720, 7.2, 0.1)] },
+    { s: 3.7, text: "The slider goes back and forth", label: { tag: "slider", hole: [1, 0, 0.6], text: "Slider", by: [40, 150] } },
+  ], { look: frame(1.7, [6, -0.5, 0], { az: -9, el: -4 }) }),
+  mech("scotch", [
+    { s: 3.8, text: "A pin goes round in a slot", label: { tag: "block", hole: [1, 0, 0.6], text: "Pin and block", by: [-200, 10] }, acts: [turn(720, 7.2, 0.1)] },
+    { s: 3.6, text: "The slot slides smoothly from side to side", label: { tag: "yoke", hole: [6, 0, 0.6], text: "Slot", by: [120, -70] } },
+  ], { look: frame(1.6, [6, -0.5, 0], { az: 8, el: -8 }) }),
+  mech("toggle", [
+    { s: 7.8, text: "The handle closes the jaw", label: { tag: "jaw", hole: [8, 0, 0.6], text: "Jaw", by: [0, 170] },
+      acts: [turn(88, 5.2, 0.2), then(3.1, "Nearly in line, it presses many times harder"), then(6, "Just past the line, it locks"), turn(96, 0.7, 6)] },
+  ], { reads: ["Gap", "Force ×"], look: frame(1.55, [6.2, 1.1, 0], { az: -9, el: -5 }), poster: 5 }),
+  mech("fourbar", [
+    { s: 4, text: "The short bar goes all the way round", label: { tag: "crank", text: "Goes round", by: [-170, -60] }, acts: [turn(720, 7.4, 0.2)] },
+    { s: 4, text: "The bar on the right only swings", label: { tag: "rocker", text: "Swings" } },
+  ], { look: frame(1.6, [4, 0.8, 0], { az: -9, el: -5 }) }),
+  mech("drocker", [
+    { s: 4, text: "No bar here is short enough to go round", acts: [turn(180, 3.7, 0.2)] },
+    { s: 4.2, text: "So both sides only swing", acts: [turn(-30, 3.9, 0.1)] },
+  ], { look: frame(1.5, [7, 1, 0], { az: -9, el: -5 }) }),
+  mech("dcrank", [
+    { s: 8.4, text: "Both cranks go all the way round", label: CRANKS("Crank 1", "Crank 2"),
+      acts: [steady(720, 7.8, 0.4), { wait: 1.2, unlabel: true }, then(4, "One turns evenly, the other speeds up and slows down"), { wait: 3.9, label: CRANKS("Evenly", "Fast and slow") }, { wait: 5.1, unlabel: true }, { wait: 7.9, label: CRANKS("Evenly", "Fast and slow") }] },
+  ], { reads: ["Crank 1", "Crank 2"], look: frame(1.6, [7, 0, 1], { az: -12, el: -4 }), poster: 4.3 }),
+  mech("pcrank", [
+    { s: 4, text: "Two equal cranks, joined by a rod", acts: [turn(720, 7.4, 0.2)] },
+    { s: 4, text: "They always point the same way" },
+  ], { look: frame(1.55, [6, 0, 0], { az: -9, el: -4 }) }),
+  mech("watt", [
+    { s: 7.4, text: "Two arms swing on their pins", label: { tag: "bar", hole: [2, 0, 0.6], text: "Middle hole", by: [190, 0] },
+      acts: [{ lines: 1, ink: "#FFE100" }, turn(20, 1.6, 0.1), turn(-20, 1.7, 1.8), then(3.5, "The middle hole moves almost straight"), turn(20, 1.8, 3.6), turn(-20, 1.8, 5.5)] },
+  ], { reads: ["Middle hole", "Off the line"], look: frame(1.6, [8, 1.4, 0], { az: -12, el: -8 }), poster: 5.2 }),
+  mech("cheby", [
+    { s: 3.6, text: "Two long arms swing", acts: [turn(13, 1.2, 0.1), turn(-37, 2.1, 1.4)] },
+    { s: 3.8, text: "The middle of the bar moves almost straight", acts: [turn(13, 1.8, 0.1), turn(-37, 1.8, 1.9)] },
+  ], { look: frame(1.4, [7, 3.6, 0], { az: -12, el: -8 }), poster: 6 }),
+  mech("peaucellier", [
+    { s: 3.6, text: "Every bar only turns on a pin", acts: [turn(-75, 1.4, 0.1), turn(75, 2, 1.55)] },
+    { s: 4, text: "Yet the far pin draws an exactly straight line", acts: [turn(-75, 1.9, 0.05), turn(75, 1.9, 2)] },
+  ], { look: frame(1.2, [4.4, -0.2, 0], { az: -10, el: -8 }), poster: 5 }),
+  mech("pantograph", [
+    { s: 4.2, text: "One pin draws a small circle", acts: [turn(720, 7.9, 0.2)] },
+    { s: 4.2, text: "The other copies it, twice as big" },
+  ], { look: frame(1.45, [6, 0.8, 0], { az: -9, el: -6 }), poster: 5 }),
+  mech("cam", [
+    { s: 3.9, text: "The cam turns", label: { tag: "cam", text: "Cam", by: [-120, 60] }, acts: [steady(720, 7.6, 0.1)] },
+    { s: 3.9, text: "It lifts the lever once every turn", label: { tag: "lever", text: "Lever", by: [60, -120] } },
+  ], { look: frame(1.4, [6, 0.6, 0], { az: -10, el: -6 }) }),
+  mech("geneva", [
+    { s: 5, text: "The crank turns without a stop", acts: [steady(720, 9.6, 0.2)] },
+    { s: 5, text: "The cross moves a quarter turn, then waits" },
+  ], { reads: ["Crank", "Cross turned"], look: frame(1.3, [7, 1, 0], { az: -4, el: -8 }), poster: 2.4 }),
+  mech("ratchet", [
+    { s: 3.8, text: "One way, the wheel turns", acts: [steady(450, 3.6, 0.2)] },
+    { s: 2.8, text: "The other way, it locks", label: { tag: "pawl", text: "Pawl" }, acts: [turn(200, 2.4, 0.1)] },
+  ], { look: at(1.15, [0, 0, 0], { az: -8 }), poster: 5 }),
+  mech("claw", [
+    { s: 3.4, text: "The gears close the jaw", acts: [turn(134, 3, 0.2)] },
+    { s: 3.6, text: "Three times slower and stronger than the motor", acts: [turn(0, 3, 0.4)] },
+  ], { reads: ["Motor A", "Jaw"], look: at(1.35, [0.5, 1, 0]) }),
+  mech("linkgrip", [
+    { s: 3.6, text: "Two fingers close from both sides", acts: [turn(-56, 3.2, 0.2)] },
+    { s: 3.6, text: "They stay parallel all the way", acts: [turn(0, 3.2, 0.3)] },
+  ], { look: at(1.1, [0, 2.4, 0], { el: -12 }) }),
+  mech("flap", [
+    { s: 3.3, text: "Tip the flap right: the ball goes left · half speed", acts: [rate(0.5), run(0, 1)] },
+    { s: 3.3, text: "Tip it left: the ball goes right · half speed", acts: [again, run(1, 1)] },
+  ], { look: at(1.4, [0, 1, 0]), poster: 1.9 }),
+  mech("sorter", [
+    { s: 3.2, text: "Tip left: the ball rolls into the left bin · half speed", acts: [rate(0.5), run(0, 1)] },
+    { s: 3.2, text: "Tip right: it rolls into the right bin · half speed", acts: [again, run(1, 1)] },
+  ], { look: at(1.25, [0, 0, 0]), poster: 1.8 }),
+  mech("ackermann", [
+    { s: 6.4, text: "One motor steers both front wheels", acts: [turn(-30, 2.3, 0.2), then(2.4, "The wheel on the inside of the bend turns further"), turn(24, 3, 3)] },
+  ], { reads: ["Left wheel", "Right wheel"], look: at(1.25, [0, 0, -4], { el: 14, az: -8 }), poster: 2.6 }),
+  mech("bogie", [
+    { s: 7.6, text: "A bump lifts one wheel", label: [{ tag: "arm", hole: [4.2, 0, 0.6], text: "Bump", by: [-130, 130] }, { tag: "middle", text: "This wheel", by: [150, -170] }],
+      acts: [turn(24, 1.7, 0.3), turn(0, 1.6, 2.2), then(3.8, "The other two stay on the ground"), { wait: 3.8, unlabel: true, label: [{ tag: "groundL", text: "Ground", by: [-60, 110] }, { tag: "groundR", text: "Ground", by: [80, 110] }] }, turn(24, 1.7, 3.9), turn(0, 1.6, 5.8)] },
+  ], { look: at(1.3, [0.5, 3, 0], { el: -11 }), poster: 2 }),
+  mech("lambda", [
+    { s: 4.4, text: "The crank goes round", acts: [steady(720, 8.5, 0.2)] },
+    { s: 4.4, text: "The foot steps: along the ground, up and back" },
+  ], { look: at(1, [0, 0.4, 0], { az: -13 }), poster: 6.5 }),
+  mech("arm2", [
+    { s: 2.4, text: "Two motors, two joints · double speed", label: [{ tag: "upper", hole: [2, 0, 0.6], text: "Joint 1", by: [160, 40] }, { tag: "fore", hole: [4, 0, 0.6], text: "Joint 2", by: [40, -120] }], acts: [rate(2), run(2, 0.1)] },
+    { s: 4.2, text: "Together they move the tip round a square", label: { tag: "tip", text: "Tip" } },
+  ], { look: at(0.95, [1, 0.6, 0]), poster: 6.3 }),
+]);

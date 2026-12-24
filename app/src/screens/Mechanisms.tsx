@@ -24,6 +24,7 @@ import { freeName, libraryOf, mechProgramId, ownPlan, planById, savePlan, usePla
 import { readStore, useStore } from "../state";
 import { AnatomyView, type Piece } from "./Anatomy";
 import { Empty, project, stepNo } from "./common";
+import { Clip } from "../components/Clip";
 import { LessonChip } from "./Course";
 
 const RECIPE: { id: string; role: string; optional?: boolean }[] = [
@@ -277,6 +278,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
           <aside className="pane" style={{ display: "flex", flexDirection: "column", gap: 16, padding: "18px 18px 24px" }} aria-live="polite">
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <h1 className="h1p">{m.name}</h1>
+              {MECHANISMS.includes(m) && <Clip id={`mech-${m.id}`} name={m.name} />}
               <p className="lead" style={{ fontSize: 14 }}>{m.oneLiner}</p>
               <LessonChip kind="mechanisms" id={m.id} />
             </div>

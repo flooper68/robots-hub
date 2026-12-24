@@ -57,6 +57,16 @@ Run it in `app/`. It builds the robot step by step and says what couldn't be bui
 
 Then build it for real, if you can. [The simulator won't tell you everything](/docs/limits/).
 
+## 5. Film it
+
+Every robot has a short clip without sound, which shows it working and then its build in fast motion. It is on the robot's own page and in [the list of robots](/docs/robots/). Add a line for it in `app/src/film/clips.tsx`, then film it from the main folder:
+
+```bash
+node scripts/videos/record.mjs robot-nodder
+```
+
+It needs Chrome and ffmpeg. `scripts/videos/README.md` has the details.
+
 ## A part that isn't there yet
 
 1. Add its LDraw number to the list in `app/scripts/fetch-ldraw.mjs` and run the script. It needs a copy of the LDraw library, and says at the top where to put it.

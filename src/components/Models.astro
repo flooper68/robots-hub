@@ -1,0 +1,29 @@
+---
+// Every robot, or every mechanism, with its clip and what it is. The facts come from the models: app/scripts/index-models.ts writes them.
+import ModelClip from './ModelClip.astro';
+import models from '../data/models.json';
+interface Props { kind: 'robots' | 'mechanisms' }
+const { kind } = Astro.props;
+---
+{kind === 'robots' && models.robots.map(r => <section class="model">
+  <h2 id={r.id}>{r.name}</h2>
+  <ModelClip id={`robot-${r.id}`} name={r.name} />
+  <p>{r.about}</p>
+  <p class="facts">{r.level} · {r.time} · {r.parts} parts · {r.steps} steps · {r.motors} {r.motors === 1 ? 'motor' : 'motors'}</p>
+  <p><a href={`/app/#/robot/${r.id}`}>Open the {r.name.toLowerCase()}</a></p>
+</section>)}
+{kind === 'mechanisms' && models.units.map(u => <section>
+  <h2 id={u.id}>{u.title}</h2>
+  <p>{u.about}</p>
+  <div class="grid">{u.mechanisms.map(m => <div class="mech">
+    <ModelClip id={`mech-${m.id}`} name={m.name} />
+    <h3 id={m.id}><a href={`/app/#/mechanisms/${m.id}`}>{m.name}</a></h3>
+    <p>{m.about}</p>
+    <p class="facts">{m.parts} parts</p>
+  </div>)}</div>
+</section>)}
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.75rem 1.25rem; }
+  .mech h3 { margin: 0.75rem 0 0.25rem; } .mech p { margin: 0; }
+  .facts { color: var(--color-text-secondary); font-size: 0.9em; }
+</style>

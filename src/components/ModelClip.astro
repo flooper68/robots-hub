@@ -1,0 +1,15 @@
+---
+// The short silent clip of a robot or mechanism. Its picture is fetched when it comes near the screen, the clip when somebody presses play.
+import { existsSync } from 'node:fs';
+interface Props { id: string; name: string }
+const { id, name } = Astro.props;
+for (const end of ['mp4', 'jpg']) if (!existsSync(`public/videos/${id}.${end}`)) throw new Error(`public/videos/${id}.${end} is missing: scripts/videos/README.md says how to make it`);
+---
+<video class="clip" controls playsinline muted preload="none" width="960" height="540" src={`/videos/${id}.mp4`} data-poster={`/videos/${id}.jpg`} aria-label={`Short video without sound: ${name}`}></video>
+<style>.clip { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: #ece6e1; }</style>
+<script>
+  const near = new IntersectionObserver(seen => {
+    for (const e of seen) if (e.isIntersecting) { const v = e.target as HTMLVideoElement; v.poster = v.dataset.poster!; near.unobserve(v); }
+  }, { rootMargin: '600px' });
+  document.querySelectorAll('video[data-poster]').forEach(v => near.observe(v));
+</script>

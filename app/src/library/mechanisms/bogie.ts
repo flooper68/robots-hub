@@ -68,7 +68,7 @@ const mechanism: Mechanism = {
   build: () => {
     const b = new Build().frame(X0, 15);
     b.step("Ground", "Pin a Beam 3 to the front of the black beam at each end, with two pins each. The outer wheels will stand on these. Push the axle through the twelfth hole from the left into the motor, and press the bent beam onto it by the cross hole at the end of its long straight part. That part points left, level with the two short beams, and the bent end hangs down. Turn it by hand: it is the ground under the middle wheel.");
-    for (const x of [REAR, FRONT]) b.beam(3, [x - 1, Y0, 1], [0, 0, 0], C.yellow).pin([x - 1, Y0, 0.5]).pin([x + 1, Y0, 0.5]);
+    for (const x of [REAR, FRONT]) b.beam(3, [x - 1, Y0, 1], [0, 0, 0], C.yellow, x === REAR ? "groundL" : "groundR").pin([x - 1, Y0, 0.5]).pin([x + 1, Y0, 0.5]);
     b.driveAxle(X0, 1).add("bent", [X0, Y0, 1], { rot: [0, 0, Math.PI], args: { kind: "7-3" } }, "arm");
     b.step("Post and body", "Stand the 5×7 frame up behind the black beam and pin its bottom corners into the beam's second and sixth holes. Hold the 7×11 frame flat, level with the top of it: this is the body. Push the Axle 8 through the body's first side hole on the left, the top left corner of the post and the body's other side. As it goes through, put on three bushes: one on each side of the post, close against it, and one behind the front of the body. The body should swing up and down easily, but not slide.");
     b.add("frame", [REAR + 2, Y0 + 3, -1], { rot: [0, 0, Q], args: { l: 7, w: 5 } }, "post").pin([REAR, Y0, -0.5]).pin([REAR + 4, Y0, -0.5]);

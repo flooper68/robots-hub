@@ -1,0 +1,497 @@
+{
+ "robots": [
+  {
+   "id": "gate",
+   "name": "Level-crossing gate",
+   "about": "A 20 cm barrier that two wheels hold in balance, and a sensor that opens it for whoever comes.",
+   "level": "Beginner",
+   "time": "about 30 min",
+   "parts": 39,
+   "steps": 8,
+   "motors": 1
+  },
+  {
+   "id": "buggy",
+   "name": "Buggy",
+   "about": "The simplest robot here that drives: a hub, two motors with a wheel each, and two small free wheels in front. It steers by turning its big wheels at different speeds.",
+   "level": "Beginner",
+   "time": "about 20 min",
+   "parts": 41,
+   "steps": 6,
+   "motors": 2
+  },
+  {
+   "id": "windmill",
+   "name": "Windmill",
+   "about": "A tower with a motor near the top. Speed-up gears turn its sails three times as fast as the motor.",
+   "level": "Beginner",
+   "time": "about 20 min",
+   "parts": 21,
+   "steps": 7,
+   "motors": 1
+  },
+  {
+   "id": "forklift",
+   "name": "Forklift",
+   "about": "Finds a box with its distance sensor, slides its forks under the pallet, lifts it and carries it away.",
+   "level": "Beginner+",
+   "time": "about 75 min",
+   "parts": 99,
+   "steps": 17,
+   "motors": 3
+  },
+  {
+   "id": "rover",
+   "name": "Rover",
+   "about": "Drives until its distance sensor sees something ahead, then stops or turns away.",
+   "level": "Beginner",
+   "time": "about 35 min",
+   "parts": 44,
+   "steps": 11,
+   "motors": 2
+  },
+  {
+   "id": "linefollower",
+   "name": "Line follower",
+   "about": "Drives along a black line. One colour sensor looks down at the line's edge and tells it which way to steer.",
+   "level": "Intermediate",
+   "time": "about 30 min",
+   "parts": 47,
+   "steps": 9,
+   "motors": 2
+  },
+  {
+   "id": "grabber",
+   "name": "Grabber",
+   "about": "Drives up to a ball, swings two curved claws down in front of it and pulls it back.",
+   "level": "Beginner+",
+   "time": "about 50 min",
+   "parts": 66,
+   "steps": 16,
+   "motors": 3
+  },
+  {
+   "id": "sorterbot",
+   "name": "Colour sorter",
+   "about": "A star with four pockets carries small bricks past a colour sensor and drops them one at a time. A flap below sends each one to the left or to the right.",
+   "level": "Intermediate",
+   "time": "about 60 min",
+   "parts": 89,
+   "steps": 11,
+   "motors": 2
+  },
+  {
+   "id": "walker",
+   "name": "Four-legged walker",
+   "about": "Walks on four legs and has no wheels. Each motor turns one crank, and a linkage makes steps out of the turning for a front and a back leg.",
+   "level": "Advanced",
+   "time": "about 60 min",
+   "parts": 71,
+   "steps": 9,
+   "motors": 2
+  },
+  {
+   "id": "arm",
+   "name": "Robot arm",
+   "about": "It turns, lifts, reaches and grips, with one motor for each. Three of the motors stay low down, two of them heavy ones; only one light one rides on the arm.",
+   "level": "Advanced",
+   "time": "about 75 min",
+   "parts": 60,
+   "steps": 11,
+   "motors": 4
+  }
+ ],
+ "units": [
+  {
+   "id": "joints",
+   "title": "Holding things together",
+   "about": "Before anything can move the right way, the rest has to stay still.",
+   "mechanisms": [
+    {
+     "id": "joint",
+     "name": "One pin or two",
+     "about": "One pin is a hinge. A second pin makes it a lock.",
+     "parts": 16
+    },
+    {
+     "id": "bearing",
+     "name": "Axle and bearing",
+     "about": "Round holes let an axle turn. Cross holes make a part turn with it.",
+     "parts": 17
+    }
+   ]
+  },
+  {
+   "id": "levers",
+   "title": "Levers",
+   "about": "A lever is a bar that turns on a fixed point, the pivot. It swaps distance for force, or force for distance.",
+   "mechanisms": [
+    {
+     "id": "lever",
+     "name": "Lever",
+     "about": "A bar on a pivot swaps distance for force.",
+     "parts": 15
+    },
+    {
+     "id": "balance",
+     "name": "Balance",
+     "about": "A light weight far out holds up a heavier one closer in.",
+     "parts": 35
+    },
+    {
+     "id": "catapult",
+     "name": "Catapult",
+     "about": "A long arm swings a ball up and stops. The ball flies on.",
+     "parts": 19
+    }
+   ]
+  },
+  {
+   "id": "wheels",
+   "title": "Wheels and belts",
+   "about": "A wheel makes distance out of turning. A belt takes the turning to another axle.",
+   "mechanisms": [
+    {
+     "id": "wheel",
+     "name": "Wheel and axle",
+     "about": "Turns rotation into rolling forward.",
+     "parts": 23
+    },
+    {
+     "id": "wheels",
+     "name": "Big wheels, small wheels",
+     "about": "The same motor turn goes further on a bigger wheel.",
+     "parts": 23
+    },
+    {
+     "id": "diff",
+     "name": "Differential drive",
+     "about": "Two driven wheels steer by turning at different speeds.",
+     "parts": 17
+    },
+    {
+     "id": "belt",
+     "name": "Belt and pulleys",
+     "about": "Passes a turn across a gap, the same way round.",
+     "parts": 20
+    },
+    {
+     "id": "xbelt",
+     "name": "Crossed belt",
+     "about": "Cross the belt into a figure of eight and the far pulley turns the other way.",
+     "parts": 20
+    }
+   ]
+  },
+  {
+   "id": "gears",
+   "title": "Gears",
+   "about": "Wheels with teeth, so they can't slip. Count the teeth to know how fast they turn.",
+   "mechanisms": [
+    {
+     "id": "gear",
+     "name": "Gear train",
+     "about": "A small gear driving a big one: slower, but stronger.",
+     "parts": 19
+    },
+    {
+     "id": "gearup",
+     "name": "Speed-up gears",
+     "about": "A big gear driving a small one: faster, but weaker.",
+     "parts": 17
+    },
+    {
+     "id": "idler",
+     "name": "Idler gear",
+     "about": "A gear in the middle makes the last gear turn the same way as the first.",
+     "parts": 18
+    },
+    {
+     "id": "ladder",
+     "name": "Gear chain",
+     "about": "Four gears in a row, driven by one motor: each turns at its own speed.",
+     "parts": 25
+    },
+    {
+     "id": "gear2",
+     "name": "Two-stage gear train",
+     "about": "Two slow-downs in a row multiply: 3 × 3 = 9.",
+     "parts": 23
+    },
+    {
+     "id": "odometer",
+     "name": "Odometer",
+     "about": "Three slow-downs in a row count the motor's turns, up to 27.",
+     "parts": 34
+    },
+    {
+     "id": "clock",
+     "name": "Clock hands",
+     "about": "A fast hand and a slow hand on the same centre, from one motor.",
+     "parts": 54
+    },
+    {
+     "id": "clutch",
+     "name": "Slipping clutch",
+     "about": "A belt that lets go when something jams, so the motor isn't stopped and nothing breaks.",
+     "parts": 28
+    }
+   ]
+  },
+  {
+   "id": "corners",
+   "title": "Gears round a corner",
+   "about": "Gears that turn a corner, carry a whole machine, or travel while they turn.",
+   "mechanisms": [
+    {
+     "id": "bevel",
+     "name": "Right-angle drive",
+     "about": "Two gears meeting at a corner turn the motion through 90°.",
+     "parts": 22
+    },
+    {
+     "id": "drill",
+     "name": "Hand drill",
+     "about": "A big wheel turns a small gear round a corner, and the bit spins three times as fast.",
+     "parts": 25
+    },
+    {
+     "id": "turntable",
+     "name": "Turntable",
+     "about": "A wide bearing carries a load off to one side, and the teeth round it slow the motor down.",
+     "parts": 31
+    },
+    {
+     "id": "differential",
+     "name": "Differential",
+     "about": "One turning cage drives two axles, and lets them turn at different speeds.",
+     "parts": 44
+    }
+   ]
+  },
+  {
+   "id": "straight",
+   "title": "Straight lines",
+   "about": "How to turn a motor's spin into a movement along a line, or up.",
+   "mechanisms": [
+    {
+     "id": "guide",
+     "name": "Linear guide",
+     "about": "A sleeve round a rail can slide along it, and do nothing else.",
+     "parts": 28
+    },
+    {
+     "id": "rack",
+     "name": "Rack and pinion",
+     "about": "Turns rotation into a straight line.",
+     "parts": 32
+    },
+    {
+     "id": "slowrack",
+     "name": "Geared-down rack",
+     "about": "A pair of gears before the pinion makes the rack slower, stronger and easier to place.",
+     "parts": 35
+    },
+    {
+     "id": "twinrack",
+     "name": "Two racks, one gear",
+     "about": "One gear between two racks slides two doors apart, both by the same distance.",
+     "parts": 55
+    },
+    {
+     "id": "parallel",
+     "name": "Parallelogram arm",
+     "about": "The arm swings up and the tray on its end stays level.",
+     "parts": 19
+    },
+    {
+     "id": "scissor",
+     "name": "Scissor lift",
+     "about": "Crossed arms stand up as their feet come together, and lift a level platform.",
+     "parts": 53
+    }
+   ]
+  },
+  {
+   "id": "cranks",
+   "title": "Cranks",
+   "about": "The other way to get back and forth: a pin going round.",
+   "mechanisms": [
+    {
+     "id": "crank",
+     "name": "Crank and slider",
+     "about": "Round and round becomes back and forth.",
+     "parts": 33
+    },
+    {
+     "id": "scotch",
+     "name": "Scotch yoke",
+     "about": "A pin going round in a straight slot pushes the slot from side to side.",
+     "parts": 38
+    },
+    {
+     "id": "toggle",
+     "name": "Toggle clamp",
+     "about": "Near the straight-line point, a small push presses many times harder.",
+     "parts": 37
+    }
+   ]
+  },
+  {
+   "id": "fourbars",
+   "title": "Four bars",
+   "about": "Four bars and four pins. The lengths decide what it does.",
+   "mechanisms": [
+    {
+     "id": "fourbar",
+     "name": "Four-bar linkage",
+     "about": "A turning crank makes a rocker swing.",
+     "parts": 17
+    },
+    {
+     "id": "drocker",
+     "name": "Double rocker",
+     "about": "When no bar is short enough, neither side can go round.",
+     "parts": 16
+    },
+    {
+     "id": "dcrank",
+     "name": "Double crank",
+     "about": "When the frame is the shortest bar, both side bars go all the way round.",
+     "parts": 27
+    },
+    {
+     "id": "pcrank",
+     "name": "Parallel cranks",
+     "about": "Two equal cranks joined by a rod turn together, like the wheels of a steam engine.",
+     "parts": 22
+    }
+   ]
+  },
+  {
+   "id": "curves",
+   "title": "Drawing with bars",
+   "about": "Long straight guides used to be hard to make, so engineers drew straight lines with bars. Similar bars can copy a drawing and enlarge it.",
+   "mechanisms": [
+    {
+     "id": "watt",
+     "name": "Watt's linkage",
+     "about": "Two swinging arms make a point between them move in an almost straight line.",
+     "parts": 19
+    },
+    {
+     "id": "cheby",
+     "name": "Chebyshev's straight line",
+     "about": "Two long crossed arms carry the middle of a short bar along an almost straight line.",
+     "parts": 20
+    },
+    {
+     "id": "peaucellier",
+     "name": "Peaucellier's linkage",
+     "about": "Bars and pins that turn part of a circle into an exactly straight line.",
+     "parts": 26
+    },
+    {
+     "id": "pantograph",
+     "name": "Pantograph",
+     "about": "Copies a drawing, twice as big.",
+     "parts": 20
+    }
+   ]
+  },
+  {
+   "id": "timing",
+   "title": "Timing",
+   "about": "Now, wait, now: mechanisms that do something at the right moment.",
+   "mechanisms": [
+    {
+     "id": "cam",
+     "name": "Cam and follower",
+     "about": "A turning bump lifts a lever once every turn.",
+     "parts": 11
+    },
+    {
+     "id": "geneva",
+     "name": "Geneva drive",
+     "about": "A crank that never stops turns a cross a quarter at a time.",
+     "parts": 58
+    },
+    {
+     "id": "ratchet",
+     "name": "Ratchet and pawl",
+     "about": "A wheel that turns one way only.",
+     "parts": 25
+    }
+   ]
+  },
+  {
+   "id": "hands",
+   "title": "Hands and tools",
+   "about": "Picking up, holding, sorting.",
+   "mechanisms": [
+    {
+     "id": "claw",
+     "name": "Claw",
+     "about": "One jaw swings shut against a fixed one. Gears make it slower than the motor, and three times as strong.",
+     "parts": 22
+    },
+    {
+     "id": "linkgrip",
+     "name": "Parallel fingers",
+     "about": "Two fingers close from both sides at once and stay parallel, so they lie flat against the sides of a box.",
+     "parts": 44
+    },
+    {
+     "id": "flap",
+     "name": "Sorting flap",
+     "about": "A flap swings left or right and sends a ball down one of two lanes.",
+     "parts": 42
+    },
+    {
+     "id": "sorter",
+     "name": "Ball sorter",
+     "about": "A ball rests on a flap. Tip the flap, and the ball rolls into the bin on that side.",
+     "parts": 20
+    }
+   ]
+  },
+  {
+   "id": "ground",
+   "title": "Steering and legs",
+   "about": "Getting about when two motors and flat ground aren't enough.",
+   "mechanisms": [
+    {
+     "id": "ackermann",
+     "name": "Ackermann steering",
+     "about": "In a bend the inner wheel has to turn more: two leaning arms and a rod do it.",
+     "parts": 21
+    },
+    {
+     "id": "bogie",
+     "name": "Rocker-bogie",
+     "about": "A frame with a hinge in it: when one wheel goes over a bump, the others stay on the ground.",
+     "parts": 42
+    },
+    {
+     "id": "lambda",
+     "name": "Chebyshev's walking leg",
+     "about": "A crank goes round, and the foot goes straight along the ground, then up and back through the air.",
+     "parts": 29
+    }
+   ]
+  },
+  {
+   "id": "arms",
+   "title": "Arms",
+   "about": "Joints on joints: gears, levers and a gripper in one machine.",
+   "mechanisms": [
+    {
+     "id": "arm2",
+     "name": "Two-joint arm",
+     "about": "Two motors set two angles, and the two angles decide where the tip is.",
+     "parts": 20
+    }
+   ]
+  }
+ ]
+}

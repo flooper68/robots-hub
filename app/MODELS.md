@@ -73,11 +73,21 @@ One file, `src/projects/<id>.ts`, with a named and a default export made by `rob
 - `controls`: a slider for every motor, with the range it can really turn through. The check sweeps all of them.
 - On the physics engine the check moves the motors too, but only reports what a motor carries running into what stands still. Hinges there have almost no friction: say so in `note` when it matters.
 - `engine: "dynamic"` when something is pushed, carried, thrown, climbed or walked on. Gravity, weight, friction and the motors' real force then decide. Every robot stands freely in it. A wheeled one skids a little when it turns, like the real one, so a program there corrects itself or allows for it (turn by the hub's yaw, drive to a wall), and its `check` leaves room. Without it wheels roll exactly and nothing can be pushed over: right for robots that only drive, and for ones that stand still and move their own parts.
-- Scenery is a part with `prop`: `b.add("block", [x, y, z], { args: { x, y, z, color }, prop: true })` is a fixed obstacle, turned by `rot` a ramp; with `loose: 1` in its args it is a loose box that can be pushed. `ball` is a loose ball, `tape` a line on the floor for the colour sensor.
+- Scenery is a part with `prop`: `b.add("block", [x, y, z], { args: { x, y, z, color }, prop: true })` is a fixed obstacle, turned by `rot` a ramp; with `loose: 1` in its args it is a loose box that can be pushed. On a robot without the physics engine, `grip: 1` makes it a block that two fingers can pick up and carry (`src/sim/grip.ts`; one such block a robot). `ball` is a loose ball, `tape` a line on the floor for the colour sensor.
 - `programs`: two to four, the first the easiest. Python as the real hub runs it, using only what `SHIM` in `src/sim/python.ts` knows: `motor`, `motor_pair`, `runloop`, the three sensors, and from `hub` the `port`, `light_matrix`, `sound` and `motion_sensor` (`tilt_angles()` gives yaw, pitch and roll in tenths of a degree; yaw to the left is positive; `reset_yaw(0)`). Each ends by itself. Give every program with a goal that can be measured a `check: (w, m) => undefined | "what went wrong"`, taken from the world at the end (`w.bodyMatrix(...)`, `turnOf`, `pointOf`), not from the program's own prints. `bun scripts/verify.ts` runs them and reports a goal that isn't reached.
 - `components` name its pieces and what each is for. `demos` move one piece at a time with a line of code. `done` says what to try first, with the hands, when it is finished.
 - `free`: the tags of parts that are meant to swing or roll by themselves.
 - Level: Beginner up to about 40 parts, one motor or a plain base; Intermediate has two things to coordinate; Advanced needs care to build or to program.
+
+## Its clip
+
+Every robot and every mechanism has a short clip without sound. A model isn't finished without it. Somebody deciding whether to build it should see in a few seconds what it does.
+
+- **It shows the model working**, from the first second, with one or two short lines of text. A mechanism's clip takes 5 to 12 seconds. A robot's takes up to 25: it does its job, then its build goes past in fast motion with the number of parts and steps and the building time.
+- **It is written** in `app/src/film/clips.tsx`, as `mech("<id>", …)` or `robot("<id>", …)`. `scripts/videos/README.md` says how to film it.
+- **It is reviewed** by somebody who didn't make it, a person or another agent, who looks at the film itself and gives it a mark out of 10. Below 9, change it and film it again.
+- **It goes** on the model's own page and in the docs by itself, once `bun scripts/index-models.ts` has run. The tests fail if a model has no clip.
+- **The building time is an estimate** until somebody has built the robot from real parts. Say "about".
 
 ## Words
 

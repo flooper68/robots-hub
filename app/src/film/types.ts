@@ -10,6 +10,14 @@ export type Act = When & {
   turn?: { port?: string; to: number; over?: number; steady?: boolean };
   program?: string | number;
   reset?: true;
+  /** How fast the model's time goes: 0 stands still, 0.5 is slow motion (then say so in the text). */
+  rate?: number;
+  /** Draw only this many of the lines a mechanism draws. */
+  lines?: number;
+  /** The colour of the first line, where red would not show on the part behind it. */
+  ink?: string;
+  /** The lines lie on the table, under the model. */
+  under?: true;
   label?: Label | Label[]; unlabel?: true;
   focus?: string[] | null;
   big?: ReactNode | null;
@@ -17,8 +25,8 @@ export type Act = When & {
   code?: { file?: string; text: string } | null; mark?: number[];
   /** The live numbers: all of them, or only those with these names. */
   readouts?: boolean | string[];
-  /** Show a model as it is after this build step. */
-  step?: number;
+  /** Show a model as it is after this build step. With `keep`, the camera stays where it was for the step before. */
+  step?: number; keep?: true;
   /** How much of a card is shown. */
   reveal?: number;
   tryit?: ReactNode;
@@ -37,5 +45,5 @@ export interface Scene {
   card?: (reveal: number, t: number) => ReactNode;
   acts?: Act[];
 }
-export interface Video { id: string; kicker: string; title: string; reads?: (w: World) => Readout[]; scenes: Scene[] }
+export interface Video { /** A clip without a voice: scenes last as long as their `hold`, and have no title or captions. */ silent?: true; /** The second of the film that makes the best still picture; otherwise 1.6. */ poster?: number; id: string; kicker: string; title: string; reads?: (w: World) => Readout[]; scenes: Scene[] }
 export interface Timing { scenes: { start: number; end: number; sentences: { start: number; end: number; text: string }[] }[]; seconds: number }

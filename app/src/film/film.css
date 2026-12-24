@@ -26,6 +26,7 @@ html, body, #root { margin: 0; width: 1280px; height: 720px; overflow: hidden; b
 .film .ptr { position: absolute; width: 30px; height: 30px; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
 .film .ring { position: absolute; border: 5px solid var(--yellow); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); box-shadow: 0 0 0 1.5px #18191b; }
 .film .spot { position: absolute; border: 4px solid var(--yellow); outline: 1.5px solid #18191b; border-radius: 10px; pointer-events: none; }
+.film.silent .big { bottom: 34px; font-size: 38px; } .film.silent .reads dt { font-size: 23px; } .film.silent .reads dd { font-size: 25px; } .film.silent .tag { font-size: 26px; }
 /* cards */
 .c-title { font-weight: 800; font-size: 44px; letter-spacing: -.025em; line-height: 1.08; margin: 0; }
 .c-row { display: flex; gap: 18px; align-items: stretch; }

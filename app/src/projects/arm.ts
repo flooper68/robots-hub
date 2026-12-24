@@ -1,3 +1,4 @@
+import { Matrix4, Vector3 } from "three";
 import { turn, type Model } from "../library/build";
 import { deg, pointAt } from "../library/mech/kit";
 import { orient } from "../library/orient";
@@ -24,11 +25,16 @@ const reach = (w: World, m: Model) => { const g = hand(w, m); return Math.hypot(
 const tilt = (w: World, m: Model) => { const p = pointAt(w, m, "fixed", [0, 0, 0]), q = pointAt(w, m, "fixed", [6, 0, 0]), out = (v: typeof p) => Math.hypot(v.x - RING, v.z); return deg(Math.atan2(out(p) - out(q), q.y - p.y)); };
 /** The marks on the table: straight ahead and to the right, this many holes from the ring's middle (130 mm). */
 const SPOT = 16.25, RED: [number, number] = [RING + SPOT, 0], BLUE: [number, number] = [RING, SPOT];
+/** Two 2×4 bricks, one on top of the other: 16 mm between the fingers, 19 high and 32 wide. */
+const BLOCK = { x: 1.98, y: 2.4, z: 3.98, grip: 1 };
+const blockAt = (w: World) => { const i = w.project.placements.findIndex(p => p.args?.grip); return new Vector3(...w.project.placements[i].pos).applyMatrix4(w.propMatrix(i) ?? new Matrix4()); };
 /** The hand has to be this many mm above a mark, give or take 5 (it aims 3 mm past the middle of the block). */
 const over = (w: World, m: Model, [x, z]: [number, number], mark: string, up: number) => {
   const g = hand(w, m), off = Math.hypot(g.x - x, g.z - z) * 8, h = g.y * 8;
   return off > 5 ? `The hand ended ${Math.round(off)} mm beside the ${mark} mark.` : Math.abs(h - up) > 4 ? `The hand ended ${Math.round(h)} mm above the table, not ${up}.` : undefined;
 };
+
+const besides = (w: World) => { const p = blockAt(w), off = Math.hypot(p.x - BLUE[0], p.z - BLUE[1]) * 8; return off > 6 ? `The block is ${Math.round(off)} mm beside the blue mark.` : p.y > BLOCK.y / 2 + 0.05 ? "The block isn't on the table." : undefined; };
 
 const NAMES = "TURN, SHOULDER, ELBOW, GRIP = port.A, port.B, port.C, port.E\n";
 const ANGLES = `HOLD = 2        # stop=HOLD: the motor keeps its place, so the arm can't sink
@@ -138,6 +144,7 @@ export const arm = robot({
 
     b.add("tape", [RED[0], 0, RED[1]], { prop: true, args: { x: 2, z: 4, color: C.red } });
     b.add("tape", [BLUE[0], 0, BLUE[1]], { prop: true, args: { x: 4, z: 2, color: C.blue } });
+    b.add("block", [RED[0], BLOCK.y / 2, RED[1]], { prop: true, args: { ...BLOCK, color: C.white } });
   },
   camera: { pos: [34, 28, 42], target: [8, 9, 2] },
   done: "Every part is in. Move each joint by hand and feel which motor turns with it. Then lean the upper arm forwards and watch the hand: it goes down without tilting. Let the arm turn a quarter turn to each side and no further, or the cables pull tight.",
@@ -200,7 +207,7 @@ runloop.run(main())
       check: (w, m) => { const g = hand(w, m), off = Math.hypot(g.x - (X + 14.62), g.y - (E - 6.16), g.z) * 8; return off > 2 ? `The hand ended ${Math.round(off)} mm from where it began.` : Math.abs(w.hub.angles().E ?? 0) > 2 ? "The fingers are still closed." : w.hub.time < 7 ? "It ended before every joint had its turn." : undefined; },
     },
     {
-      title: "Reach a point", goal: "Move the hand 40 mm in a straight line, then lower it onto the red mark.", desc: "You say how far out and how high, in millimetres. The function works out the angles: shoulder, elbow and fingertips make a triangle, and all three of its sides are known. The red mark is 86 mm in front of the plate, straight ahead.",
+      title: "Reach a point", goal: "Move the hand 40 mm in a straight line, then lower it round the block on the red mark.", desc: "You say how far out and how high, in millimetres. The function works out the angles: shoulder, elbow and fingertips make a triangle, and all three of its sides are known. The red mark is 86 mm in front of the plate, straight ahead.",
       ideas: ["functions", "triangles"],
       uses: [{ sig: "math.acos(x), math.atan2(y, x)", desc: "from sides to an angle, in radians" }, { sig: "motor.run_to_relative_position(port, position, velocity)", desc: "turn to an angle counted from the last reset" }, { sig: "motor.absolute_position(port)", desc: "the angle from the mark on the motor, whatever happened before" }],
       code: `from hub import port
@@ -221,7 +228,7 @@ runloop.run(main())
       check: (w, m) => over(w, m, RED, "red", 3),
     },
     {
-      title: "Pick and place", goal: "Go from the red mark to the blue one, and end above it with the fingers open.", desc: "For a real block, click two 2×4 bricks together, one on top of the other, and put them on the red mark: they cover it exactly. The blue mark is 86 mm to the right of the plate, level with the middle of the ring. The simulation moves the hand but carries no block. The hand aims 3 mm past the middle of the block, so the fixed finger has room to pass in front of it.",
+      title: "Pick and place", goal: "Carry the block from the red mark to the blue one, and end above it with the fingers open.", desc: "The block is two 2×4 bricks, one on top of the other. For a real one, click two together and put them on the red mark: they cover it exactly. The blue mark is 86 mm to the right of the plate, level with the middle of the ring. The hand aims 3 mm past the middle of the block, so the fixed finger has room to pass in front of it.",
       ideas: ["functions", "sequence"],
       uses: [{ sig: "motor.run_for_time(port, duration, velocity)", desc: "turn for this many ms, even if a block stops the motor" }, { sig: "stop=HOLD", desc: "after the move, keep pushing back against anything that turns the motor" }],
       code: `from hub import port
@@ -257,7 +264,7 @@ ${ZERO}    await hand_to(133, 45)
 
 runloop.run(main())
 `,
-      check: (w, m) => over(w, m, BLUE, "blue", 45) ?? (Math.abs(w.hub.angles().E ?? 0) > 2 ? "The fingers are still closed." : undefined),
+      check: (w, m) => over(w, m, BLUE, "blue", 45) ?? besides(w) ?? (Math.abs(w.hub.angles().E ?? 0) > 2 ? "The fingers are still closed." : undefined),
     },
   ],
 });
