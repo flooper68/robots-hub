@@ -78,6 +78,8 @@ export class SimHub {
   /** Called for each command the program gives (console messages). */
   onEvent: ((e: HubEvent) => void) | null = null;
   private timers: Timer[] = [];
+  /** Whether a program has something going on: a motor on its way, or a wait. */
+  get busy() { return this.timers.length > 0 || Object.values(this.motors).some(m => m.mode !== "idle"); }
   devices: HubDevices;
   private audio?: AudioContext;
 

@@ -61,6 +61,16 @@
    "motors": 3
   },
   {
+   "id": "wipers",
+   "name": "Car wipers",
+   "about": "The motor turns one way all the time, and two wipers swing there and back over a wet windscreen.",
+   "level": "Beginner",
+   "time": "about 20 min",
+   "parts": 23,
+   "steps": 6,
+   "motors": 1
+  },
+  {
    "id": "rover",
    "name": "Rover",
    "about": "Drives until its distance sensor sees something ahead, then stops or turns away.",

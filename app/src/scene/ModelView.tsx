@@ -89,6 +89,22 @@ const placementOf = (o: THREE.Object3D | null) => {
 /** Scenery a fork can lift. */
 const PAYLOAD = new Set(["pallet", "crate"]);
 
+/** The drops on a pane of glass, as they are now. */
+const DROPS = 400, DROP = new THREE.SphereGeometry(1, 10, 8), WATER = new THREE.MeshStandardMaterial({ color: "#4a9fd8", roughness: 0.15 });
+function Drops({ world, p }: { world: World; p: Placement }) {
+  const mesh = useRef<THREE.InstancedMesh>(null), seen = useRef(-1);
+  useFrame(() => {
+    const rain = world.rain, m = mesh.current;
+    if (!m || !rain || seen.current === rain.version) return;
+    seen.current = rain.version; m.count = Math.min(DROPS, rain.drops.length);
+    const at = new THREE.Matrix4();
+    for (let i = 0; i < m.count; i++) { const d = rain.drops[i]; m.setMatrixAt(i, at.makeScale(d.r, d.r * 1.15, d.r * 0.6).setPosition(d.x, d.y, 0.05)); }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  useEffect(() => { seen.current = -1; }, [world]);
+  return <group position={p.pos} rotation={p.rot ?? [0, 0, 0]}><instancedMesh ref={mesh} args={[DROP, WATER, DROPS]} frustumCulled={false} /></group>;
+}
+
 /** The card somebody holds in front of a sensor, in its colour, while it is there. */
 function HeldCard({ world, p, index }: { world: World; p: Placement; index: number }) {
   const [color, setColor] = useState<string | null>(null);
@@ -236,10 +252,11 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
           </LookContext.Provider>
         </group>
       )}
-      {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball */}
-      {showProps && props.filter(x => !PAYLOAD.has(x.p.part)).map(({ p, i }) => (
+      {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
+      {showProps && props.filter(x => !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
           {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
+          {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}
       {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (

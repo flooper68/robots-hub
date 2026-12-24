@@ -65,6 +65,9 @@ export const CLIPS: Record<string, Video> = Object.fromEntries([
     { s: 4.4, text: "Finds a pallet and lifts it", acts: [run(0, 0.2)] },
     { s: 5.6, text: "Carries it away and sets it down", acts: [{ look: at(0.92, [3, 0, 0], { still: true, az: 60, over: 1 }) }] },
   ], at(1.2, [7, 0, 0], { still: true, az: 60 }), 3.8),
+  robot("wipers", [
+    { s: 4.3, text: "The motor turns one way, the wipers swing both ways", acts: [run(PROJECTS.find(p => p.id === "wipers")!.programs[0].code.replace("360, 180", "720, 220"), 0.2)] },
+  ], at(1.33, [0, 0, 0]), 1.2),
   robot("rover", [{ s: 6.6, text: "Sees the box in time, and turns away", acts: [run(1, 0.2)] }], at(0.74, [6, 0, 1], { still: true }), 1.2),
   robot("linefollower", [{ s: 7.6, text: "Follows the line with one colour sensor", acts: [run(2, 0.2)] }], at(0.62, [6, 0, 0])),
   robot("grabber", [{ s: 7, text: "Fetches a ball with two curved claws", acts: [run(0, 0.2)] }], at(1.15, [4, 0.5, 0], { still: true, az: -30, el: 10 }), 2.6),

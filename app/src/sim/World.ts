@@ -8,6 +8,7 @@ import { MOTORS } from "../verify/weights";
 import type { Dynamics } from "./dynamics";
 import { Collider, sample, shapesOf } from "../kinematics/collide";
 import { Grip } from "./grip";
+import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
 
 /** Distance sensor limits, like the real one. */
@@ -68,6 +69,7 @@ export class World {
     const block = project.placements.findIndex(p => p.prop && p.part === "block" && p.args?.grip);
     if (block >= 0) this.grip = new Grip(block, project.placements, this.mech, here);
     project.placements.forEach(p => { if (p.prop && (p.part === "crate" || p.part === "pallet")) { const [x, y, z] = p.part === "crate" ? [1.5, 8, 7] : [3, 2.6, 7.25]; this.payloadBox.union(new THREE.Box3(new THREE.Vector3(-x, 0, -z), new THREE.Vector3(x, y, z)).applyMatrix4(placementMatrix(p))); } });
+    if (project.rain) { const p = project.placements[project.rain.at]; this.rain = new Rain(placementMatrix(p), +p.args!.x, +p.args!.y, project.rain.perSecond, project.rain.first); }
     if (opts.atStart) this.resetToStart(); else this.solver.update({});
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
@@ -83,6 +85,20 @@ export class World {
       }
     }
     return out;
+  }
+
+  // --- rain on a pane of glass --------------------------------------------------------
+  /** What is on the glass. It rains while a program is at work. */
+  rain: Rain | null = null;
+  private rained = 0;
+  private rainOn() {
+    const { rain, project } = this;
+    if (!rain) return;
+    const t = this.hub.time, blades = project.rain!.blades.filter(i => project.placements[i].step <= this.step).map((i): Blade => {
+      const p = project.placements[i], m = this.bodyMatrix(this.mech.bodyOf.get(`${i}:main`) ?? this.mech.root).clone().multiply(placementMatrix(p));
+      return [new THREE.Vector3().applyMatrix4(m), new THREE.Vector3(+(p.args?.n ?? 1) - 1, 0, 0).applyMatrix4(m)];
+    });
+    rain.step(this.hub.busy ? Math.max(0, t - this.rained) : 0, blades); this.rained = t;
   }
 
   // --- cards somebody holds in front of a sensor ------------------------------------
@@ -103,7 +119,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards();
+    this.hub.reset(); this.noCards(); this.rained = 0; this.rain?.reset();
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -113,7 +129,7 @@ export class World {
     this.solver.update({});
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards();
+    this.hub.reset(); this.noCards(); this.rained = 0; this.rain?.reset();
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     this.solver.value.clear();
@@ -175,6 +191,7 @@ export class World {
       this.grip.step(pose, dt);
     }
     this.updatePayload();
+    this.rainOn();
   }
 
   /** Turn a motor by hand (sliders). */
