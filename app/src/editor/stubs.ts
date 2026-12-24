@@ -160,13 +160,6 @@ async def sleep_ms(duration: int) -> None:
 async def until(function, timeout: int = 0) -> bool:
     """Wait until a function returns True (or the timeout in ms runs out). Use with await."""
 `,
-  "time.py": `"""A stopwatch, by the hub's own clock."""
-def ticks_ms() -> int:
-    """The stopwatch now, in milliseconds."""
-
-def ticks_diff(end: int, start: int) -> int:
-    """The milliseconds from start to end."""
-`,
   "color.py": `"""Colour names."""
 BLACK: int = 0
 MAGENTA: int = 1
@@ -181,3 +174,12 @@ RED: int = 9
 WHITE: int = 10
 `,
 };
+
+/** The hub's stopwatch. The language server knows Python's own `time` and never looks for another one: this is added to it. */
+export const TIME = `
+def ticks_ms() -> int:
+    """The hub's stopwatch now, in milliseconds."""
+
+def ticks_diff(end: int, start: int) -> int:
+    """The milliseconds from start to end, both from ticks_ms()."""
+`;

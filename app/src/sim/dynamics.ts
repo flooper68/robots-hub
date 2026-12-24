@@ -383,7 +383,7 @@ export class Dynamics {
       if (progress > 3) { mt.since = this.clock; mt.from = at; } // moving: not jammed
       if (mt.stalled) mt.stalled = lag > 0.05 && progress < 3 && Math.sign(want - at) === mt.dir; // told to go the other way: free again
       else mt.stalled = lag > 4 && this.clock - mt.since > 0.25;
-      if (mt.stalled) reached[j.port] = at;
+      if (mt.stalled) { reached[j.port] = at; mt.set = this.angle(j); } // it forgets how far it was wound up, or it would kick back
     });
     return reached;
   }

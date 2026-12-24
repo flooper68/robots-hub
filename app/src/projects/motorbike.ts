@@ -127,7 +127,7 @@ export const motorbike = robot({
   },
   free: ["light", "smallR", "smallL", "front"],
   camera: { pos: [30, 17, 34], target: [8, 6.2, 0] },
-  programCamera: { pos: [62, 26, 56], target: [28, 4, 0] },
+  programCamera: { pos: [62, 38, 90], target: [35, 3, 0] },
   done: "Every part is in. Tuck the cables into the gap, so that they don't touch the wheels. Clear a metre of floor in front of the motorbike. Before each start, turn the small wheels down to the floor, so that it stands straight.",
   controls: [{ port: "B", label: "Rear wheel, motor B", min: -720, max: 720, from: "Rear wheel" }, { port: "F", label: "Training wheels, motor F", min: -40, max: 0, from: "Second training wheel" }],
   demos: [
