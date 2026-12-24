@@ -131,6 +131,16 @@
    "motors": 2
   },
   {
+   "id": "frog",
+   "name": "Hungry frog",
+   "about": "Its mouth snaps shut when a fly comes near. It eats the green ones and lets the red ones go.",
+   "level": "Beginner",
+   "time": "about 35 min",
+   "parts": 43,
+   "steps": 7,
+   "motors": 1
+  },
+  {
    "id": "grabber",
    "name": "Grabber",
    "about": "Drives up to a ball, swings two curved claws down in front of it and pulls it back.",

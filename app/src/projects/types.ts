@@ -108,9 +108,14 @@ export interface Component {
  * when the program first looks at a colour sensor. Whoever uses the page can hold up a card instead.
  */
 export interface Cards {
+  /** The words before the buttons, when it isn't a card: "Hold up a fly". */
+  ask?: string;
   /** The placement that is the card: a `block` of scenery, there only while a card is held. */
   at: number;
-  list: { name: string; color: string }[];
+  /** `kept`: it is gone when its time is up, and doesn't go back the way it came. */
+  list: { name: string; color: string; kept?: boolean }[];
+  /** Visitors' cards slide in from this far away, and back out. Without it they are there at once. */
+  from?: [x: number, y: number, z: number];
   /** From this second to that one, the card with this place in the list is held. */
   visitors: [from: number, to: number, card: number][];
 }

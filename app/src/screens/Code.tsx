@@ -439,8 +439,8 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
   const [now, setNow] = useState(world.cardNo());
   useEffect(() => { const t = setInterval(() => setNow(world.cardNo()), 60); return () => clearInterval(t); }, [world]);
   return (
-    <div className="cardbuttons" role="group" aria-label="Hold up a card">
-      <span>Hold up a card</span>
+    <div className="cardbuttons" role="group" aria-label={cards.ask ?? "Hold up a card"}>
+      <span>{cards.ask ?? "Hold up a card"}</span>
       {cards.list.map((c, k) => (
         <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}

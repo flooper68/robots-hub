@@ -156,7 +156,7 @@ export function robot(def: RobotDef): Project {
       const { project: { placements: P }, cables } = make(), H = placementMatrix(P.find(p => p.part === "hub")!), used = new Set(P.filter(p => p.part === "cable").map(p => p.args!.to));
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
-    cards: () => def.cards && { at: tagged(def.cards.tag), list: def.cards.list, visitors: def.cards.visitors },
+    cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),

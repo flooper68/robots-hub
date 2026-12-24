@@ -108,8 +108,13 @@ function Drops({ world, p }: { world: World; p: Placement }) {
 /** The card somebody holds in front of a sensor, in its colour, while it is there. */
 function HeldCard({ world, p, index }: { world: World; p: Placement; index: number }) {
   const [color, setColor] = useState<string | null>(null);
-  useFrame(() => { const c = world.card()?.color ?? null; if (c !== color) setColor(c); });
-  return color && <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />;
+  const group = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const { from = [0, 0, 0], list } = world.project.cards!, now = world.cardShown(), c = now && list[now.no].color;
+    if (c !== color) setColor(c);
+    if (now) group.current?.position.set(from[0] * now.away, from[1] * now.away, from[2] * now.away);
+  });
+  return <group ref={group}>{color && <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />}</group>;
 }
 
 /**

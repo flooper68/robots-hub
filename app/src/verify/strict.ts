@@ -98,7 +98,7 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
       for (const x of t) if (x.by < 0.45 && !["bush", "halfBush"].includes(P[x.c.part].part)) add("shallow", `${label(i)} is only ${(x.by * 8).toFixed(0)} mm deep in ${label(x.c.part)}.`, [i, x.c.part]);
     }
     // only friction holds a pin: half in is not in
-    else if (/[pP]in/.test(p.part)) for (const x of t) if (x.by < 0.8) add("shallow", `${label(i)} is only ${(x.by * 8).toFixed(0)} mm deep in ${label(x.c.part)}.`, [i, x.c.part]);
+    else if (/[pP]in/.test(p.part)) for (const x of t) if (x.by < (P[x.c.part].part === "halfBush" ? 0.45 : 0.8)) add("shallow", `${label(i)} is only ${(x.by * 8).toFixed(0)} mm deep in ${label(x.c.part)}.`, [i, x.c.part]);
   });
   // two pins or axles in the same place in one hole
   for (const h of conns.filter(c => c.kind === "hole" || c.kind === "axleHole")) {

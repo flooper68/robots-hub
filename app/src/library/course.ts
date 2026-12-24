@@ -97,7 +97,7 @@ export const COURSE: Unit[] = [
   {
     id: "hands", title: "Hands and tools", about: "Picking up, holding, sorting.",
     lessons: [
-      { id: "grippers", title: "Grippers", goal: "Jaws that swing touch a box at an edge. Jaws that stay parallel lie flat against its sides.", mechanisms: ["claw", "linkgrip"], robots: ["grabber"] },
+      { id: "grippers", title: "Grippers", goal: "Jaws that swing touch a box at an edge. Jaws that stay parallel lie flat against its sides.", mechanisms: ["claw", "linkgrip"], robots: ["frog", "grabber"] },
       { id: "sorting", title: "Sorting", goal: "Look, decide, and send it the right way.", mechanisms: ["flap", "sorter"], robots: ["barrier", "sorterbot"] },
     ],
   },
