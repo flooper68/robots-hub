@@ -16,7 +16,7 @@ const mechanism: Mechanism = {
   programs: [
     { title: "Four lifts", desc: "Four turns, four lifts. Each time the lever goes up slowly and comes down twice as fast.", code: run(`await motor.run_for_degrees(port.A, 4 * 360, 180)`) },
     { title: "Backwards", desc: "The other side of the cam comes first, so the lever goes up fast and comes down slowly.", code: run(`await motor.run_for_degrees(port.A, -4 * 360, 180)`) },
-    { title: "Eight steps", desc: "45° at a time. Three steps lift the lever, two let it down, and the other three don't move it.", code: run(`for step in range(8):\n    await motor.run_for_degrees(port.A, 45, 90)\n    await runloop.sleep_ms(700)`) },
+    { title: "Eight steps", desc: "One turn, 45° at a time, with a short stop after each step.", code: run(`for step in range(8):\n    await motor.run_for_degrees(port.A, 45, 90)\n    await runloop.sleep_ms(700)`) },
   ],
   readouts: (w, m) => {
     const [px, py] = pointOf(w, m, "lever", [0, 0, 0]), [ex, ey] = pointOf(w, m, "lever", [12, 0, 0]);

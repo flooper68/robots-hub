@@ -36,11 +36,11 @@ function tuneFor(line: string, start: number, v: number): Tune {
   const kw = /(\w+)\s*=\s*$/.exec(before)?.[1];
   const callM = /(\w+)\s*\(([^()]*)$/.exec(before);
   const call = callM?.[1], arg = callM ? callM[2].split(",").length - 1 : -1;
-  const lift = /LIFT|port\.C/.test(line);
+  const lift = /LIFT|port\.C/.test(line), drives = /motor_pair/.test(line);
   const isVel = kw === "velocity" || (call === "run_for_degrees" && arg === 2) || (call === "run" && arg === 1);
   if (isVel) return {
     label: "velocity", unit: "°/s", min: 50, max: 1000, step: 10,
-    meaning: x => `${x}° per second. ${lift ? "Lift slowly (150–300) so the load does not slide off." : "Faster is fine on an empty floor; slow down when carrying a load."}`,
+    meaning: x => lift ? `${x}° per second. Lift slowly (150–300) so the load does not slide off.` : drives ? `${x}° per second. Faster is fine on an empty floor; slow down when carrying a load.` : `${x}° per second: ${(x / 360).toFixed(2)} turns every second.`,
   };
   if (call === "move_for_degrees" && arg === 1) return {
     label: "degrees", unit: "°", min: -1440, max: 1440, step: 10,

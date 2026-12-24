@@ -1,0 +1,107 @@
+WEBVTT
+
+00:00.500 --> 00:02.594
+Nobody animated this windmill.
+
+00:02.843 --> 00:07.492
+The app works out how it moves, from which
+holes the pins and axles go through.
+
+00:08.372 --> 00:10.424
+Here is its motor, on the tower.
+
+00:10.776 --> 00:14.497
+The blue disc on its front is
+the rotor, the part that turns.
+
+00:14.780 --> 00:17.058
+The hole in it has the shape of a cross.
+
+00:17.251 --> 00:21.176
+An axle of the same shape goes
+in, and a gear goes on it.
+
+00:21.311 --> 00:23.032
+They can only turn together.
+
+00:23.951 --> 00:26.604
+A small gear goes three holes further up.
+
+00:26.716 --> 00:30.836
+At that distance the teeth of both
+meet, so one drives the other.
+
+00:30.978 --> 00:34.806
+And its axle goes through a round
+hole, so it is free to turn.
+
+00:35.606 --> 00:36.934
+These are the rules.
+
+00:37.244 --> 00:39.287
+A pin joins two parts.
+
+00:39.496 --> 00:42.004
+One pin in a round hole is a hinge.
+
+00:42.213 --> 00:44.194
+Two pins hold the parts still.
+
+00:44.533 --> 00:47.884
+An axle in a cross hole turns
+together with the part.
+
+00:48.012 --> 00:50.632
+An axle in a round hole turns freely.
+
+00:51.042 --> 00:53.076
+Teeth that meet drive each other.
+
+00:53.373 --> 00:55.929
+Then the motors turn, and the rest follows.
+
+00:56.857 --> 00:58.764
+Some things need more than that.
+
+00:58.891 --> 01:02.203
+A ball that flies has weight,
+and it bumps into things.
+
+01:02.452 --> 01:05.871
+For those models the app uses a
+physics engine, a program that
+
+01:05.926 --> 01:09.260
+also works out how things
+fall and what they bump into.
+
+01:11.097 --> 01:15.826
+In both kinds of model, gears never
+skip a tooth, though real ones can.
+
+01:15.918 --> 01:17.801
+So take the numbers as a plan.
+
+01:17.949 --> 01:21.218
+To be sure, build it with
+real parts and try it.
+
+01:22.002 --> 01:22.869
+Try it:
+
+01:23.077 --> 01:27.047
+open the model check, from the link
+on this page, and find the windmill.
+
+01:27.264 --> 01:31.426
+It lists each joint the app has found,
+a place where something can move.
+
+01:31.658 --> 01:33.072
+The windmill has two.
+
+01:33.284 --> 01:34.593
+One is the motor.
+
+01:34.866 --> 01:36.125
+What turns at the other?

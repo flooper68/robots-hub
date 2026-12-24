@@ -12,7 +12,7 @@ import { ConnectorOverlay } from "../scene/Connectors";
 import { Stage } from "../scene/Stage";
 import { Fitted, Thumb, usePartReady } from "../scene/Thumbs";
 import { useStore } from "../state";
-import { isPlan, project, RobotCrumb, stepNo, theRobot } from "./common";
+import { project, RobotCrumb, stepNo, theRobot } from "./common";
 
 interface Item extends PartRef {
   /** Route key: the robot's part key when the robot uses it, else "kit:<ldraw>:<colour>". */
@@ -228,7 +228,7 @@ export function PartsChecklist() {
           </div>
           <div className="callout">
             <span className="clbl">Missing a part?</span>
-            <span className="tx">Use the closest size you have: one hole longer or shorter almost never matters.{!isPlan(project) && " No gear rack? A string wound onto an axle on motor C also lifts the carriage, but the forks slide back down when the motor stops."}</span>
+            <span className="tx">Use the closest size you have: one hole longer or shorter almost never matters.{project.id === "forklift" && " No gear rack? A string wound onto an axle on motor C also lifts the carriage, but the forks slide back down when the motor stops."}</span>
           </div>
         </aside>
       </Split></div>

@@ -1,11 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { hostedTools, idOf, KEPT_DAYS, KEY, newKey, type Desk } from "./hosted";
+import { inParts } from "./ranges";
 import { answer, MODERN, NOT_JSON, versionOf, type Message } from "./rpc";
 import { asText, messageOf, no, type Obj } from "./tools";
 
 /**
  * The only code of this site that runs on a server: /mcp, where agents make
- * libraries, and /l/<id>.json, where the app reads them. Everything else is files.
+ * libraries, /l/<id>.json, where the app reads them, and the videos, which are
+ * sent in parts. Everything else is files.
  */
 interface Limit { limit(o: { key: string }): Promise<{ success: boolean }> }
 interface Env { ASSETS: { fetch(r: Request): Promise<Response> }; LIBRARIES: DurableObjectNamespace<LibraryShelf>; CALLS: Limit; STARTS: Limit }
@@ -97,6 +99,10 @@ export default {
     const url = new URL(request.url), id = url.pathname.match(/^\/l\/([a-z0-9]{24})\.json$/)?.[1];
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") return mcp(request, env, url.hostname === "localhost" ? url.origin : `https://${url.host}`);
     if (id) return library(request, env, id);
+    if (url.pathname.endsWith(".mp4") && request.method === "GET") {
+      const headers = new Headers(request.headers); headers.delete("Range");
+      return inParts(request, await env.ASSETS.fetch(new Request(request, { headers })));
+    }
     return env.ASSETS.fetch(request);
   },
 };

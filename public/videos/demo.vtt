@@ -1,0 +1,93 @@
+WEBVTT
+
+00:00.500 --> 00:04.055
+This is a workshop for building
+robots, in the browser.
+
+00:04.194 --> 00:06.955
+It uses the parts of one robotics kit.
+
+00:07.141 --> 00:09.050
+You don't need the kit to try it.
+
+00:09.825 --> 00:14.324
+Pick a robot, such as the windmill,
+and build it one part at a time.
+
+00:14.562 --> 00:17.635
+Each step shows its parts
+faintly, where they go.
+
+00:17.998 --> 00:21.306
+If you do have the kit, the
+same steps build the real one.
+
+00:22.115 --> 00:24.121
+Then program it in Python.
+
+00:24.321 --> 00:27.730
+Press Run, and the simulated
+hub, the small computer on
+
+00:27.791 --> 00:31.190
+the robot, turns the motors
+and reads the sensors.
+
+00:31.349 --> 00:34.984
+This one drives up to the box,
+and stops before it touches it.
+
+00:36.637 --> 00:39.293
+Smaller models show one idea each.
+
+00:39.341 --> 00:40.557
+There are fifty of them.
+
+00:40.869 --> 00:42.342
+This one lifts a table.
+
+00:42.583 --> 00:45.590
+You can move them, and read
+the numbers as they change.
+
+00:46.630 --> 00:50.726
+A course puts everything in order,
+from one pin to a robot arm.
+
+00:50.924 --> 00:55.044
+It has thirty-seven short lessons,
+each with a video like this one.
+
+00:55.831 --> 00:58.174
+You can also put together
+robots of your own,
+
+00:58.226 --> 01:00.453
+or start from a copy of one of these.
+
+01:00.583 --> 01:03.695
+They are saved in your browser,
+and you can keep them in a file.
+
+01:04.609 --> 01:06.672
+The simulator leaves things out.
+
+01:06.768 --> 01:09.983
+Beams don't bend, and
+gears never skip a tooth.
+
+01:10.080 --> 01:13.872
+So a robot that works here may
+still need changes on the table.
+
+01:14.101 --> 01:16.172
+Finding out why is part of it.
+
+01:16.939 --> 01:17.749
+Try it:
+
+01:17.839 --> 01:20.611
+open the windmill, and press Start building.
+
+01:20.757 --> 01:23.314
+How many pins hold the tower to the hub?

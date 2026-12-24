@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00.500 --> 00:04.184
+This page is about adding a robot
+to the code of the workshop.
+
+00:04.452 --> 00:06.443
+A robot is one file.
+
+00:06.568 --> 00:08.734
+This one is a level-crossing gate.
+
+00:09.417 --> 00:11.701
+The file says where each part is.
+
+00:11.868 --> 00:14.494
+Nothing in it says how the robot moves.
+
+00:14.619 --> 00:18.283
+The app works that out, from
+the holes and pins that meet.
+
+00:19.010 --> 00:20.580
+Here is the first step.
+
+00:20.790 --> 00:23.845
+The name, a sentence
+about it, and what to do.
+
+00:24.062 --> 00:25.742
+Then the parts of that step:
+
+00:25.871 --> 00:28.305
+a hub, four pins and a frame.
+
+00:29.156 --> 00:30.993
+The next step adds the motor.
+
+00:31.171 --> 00:33.702
+The three numbers are its
+place, counted in holes
+
+00:33.754 --> 00:36.172
+from the middle of the hub, on the table:
+
+00:36.320 --> 00:40.669
+four forward, seven and a half up,
+and three and a half to the right.
+
+00:40.860 --> 00:42.970
+One hole is eight millimetres.
+
+00:43.641 --> 00:46.452
+It also names the port its cable goes into.
+
+00:46.695 --> 00:49.908
+The cable, and the step that
+plugs it in, are made for you.
+
+00:50.631 --> 00:53.171
+Go on like that until every part is in.
+
+00:53.364 --> 00:55.740
+Then describe what the parts are for, give
+
+00:55.797 --> 00:58.416
+each motor a slider, and write a program.
+
+00:59.289 --> 01:02.069
+Last, run the check named on this page.
+
+01:02.175 --> 01:05.688
+It builds the robot step by
+step, and says what doesn't fit,
+
+01:05.746 --> 01:09.266
+what would fall off, and which
+program misses its goal.
+
+01:10.107 --> 01:10.921
+Try it:
+
+01:11.057 --> 01:15.382
+in the gate's file, take out the two
+pins that hold the far beam of the arm.
+
+01:15.526 --> 01:18.050
+Then run the check, and read what it says.

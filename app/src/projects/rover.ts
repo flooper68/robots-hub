@@ -164,7 +164,7 @@ export const rover: Project = {
         { sig: "distance_sensor.distance(port.D)", desc: "distance ahead in mm, or -1 when it sees nothing" },
       ],
       code: STOP_CODE,
-      check: w => { const d = w.distance("D"); return d >= 90 && d < 120 ? undefined : d < 0 ? "The sensor doesn't see the box." : `It stopped ${d} mm from the box.`; },
+      check: w => { const d = w.distance("D"); return d >= 50 && d < 250 ? undefined : d < 0 ? "The sensor doesn't see the box." : `It stopped ${d} mm from the box.`; },
     },
     {
       id: "R02", title: "Bounce", type: "Challenge", needs: "",

@@ -28,7 +28,7 @@ export function Course({ id }: { id?: string }) {
   const [done, setDone] = useDone();
   const at = id ? LESSONS.findIndex(l => l.id === id) : -1, lesson = LESSONS[at];
   const count = LESSONS.filter(l => done[l.id]).length;
-  const next = LESSONS.find(l => !done[l.id]) ?? LESSONS[0];
+  const next = LESSONS.find(l => !done[l.id]) ;
   const list = useRef<HTMLElement>(null), detail = useRef<HTMLElement>(null);
   useEffect(() => {
     list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
@@ -40,10 +40,10 @@ export function Course({ id }: { id?: string }) {
         {lesson
           ? <nav className="crumbs" aria-label="Breadcrumb"><a href="#/course" className="muted">Course</a><span className="sep">/</span><span style={{ fontWeight: 500 }}>Lesson {noOf(lesson.id)}</span></nav>
           : <span className="title">Course</span>}
-        <span className="sub">{COURSE.length} units, {LESSONS.length} lessons. Each one only needs what came before it.</span>
+        <span className="sub">{COURSE.length} units, {LESSONS.length} lessons. Each idea only needs the ones before it.</span>
         <div className="right">
           {count > 0 && <span className="muted" style={{ fontSize: 12 }}>{count} of {LESSONS.length} done</span>}
-          {!lesson && <a className="btn primary" href={`#/course/${next.id}`}>{count ? "Continue" : "Start"} with {noOf(next.id)} <Icon name="arrow" size={13} width={2} /></a>}
+          {!lesson && next && <a className="btn primary" href={`#/course/${next.id}`}>{count ? "Continue" : "Start"} with {noOf(next.id)} <Icon name="arrow" size={13} width={2} /></a>}
         </div>
       </header>
       <div className={"content course" + (id ? " one" : "")}>
@@ -74,7 +74,7 @@ function Units() {
   return (
     <div className="coursepage">
       <h1 className="h1p">From one pin to a robot arm</h1>
-      <p className="lead">Each lesson has one idea. Its mechanisms show the idea by itself: turn them by hand, read the numbers, run a program, build them. Its robots put it to use.</p>
+      <p className="lead">Each lesson has one idea. Most have mechanisms that show the idea by itself: turn them by hand, read the numbers, run a program, build them. Some have a robot that puts it to use.</p>
       <ol className="unitgrid">
         {COURSE.map((u, k) => (
           <li key={u.id}>
@@ -82,7 +82,7 @@ function Units() {
               <span className="mono muted">Unit {k + 1}</span>
               <b>{u.title}</b>
               <span className="l">{u.about}</span>
-              <span className="muted">{plural(u.lessons.length, "lesson")} · {plural(u.lessons.reduce((n, l) => n + mechanismsIn(l).length, 0), "mechanism")} · {plural(u.lessons.reduce((n, l) => n + robotsIn(l).length, 0), "robot")}</span>
+              <span className="muted">{([[u.lessons.length, "lesson"], [u.lessons.flatMap(mechanismsIn).length, "mechanism"], [u.lessons.flatMap(robotsIn).length, "robot"]] as const).filter(([n]) => n > 0).map(([n, what]) => plural(n, what)).join(" · ")}</span>
             </a>
           </li>
         ))}
@@ -98,6 +98,9 @@ function Lesson({ lesson, at, done, onDone }: { lesson: (typeof LESSONS)[number]
       <span className="muted" style={{ fontSize: 12 }}>Lesson {noOf(lesson.id)} · {lesson.unit.title}</span>
       <h1 className="h1p" style={{ fontSize: 26 }}>{lesson.title}</h1>
       <p className="lead">{lesson.goal}</p>
+      <video key={lesson.id} className="lessonvideo" controls playsInline preload="none" width={1280} height={720} poster={`/videos/${lesson.id}.jpg`} aria-label={`Video: ${lesson.title}`} src={`/videos/${lesson.id}.mp4`} onError={e => { e.currentTarget.hidden = true; }}>
+        <track kind="captions" srcLang="en" label="English" src={`/videos/${lesson.id}.vtt`} />
+      </video>
       {mechanisms.length > 0 && (
         <section aria-label="Mechanisms in this lesson">
           <h2 className="h2">See how it works</h2>
@@ -113,7 +116,7 @@ function Lesson({ lesson, at, done, onDone }: { lesson: (typeof LESSONS)[number]
       )}
       {robots.length > 0 && (
         <section aria-label="Robots in this lesson">
-          <h2 className="h2">Build it into a robot</h2>
+          <h2 className="h2">See it in a robot</h2>
           <div className="mechgrid">
             {robots.map(r => (
               <a key={r.id} className="card" href={`#/robot/${r.id}`}>

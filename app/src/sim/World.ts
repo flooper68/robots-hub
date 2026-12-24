@@ -98,6 +98,7 @@ export class World {
     this.solver.value.clear();
     this.solver.place(0);
     this.payload.identity(); this.carriedBy = null;
+    this.reached = {};
     this.solver.update({});
   }
 

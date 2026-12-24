@@ -3,7 +3,7 @@ title: Write and run a program
 description: The editor, the hub modules that work here, and what each call really does.
 ---
 
-Programs are Python, run by CPython compiled to WebAssembly ([Pyodide](https://pyodide.org/)). The hub's own modules are reproduced on top of a simulated hub. The names and arguments follow the real hub, so a program can be copied into a Python project in the hub's coding app.
+Programs are written in Python and run in the browser, on a simulated hub. The hub is the box with the computer in it. Its six ports, A to F, are the sockets for motors and sensors. The names are the same as on the real hub, so a program can be copied into a Python project in the hub's own coding app, LEGO® Education SPIKE™.
 
 ## A first program
 
@@ -30,47 +30,58 @@ runloop.run(main())
 
 Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** puts the robot back at its start.
 
-An `await` finishes when the simulated motor gets there, not when a timer runs out. A loop that waits for something needs an `await` inside, as above. Without one, Python never gives control back and the page freezes.
+## What the lines do
+
+- The `import` lines fetch the names the program uses: the ports, the motors, the sensor.
+- `motor_pair.pair` says which two motors are the wheels, the left one first.
+- `async def main()` holds the program itself, and `runloop.run(main())` at the end starts it.
+- `motor_pair.move` starts both wheels. The `0` is the steering, straight ahead, and `400` is the speed in degrees per second. The program goes on at once, while the wheels turn.
+- `while True:` repeats what is under it: measure, stop repeating when the box is closer than 120 mm, wait 20 thousandths of a second. The sensor gives −1 when it sees nothing, and `0 < d` keeps that from counting as close.
+- `motor_pair.stop` runs once the loop has ended.
+- `print` writes a line in the console, below the robot.
+
+`await` means: wait here until this is done. After a motor call, that is when the simulated motor has got there. After `sleep_ms`, it is when the time is up. A loop that waits for something needs an `await` inside, as above. Without one, Python never gives control back and the page freezes.
 
 ## The editor
 
-- Completions, signatures and inline errors come from a Python language server running in the page.
+- Python itself is CPython, compiled to run in a browser ([Pyodide](https://pyodide.org/)).
+- While you type, the editor suggests names, shows what a call needs, and underlines mistakes in the grammar, such as a missing bracket. A misspelt name shows only when the program runs.
 - Click an orange number to change it with a slider. The Tune panel says what it means, for example how many centimetres a wheel angle is.
-- The console says what the hub did, with simulation times. **Hub ports** shows live motor angles and the sensor.
+- The console says what the hub did, with simulation times. **Hub ports** shows live motor angles and the distance sensor.
 - **2×** runs the simulation twice as fast.
 - Your edits are saved in this browser. **Reset code** brings the original back.
 
 ## Modules
 
-This is the whole list. Anything else from the real hub is not here.
+A module is a group of commands that a program fetches with `import`. This is the whole list. Anything else from the real hub is not here.
 
 ### hub
 
 | Call | In the simulator |
 |---|---|
 | `port.A` … `port.F` | The six ports. |
-| `light_matrix.write(text)` | Shows the text on the hub. Brightness and timing arguments are ignored. |
+| `light_matrix.write(text)` | Shows the whole text at once. With `await`, the program waits as long as the text would take on the hub. Brightness is ignored. |
 | `light_matrix.clear()` | Clears it. |
-| `light_matrix.show_image(image)` | Accepted, but the picture isn't drawn: you see its name as text. |
+| `light_matrix.show_image(image)` | The picture isn't drawn: you see its name as text, such as `img:HEART`. Only `IMAGE_HEART`, `HAPPY`, `SMILE`, `SAD`, `YES`, `NO` and `ARROW_N` are known. |
 | `light_matrix.set_pixel(x, y, intensity)` | Accepted, does nothing. |
 | `sound.beep(freq, duration, volume)` | Plays a beep. Use with `await`. |
-| `motion_sensor.tilt_angles()` | Yaw, pitch and roll of the hub, in tenths of a degree. Turning left makes yaw larger. |
-| `motion_sensor.reset_yaw(angle)` | Makes the way it faces now count as `angle`. |
+| `motion_sensor.tilt_angles()` | Three angles of the hub, in tenths of a degree. Yaw is which way it faces, and is larger after a turn to the left. Pitch is larger when its front goes up, and roll when its left side goes up. |
+| `motion_sensor.reset_yaw(angle)` | Makes the way it faces now count as `angle`, also in tenths of a degree. |
 | `motion_sensor.stable()` | Always `True`. |
 
 ### motor
 
 | Call | In the simulator |
 |---|---|
-| `run(port, velocity)` | Turns until stopped. Degrees per second. |
+| `run(port, velocity)` | Turns until stopped. Degrees per second. Above 0 is clockwise, looking at the front of the motor. |
 | `stop(port)` | Stops. |
-| `run_for_degrees(port, degrees, velocity)` | Use with `await`. |
-| `run_for_time(port, ms, velocity)` | Use with `await`. |
-| `run_to_relative_position(port, position, velocity)` | Use with `await`. |
-| `run_to_absolute_position(port, position, velocity, direction=…)` | Use with `await`. Takes `CLOCKWISE`, `COUNTERCLOCKWISE` or `SHORTEST_PATH`. |
-| `relative_position(port)`, `reset_relative_position(port, position)` | The counted angle. |
-| `absolute_position(port)` | The angle on the dial, −180 to 179. |
-| `velocity(port)` | The speed the motor was told, not a measurement. |
+| `run_for_degrees(port, degrees, velocity)` | Turns by this many degrees. Use with `await`. |
+| `run_for_time(port, ms, velocity)` | Turns for this long, in thousandths of a second. Use with `await`. |
+| `run_to_relative_position(port, position, velocity)` | Turns until the counted angle is `position`. Use with `await`. |
+| `run_to_absolute_position(port, position, velocity, direction=…)` | Turns until the disc on the front of the motor is at the angle `position`, from −180 to 179. Use with `await`. Takes `CLOCKWISE`, `COUNTERCLOCKWISE` or `SHORTEST_PATH`. |
+| `relative_position(port)`, `reset_relative_position(port, position)` | The first gives the counted angle: how far the motor has turned, where turning back counts down. It goes on past 360°. The second sets the count to `position`, for example 0. |
+| `absolute_position(port)` | The angle of the disc on the front of the motor, −180 to 179. Here it is 0 at the start. After a full turn it is the same again. |
+| `velocity(port)` | The speed the motor has got up to by now. It is worked out, not measured. |
 
 ### motor_pair
 
@@ -78,11 +89,11 @@ This is the whole list. Anything else from the real hub is not here.
 |---|---|
 | `pair(pair, left, right)` | Call it first. `PAIR_1` to `PAIR_3`. |
 | `unpair(pair)` | Accepted, does nothing. |
-| `move(pair, steering, velocity=360)` | Drives until stopped. Steering 0 is straight, ±100 spins on the spot. |
+| `move(pair, steering, velocity=360)` | Drives until stopped. Steering 0 is straight. Above 0 it goes to the right, below 0 to the left, and 100 or −100 spins on the spot. |
 | `move_tank(pair, left_velocity, right_velocity)` | A speed for each wheel. |
-| `move_for_degrees(pair, degrees, steering, velocity=360)` | Use with `await`. |
-| `move_tank_for_degrees(pair, degrees, left_velocity, right_velocity)` | Use with `await`. |
-| `move_for_time(pair, ms, steering, velocity=360)` | Use with `await`. |
+| `move_for_degrees(pair, degrees, steering, velocity=360)` | Drives until the faster wheel has turned this far. Use with `await`. |
+| `move_tank_for_degrees(pair, degrees, left_velocity, right_velocity)` | The same, with a speed for each wheel. Use with `await`. |
+| `move_for_time(pair, ms, steering, velocity=360)` | Drives for this long, in thousandths of a second. Use with `await`. |
 | `stop(pair)` | Stops both. |
 
 ### distance_sensor
@@ -112,17 +123,17 @@ This is the whole list. Anything else from the real hub is not here.
 
 | Call | In the simulator |
 |---|---|
-| `run(main())` | Starts the program. Several coroutines run side by side. |
+| `run(main())` | Starts the program. Give it several `async` functions and they run side by side. |
 | `sleep_ms(ms)` | Waits in simulation time. Use with `await`. |
-| `until(function, timeout=0)` | Checks every 10 ms. Returns `False` on timeout. |
+| `until(function, timeout=0)` | Waits until `function` gives `True`, and checks every 10 thousandths of a second. After `timeout` thousandths of a second it stops waiting and gives `False`. 0 means no limit. Use with `await`. |
 
 ### color
 
-The names from `color.BLACK` to `color.WHITE`, so that programs importing them run.
+The colours that `color_sensor.color` can give, such as `color.RED` and `color.WHITE`. Each is a number.
 
 ## How motors speed up and stop
 
-`acceleration` and `deceleration` work as on the hub: 1000 degrees per second, each second, unless you say otherwise, and 10000 at most. The large motor turns 1050 degrees per second at most, the medium one 1110. `stop` is accepted and ignored: a simulated motor always holds its place.
+Calls that end by themselves, such as `run_for_degrees`, also take `acceleration`, `deceleration` and `stop` by name, for example `acceleration=500`. `run`, `move` and `move_tank` take only `acceleration`. Acceleration and deceleration work as on the hub: 1000 degrees per second, each second, unless you say otherwise, and 10000 at most. `run_for_time` and `move_for_time` ignore `deceleration`: they stop at once when the time is up. The large motor turns 1050 degrees per second at most, the medium one 1110. The argument `stop=` is ignored: a simulated motor always holds its place.
 
 ## When something is wrong
 

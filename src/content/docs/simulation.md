@@ -5,6 +5,17 @@ description: How the app gets from holes and pins to a robot that moves.
 
 No motion is animated by hand. The app looks at which holes the pins and axles go through, works out what can turn or slide, and lets the motors drive the rest.
 
+## An example
+
+The [windmill](/app/#/robot/windmill)'s gear train, the way the app sees it:
+
+1. A cross-shaped axle goes through the cross hole of the motor. They can only turn together.
+2. The 36-tooth gear is on the same axle, so it turns with the motor.
+3. A 12-tooth gear sits three holes further up. The two gears' teeth meet there, so one drives the other: three turns for one, the other way round.
+4. Its axle goes through round holes in the tower, so it can turn there. The sails are locked to it.
+
+Nobody wrote down that the sails turn three times as fast. Move the small gear one hole away and they stand still.
+
 ## Connectors
 
 Every part declares where it can connect: round holes, cross holes, pins, axles, gear teeth, racks, wheels, pulleys, and the point a sensor looks from. Positions are on the hole grid, where 1 is 8 mm.
@@ -28,10 +39,10 @@ Parts locked together become one rigid body. The [model check](/app/#/audit) sho
 
 ## Exact kinematics
 
-Most of the models move this way. It answers one question: given the motor angles, where is everything?
+Kinematics means working out movement without asking about forces. Most of the models move this way. It answers one question: given the motor angles, where is everything?
 
 - Gears, belts and racks follow their ratio exactly.
-- Linkages are closed loops. The free joints are solved numerically each frame, so that every pin stays in its hole.
+- In a linkage the bars form a closed loop. For every picture, the app tries small changes of the angles until every pin is back in its hole.
 - Driven wheels move the robot by how far they turn. They never slip.
 - A slide stops where its rack runs out of teeth, or where a part would go through the floor. The motor then stalls.
 - On a mechanism's own page, a move that would push one part through another is refused, like a jam. The robots don't have this check while they drive.
@@ -42,14 +53,14 @@ There is no weight, no friction and no force in any of this. The numbers on some
 
 ## Rigid-body physics
 
-Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or climbs. Those run on [Rapier](https://rapier.rs/), a physics engine. Their page says **Gravity + contact**.
+Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the gate, the grabber, the colour sorter and the walker.
 
 - The hinges and slides come from the same connections.
 - Every part is solid, made of simple boxes, cylinders and balls. Parts collide with each other and the floor.
 - Parts have about their real weight: the hub 160 g, a large motor 64 g, a beam a quarter of a gram for each hole.
 - Motors turn with a limited torque, 18 N·cm for the large one and 8 for the medium one, and less the faster they already turn. A heavy load slows them, and a jam holds them.
 - Wheels grip by friction, so a robot skids a little when it turns on the spot.
-- Gears and belts are still pushed to their ratio, not driven tooth by tooth. The clutch gear slips above a set torque.
+- Gears and belts are still pushed to their ratio, not driven tooth by tooth. In the slipping clutch, the belt slips above a set torque.
 - The engine takes 600 steps per simulated second.
 
 ## The hub

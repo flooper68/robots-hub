@@ -1,0 +1,78 @@
+WEBVTT
+
+00:00.500 --> 00:04.304
+This arm has two joints,
+a shoulder and an elbow.
+
+00:04.713 --> 00:08.540
+One motor turns the upper arm,
+and one turns the forearm.
+
+00:09.307 --> 00:12.620
+Turn only the shoulder, and
+the tip goes along a circle.
+
+00:12.971 --> 00:16.938
+Turn only the forearm, and it goes
+along another one, round the elbow.
+
+00:17.619 --> 00:20.412
+So two angles decide where the tip is.
+
+00:20.553 --> 00:23.052
+But a robot needs it the other way round.
+
+00:23.176 --> 00:26.203
+It knows the point, and
+has to find the angles.
+
+00:27.433 --> 00:29.900
+Draw a line from the shoulder to the point.
+
+00:30.158 --> 00:34.930
+The two beams are equally long, so they
+make a triangle with two equal sides.
+
+00:34.995 --> 00:37.436
+Then these two angles are equal as well.
+
+00:38.349 --> 00:42.785
+The further away the point, the flatter
+the triangle and the smaller the angles.
+
+00:42.903 --> 00:46.684
+Python has a function for this
+angle, called arc cosine.
+
+00:47.359 --> 00:50.403
+The line slopes up by
+about seventeen degrees.
+
+00:50.674 --> 00:53.831
+The upper arm stands above
+the line, so add the angle.
+
+00:54.176 --> 00:57.302
+The forearm comes down to
+it, so take the angle away.
+
+00:57.996 --> 01:02.552
+Now ask for that point, a hundred
+millimetres across and thirty up.
+
+01:02.692 --> 01:06.916
+The program finds both angles, and
+turns one motor, then the other.
+
+01:09.070 --> 01:09.844
+Try it:
+
+01:09.840 --> 01:13.338
+in the program “Go to three
+points”, change the point
+
+01:13.404 --> 01:16.607
+fifty, eighty to a hundred and thirty, zero.
+
+01:16.957 --> 01:18.446
+Why can't the arm get there?

@@ -5,7 +5,7 @@ description: One file with parts, steps and programs. The motion follows from th
 
 This page is about adding a robot to the workshop's code. To put one together in the browser, [make a plan](/docs/make-a-plan/).
 
-A robot is one TypeScript file in `app/src/projects/`. You say where the parts are, not how they move. The buggy is a good one to copy from: `app/src/projects/buggy.ts`. `app/MODELS.md` has the longer version of this page: which holes are where, what the sets hold, and what makes a model hold together.
+A robot is one TypeScript file in `app/src/projects/`. You say where the parts are, not how they move. The buggy is a good one to copy from: `app/src/projects/buggy.ts`. The video uses the level-crossing gate, `gate.ts` in the same folder. `app/MODELS.md` has the longer version of this page: which holes are where, what the sets hold, and what makes a model hold together.
 
 ## 1. Place the parts
 
@@ -18,12 +18,15 @@ export const nodder = robot({
   id: "nodder", name: "Nodder", time: "about 10 min", level: "Beginner",
   blurb: "What it does, in a sentence.",
   build: b => {
-    b.step("The hub", "What is there when the step is done.", ["One instruction a line."]);
-    b.add("hub", [0, 2, 0]).pin([4, 0.5, 3.5]);
+    b.step("The hub", "Two pins in its right side will hold the tower.", ["Push two black pins into the hub's right side."]);
+    b.add("hub", [0, 2, 0]).pin([4, 0.5, 3.5]).pin([4, 2.5, 3.5]);
+    b.step("The tower", "A beam stands up on the pins.", ["Press a Beam 15 onto the pins."]);
+    b.beam(15, [4, 0.5, 4], [0, 0, Math.PI / 2]);
     b.step("The motor", "…", ["…"]);
-    b.add("motorL", [4, 12.5, 2.5], { args: { port: "B" } });
+    b.longPin([4, 9.5, 3]).longPin([4, 13.5, 3]);
+    b.add("motorL", [4, 11.5, 2.5], { args: { port: "B" } });
   },
-  // camera, controls, components and programs: the type says what each is for
+  // still needed: camera, done, controls, components and programs
 });
 export default nodder;
 ```
@@ -36,9 +39,9 @@ export default nodder;
 
 ## 2. Describe it
 
-`RobotDef` in `app/src/projects/build.ts` has a comment on each field. A program can have a `check`, which looks at the model when the program ends and says whether the goal was reached.
+`RobotDef` in `app/src/projects/build.ts` has a comment on each field. All of them are needed, except those with a question mark. A program can have a `check`, which looks at the model when the program ends and says whether the goal was reached.
 
-Set `engine: "dynamic"` if the robot has to push, carry or climb. Leave it out otherwise, and it runs on [exact kinematics](/docs/simulation/#exact-kinematics).
+Set `engine: "dynamic"` if the robot has to push things, walk, or move something loose. Leave it out otherwise, and it runs on [exact kinematics](/docs/simulation/#exact-kinematics).
 
 ## 3. List it
 
@@ -57,6 +60,7 @@ Then build it for real, if you can. [The simulator won't tell you everything](/d
 ## A part that isn't there yet
 
 1. Add its LDraw number to the list in `app/scripts/fetch-ldraw.mjs` and run the script. It needs a copy of the LDraw library, and says at the top where to put it.
-2. Add it to `CATALOG` with its 3D shape, and to `SPECS` with its connectors.
+2. Run `bun scripts/bake-shapes.ts` with the part's number. It makes the file that the app loads.
+3. Add it to `CATALOG` with its 3D shape, and to `SPECS` with its connectors.
 
 The [credits page](/credits/) reads the packed files when the site is built, so the new part and its author appear there without further work.

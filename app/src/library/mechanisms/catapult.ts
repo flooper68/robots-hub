@@ -16,7 +16,7 @@ const mechanism: Mechanism = {
   oneLiner: "A long arm swings a ball up and stops. The ball flies on.",
   how: ["The ball lies in a cup 92 mm from the axle. The longer the arm, the faster its end moves: at 800° a second the ball does 1.3 metres a second.", "The motor stops the arm, but nothing stops the ball. It leaves the cup and keeps going, the way it was moving at that moment.", "From then on only gravity acts on it, and bends its path down to the table."],
   formula: "distance ≈ speed² ÷ g = 1.3² ÷ 9.8 ≈ 0.17 m",
-  tryThis: "Change the speed in the first program from 800 to 600. How much shorter is the throw? Then go back to 800 and change −80 to −60: the arm stops sooner, and the ball goes up more steeply.",
+  tryThis: "Change the speed in the first program from 800 to 600. How much shorter is the throw? Then go back to 800, and change −80 to −60 and the 80 after it to 60: the arm stops sooner, and the ball goes up more steeply.",
   note: "The formula is for a throw at 45° that lands as high as it started. This ball starts higher than it lands, so it gets further. The live distance counts the rolling after the landing too.",
   combines: ["gearup"],
   hand: handA(-80, 0, "Motor A (arm)"),

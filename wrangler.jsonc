@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   // built by `bun run build`, from app/agent/worker.ts
   "main": "./.worker/index.js",
-  "assets": { "binding": "ASSETS", "directory": "./dist", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash", "run_worker_first": ["/mcp", "/mcp/", "/l/*"] },
+  "assets": { "binding": "ASSETS", "directory": "./dist", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash", "run_worker_first": ["/mcp", "/mcp/", "/l/*", "/videos/*.mp4", "/landing/clips/*.mp4"] },
   "routes": [{ "pattern": "robots.flooper.me", "custom_domain": true }],
   // one per library that an agent makes on the site
   "durable_objects": { "bindings": [{ "name": "LIBRARIES", "class_name": "LibraryShelf" }] },

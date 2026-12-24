@@ -42,7 +42,7 @@ const mechanism: Mechanism = {
     .step("Big wheel", "Push the axle through the long beam into the motor. Slide the 36-tooth gear up to the beam and leave a hair of space, so it doesn't rub.")
     .driveAxle(2, 4).gear(36, [2, Y0, 1], "in")
     .step("Small gear and bit", "Hold the 12-tooth gear against the left end of the open frame, its teeth in those of the big wheel. Push the long axle through the frame from the right and on into the gear, until it is level with the gear's face. Slide the short beam on from the right, up to the frame. What sticks out is the bit. When the handle, which comes next, stands straight up, this beam leans half a tooth, 15°: that is how the teeth fit.")
-    .add("axle", [9, Y0, 2], { rot: ACROSS, args: { length: 11 } }).add("gear", [4, Y0, 2], { rot: ACROSS, args: { teeth: 12 } }, "out")
+    .add("axle", [9, Y0, 2], { rot: ACROSS, args: { length: 11 } }, "bitAxle").add("gear", [4, Y0, 2], { rot: ACROSS, args: { teeth: 12 } }, "out")
     .add("beam2", [12, Y0, 2], { rot: ACROSS }, "bit")
     .step("Handle", "Push the round end of the long axle-pin into the corner of the L-beam and slide two bushes on it: that is the grip. The cross hole at the end of the L-beam goes on the front of the motor's axle. Turn it by hand: it passes in front of the small gear without touching.")
     .add("lbeam", [2, Y0 + 3, 4], { rot: [Math.PI, 0, 0], args: { a: 2, b: 4, color: C.yellow } }, "handle").add("axlePin3", [2, Y0 + 3, 5]).bush([2, Y0 + 3, 5]).bush([2, Y0 + 3, 6])

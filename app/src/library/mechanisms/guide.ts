@@ -60,7 +60,7 @@ const mechanism: Mechanism = {
       .beam(13, [SIDE, LOW - 6, 2], [0, 0, Q], C.azure, "side").add("rack", [SIDE, LOW, 0], { rot: [0, 0, Math.PI], args: { n: 13 } }, "rack");
     for (const y of [LOW - 5, LOW + 5]) b.add("axlePin3", [SIDE, y, 1], { rot: [Math.PI, 0, 0] }).bush([SIDE, y, 1]);
     b.step("Close the sleeve", "Slide one grey H-frame in from the left, through the gap behind the rail. Put the 7-hole beam on the left of the rail and the other H-frame in front. Push four long pins through all three layers. Turn the rotor by hand: the carriage goes up and down, and you can't pull it off.")
-      .add("hframe", [RAIL, LOW, 1]).beam(7, [RAIL - 1, LOW - 3, 2], [0, 0, Q], C.azure).add("hframe", [RAIL, LOW, 3], {}, "carriage");
+      .add("hframe", [RAIL, LOW, 1], {}, "sleeveBack").beam(7, [RAIL - 1, LOW - 3, 2], [0, 0, Q], C.azure, "sleeveSide").add("hframe", [RAIL, LOW, 3], {}, "carriage");
     for (const x of [-1, 1]) for (const y of [-2, 2]) b.longPin([RAIL + x, LOW + y, 2]);
     return b.done("guide", "Linear guide", { pos: [11, 20, 29], target: [-1, 8.5, 0.5] });
   },

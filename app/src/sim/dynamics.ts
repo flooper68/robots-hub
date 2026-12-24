@@ -44,6 +44,8 @@ export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 const LEAD = 0.35;
 /** A clutch gear slips above a set torque: the real one at about 4 N·cm. */
 const T_CLUTCH = 4 * NCM, W_CLUTCH = 200;
+/** How far (radians) a clutch gives before it slides. More would wind it up like a spring, and it would let go late when the motor turns back. */
+const GIVE = 0.05;
 /** Rapier's motor turns the other way round to our joint values: set once, by the test. */
 let SIGN = 1;
 export const setMotorSign = (s: 1 | -1) => { SIGN = s; };
@@ -337,9 +339,11 @@ export class Dynamics {
         let err = f.k * this.angle(f.driver) + f.slip - this.angle(f.j);
         if (!f.clutch) { f.joint.configureMotorVelocity(SIGN * Math.max(-VMAX * 4, Math.min(VMAX * 4, err * KP)), MOTOR_GAIN); continue; }
         const I = Math.max(0.5, Math.min(this.inertiaAbout(f.j), this.inertiaAbout(f.driver) / (f.k * f.k)));
-        const kc = I * W_CLUTCH * W_CLUTCH, cap = T_CLUTCH / kc;
-        if (Math.abs(err) > cap) { f.slip -= err - Math.sign(err) * cap; err = Math.sign(err) * cap; }
-        const tau = Math.max(-T_CLUTCH, Math.min(T_CLUTCH, kc * err + 2 * 0.9 * I * W_CLUTCH * (f.k * this.relVel(f.driver) - this.relVel(f.j))));
+        const kc = I * W_CLUTCH * W_CLUTCH, cap = Math.min(GIVE, T_CLUTCH / kc);
+        // sliding, it pulls as hard as it grips; below that, a stiff spring with damping
+        const slides = Math.abs(err) > cap;
+        if (slides) { f.slip -= err - Math.sign(err) * cap; err = Math.sign(err) * cap; }
+        const tau = slides ? Math.sign(err) * T_CLUTCH : Math.max(-T_CLUTCH, Math.min(T_CLUTCH, kc * err + 2 * 0.9 * I * W_CLUTCH * (f.k * this.relVel(f.driver) - this.relVel(f.j))));
         this.twist(f.j, tau);
         this.twist(f.driver, -f.k * tau);
       }

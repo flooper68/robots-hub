@@ -134,7 +134,7 @@ export function Overview() {
               <h2 className="h2">Next</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <a className="linkcard" href={`#/play/${steps[0]}`}><Icon name="build" /><span><b style={{ fontWeight: 500 }}>Build it</b><br /><span className="note">{steps.length} small steps, one part at a time</span></span><span className="muted">→</span></a>
-                <a className="linkcard" href="#/program"><Icon name="program" /><span><b style={{ fontWeight: 500 }}>Program it</b><br /><span className="note">{plan ? "Write Python for it and run it on the model" : `${project.programs.length} programs, from the one above to challenges`}</span></span><span className="muted">→</span></a>
+                <a className="linkcard" href="#/program"><Icon name="program" /><span><b style={{ fontWeight: 500 }}>Program it</b><br /><span className="note">{plan ? "Write Python for it and run it on the model" : project.programs.length === 1 ? "One program, the one above" : `${project.programs.length} programs, from the one above to challenges`}</span></span><span className="muted">→</span></a>
                 <a className="linkcard" href="#/anatomy"><Icon name="anatomy" /><span><b style={{ fontWeight: 500 }}>See how it works</b><br /><span className="note">Every part, named, with what it does</span></span><span className="muted">→</span></a>
               </div>
             </section>

@@ -20,14 +20,14 @@ const toLine = (w: World) => { const a = 90 - motor(w); return Math.abs(a) < 0.5
 
 const mechanism: Mechanism = {
   id: "toggle", name: "Toggle clamp", cat: "Lift & slide",
-  oneLiner: "Near the straight-line point, a small push makes a huge force.",
+  oneLiner: "Near the straight-line point, a small push presses many times harder.",
   how: [
     "The handle turns a crank, and a link joins the crank to a sliding jaw.",
     "As crank and link come into line, each degree of the handle moves the jaw less, so the same push on the handle presses the jaw harder.",
     "A little past the line the crank rests on a stop. Pushing back on the jaw now only presses it harder onto the stop: the clamp is locked.",
   ],
   formula: "force × = how far the handle's end moves ÷ how far the jaw moves",
-  tryThis: "Close the gap to 5 mm, then look at the force. Bring the gap down to 1 mm: the force has doubled.",
+  tryThis: "Close the gap to about 5 mm, then look at the force. Bring the gap down to about 1 mm: the force has doubled.",
   note: "The numbers leave out friction, bending and play. Real beams bend and real pins have a little play, so on the table the force stops growing before the line.",
   combines: ["crank", "guide"],
   hand: handA(0, 96, "Motor A (handle)"),

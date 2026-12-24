@@ -27,13 +27,13 @@ bun run preview   # serves dist/, and the agents' server at /mcp
 
 - `src/`: the site (Astro). Landing page, docs, credits.
 - `app/`: the app (Vite, React 18), with its own dependencies. See [app/README.md](app/README.md).
-- `scripts/`: development server, type check, link check. `scripts/landing/` exports the landing page's 3D forklift and records its videos from the app.
+- `scripts/`: development server, type check, link check. `scripts/landing/` exports the landing page's 3D forklift and records its videos from the app. `scripts/videos/` films the tutorial videos of the course and the docs. [Its README](scripts/videos/README.md) says how.
 
 More in the docs: [project structure](https://robots.flooper.me/docs/structure/), [add a robot](https://robots.flooper.me/docs/add-a-robot/).
 
 ## Deployment
 
-`dist/` is static and is served by Cloudflare (`wrangler.jsonc`), with a small Worker for `/mcp` and the libraries agents make there. A push to `main` deploys it when the repository has the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them, CI only checks and builds.
+`dist/` is static and is served by Cloudflare (`wrangler.jsonc`), with a small Worker for `/mcp`, the libraries agents make there, and the parts of a video that a browser asks for. A push to `main` deploys it when the repository has the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them, CI only checks and builds.
 
 ## Licence
 

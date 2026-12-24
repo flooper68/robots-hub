@@ -1,0 +1,93 @@
+WEBVTT
+
+00:00.500 --> 00:04.179
+A program tells a robot's
+motors what to do, and when.
+
+00:04.483 --> 00:08.237
+This one drives the rover up to
+a box and stops in front of it.
+
+00:09.007 --> 00:09.933
+Press Run.
+
+00:10.345 --> 00:11.768
+The rover drives.
+
+00:12.039 --> 00:14.890
+The console below says
+what the hub, the robot's
+
+00:14.949 --> 00:17.981
+small computer, was told
+to do, with the time.
+
+00:20.180 --> 00:21.432
+Now the lines.
+
+00:21.676 --> 00:24.545
+Pair says which two motors are the wheels.
+
+00:24.730 --> 00:29.493
+Move starts them both, and the program
+goes on at once, while the wheels turn.
+
+00:30.325 --> 00:31.610
+Then comes a loop.
+
+00:31.737 --> 00:34.272
+It measures the distance again and again.
+
+00:34.488 --> 00:36.721
+When the box is closer than a hundred and
+
+00:36.775 --> 00:39.253
+twenty millimetres, break ends the loop.
+
+00:39.429 --> 00:40.812
+Then the motors stop.
+
+00:41.619 --> 00:44.912
+The word await makes the
+program pause for a moment.
+
+00:45.110 --> 00:48.274
+In that time the robot moves,
+and the sensor measures.
+
+00:48.451 --> 00:51.115
+A loop without a pause
+would freeze the page.
+
+00:51.912 --> 00:53.774
+Orange numbers can be tuned.
+
+00:53.954 --> 00:58.298
+Click one, move its slider, and the
+panel says what the number means.
+
+01:01.122 --> 01:04.176
+If a motor doesn't move, look at Hub ports.
+
+01:04.352 --> 01:08.863
+It shows which motor or sensor is
+on each port, a socket on the hub.
+
+01:09.054 --> 01:11.585
+The program has to name the same ports.
+
+01:12.209 --> 01:13.022
+Try it:
+
+01:13.162 --> 01:16.550
+make the rover stop about twenty
+centimetres from the box.
+
+01:16.580 --> 01:18.534
+That is two hundred millimetres.
+
+01:18.639 --> 01:19.572
+Then run it.
+
+01:19.695 --> 01:21.706
+The console says how close it came.

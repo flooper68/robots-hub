@@ -61,9 +61,9 @@ const mechanism: Mechanism = {
       .step("Platform", "Pin the first L-beam to the left top end by the second hole of its long side, and the slider to the right top end by its third hole. Put the two rails above and below the slider, and close the front with the other L-beam. Now move the lift up and down by hand: the platform stays level. Leave it half-way, with the arms at about 40°, because the programs start from there.")
       .add("lbeam", [x0, y - 1, 3], { args: { a: 2, b: 4, color: C.yellow } }, "platform").join(topL, 2, 3)
       .beam(7, [topR[0] - 2, y, 4], [0, 0, 0], C.white, "slider2").join(topR, 3, 4)
-      .beam(9, [x0, y - 1, 4], [0, 0, 0], C.yellow).beam(9, [x0, y + 1, 4], [0, 0, 0], C.yellow)
+      .beam(9, [x0, y - 1, 4], [0, 0, 0], C.yellow, "platLow").beam(9, [x0, y + 1, 4], [0, 0, 0], C.yellow, "platHigh")
       .pin([x0, y - 1, 3.5]).pin([x0 + 1, y - 1, 3.5]).pin([x0, y + 1, 3.5])
-      .add("lbeam", [x0 + 8, y - 1, 5], { rot: [0, Math.PI, 0], args: { a: 2, b: 4, color: C.yellow } })
+      .add("lbeam", [x0 + 8, y - 1, 5], { rot: [0, Math.PI, 0], args: { a: 2, b: 4, color: C.yellow } }, "platEnd")
       .pin([x0 + 8, y - 1, 4.5]).pin([x0 + 7, y - 1, 4.5]).pin([x0 + 8, y + 1, 4.5])
       .done("scissor", "Scissor lift", view(7, 12.3, 40));
   },

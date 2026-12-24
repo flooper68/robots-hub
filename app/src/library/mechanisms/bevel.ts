@@ -34,13 +34,13 @@ const mechanism: Mechanism = {
   },
   build: () => new Build().frame(2, 9, 5)
     .step("Small gear", "Push the long axle through the beam into the motor. Slide the 12-tooth gear up to the beam and leave a hair of space, so it doesn't rub. The short beam goes on the front end as a pointer: turn the motor until it stands straight up.")
-    .axle(7, [2, Y0, 1]).gear(12, [2, Y0, 1], "in").pointer(2, 4, "inPtr")
+    .add("axle", [2, Y0, 1], { args: { length: 7 } }, "inAxle").gear(12, [2, Y0, 1], "in").pointer(2, 4, "inPtr")
     .step("Two uprights", "Pin two 5-hole beams upright in front of the long beam, each by its middle hole. They still swing on their pins; the next step stops that.")
     .beam(5, [6, Y0 - 2, 1], turn(Q), C.magenta).pin([6, Y0, 0.5]).beam(5, [8, Y0 - 2, 1], turn(Q), C.magenta).pin([8, Y0, 0.5])
     .step("Open frame", "Pin the small open frame to the ends of both uprights, four pins in all. Now nothing swings. The uprights hold it far enough forward for the big gear to clear the long beam, and the middle holes in its two ends line up with the middle of the small gear.")
     .add("frame", [7, Y0, 2], { args: { l: 7, w: 5 } }, "bearing").pin([6, Y0 - 2, 1.5]).pin([6, Y0 + 2, 1.5]).pin([8, Y0 - 2, 1.5]).pin([8, Y0 + 2, 1.5])
     .step("Big gear", "Hold the 20-tooth gear against the left end of the open frame, its teeth in those of the small gear. Push the axle through the frame from the right and on into the gear, until it is level with the gear's face and still clear of the motor's axle. The second pointer goes on the right end; between it and the gear, the axle can't slide out. When the front pointer stands upright this one leans half a tooth, 9°: that is how the teeth fit.")
-    .add("axle", [7, Y0, 2], { rot: ACROSS, args: { length: 9 } }).add("gear", [3, Y0, 2], { rot: ACROSS, args: { teeth: 20 } }, "out")
+    .add("axle", [7, Y0, 2], { rot: ACROSS, args: { length: 9 } }, "outAxle").add("gear", [3, Y0, 2], { rot: ACROSS, args: { teeth: 20 } }, "out")
     .add("beam2", [11, Y0, 2], { rot: ACROSS }, "outPtr")
     .done("bevel", "Right-angle drive", { pos: [11, 25, 20], target: [5.5, 5.5, 2] }),
 };

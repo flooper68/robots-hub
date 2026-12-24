@@ -47,7 +47,6 @@ const mechanism: Mechanism = {
   trace: [{ tag: "bq", hole: [SIDE, 0, 0.6] }, { tag: "pb", hole: [0, 0, 0.6] }],
   uses: {
     examples: [
-      ["Ventilating the Houses of Parliament", "In the 1870s this linkage guided the engines that blew in fresh air. People noticed how quietly they ran."],
       ["Drawing very large circles", "Shift the pivot O a little and Q draws a gentle arc instead: part of a circle far too big for a compass."],
       ["Geometry lessons", "It is a machine for 'inversion', the rule OP × OQ = constant, which turns circles through O into straight lines."],
     ],

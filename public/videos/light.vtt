@@ -1,0 +1,77 @@
+WEBVTT
+
+00:00.500 --> 00:03.207
+This robot drives along a black line.
+
+00:03.414 --> 00:07.020
+Its one eye, a colour
+sensor, looks straight down.
+
+00:07.716 --> 00:11.460
+The sensor lights up the floor and
+measures how much light comes back.
+
+00:11.828 --> 00:15.065
+From the black line it is only
+twelve parts in a hundred.
+
+00:15.319 --> 00:17.737
+From the white floor it is ninety-four.
+
+00:18.615 --> 00:22.897
+At the edge it is about halfway,
+and the robot follows this edge.
+
+00:23.225 --> 00:24.885
+Why not the middle of the line?
+
+00:25.171 --> 00:27.941
+If it drifted off there, it
+would see light on either
+
+00:27.993 --> 00:30.646
+side, and couldn't tell
+which side it was on.
+
+00:31.301 --> 00:33.678
+So the program needs two rules.
+
+00:33.976 --> 00:37.584
+Dark means it has drifted onto
+the line, so steer right.
+
+00:37.798 --> 00:41.031
+Light means it has drifted
+off, so steer left.
+
+00:42.010 --> 00:42.752
+Run it.
+
+00:43.004 --> 00:45.882
+The robot feels its way
+along the edge, a little
+
+00:45.942 --> 00:48.940
+right, a little left,
+several times a second.
+
+00:49.042 --> 00:52.769
+It is always slightly wrong,
+and always putting it right.
+
+00:53.412 --> 00:55.569
+And the sensor tells colours apart.
+
+00:55.773 --> 00:58.598
+When it sees the red
+strip, the program stops.
+
+01:00.123 --> 01:00.913
+Try it:
+
+01:01.112 --> 01:05.480
+change both forties to twenty, so
+that the robot steers half as hard.
+
+01:05.730 --> 01:07.450
+Does it still get round the bends?

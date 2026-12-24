@@ -167,7 +167,7 @@ link {"name": "Gears for beginners"}
 <!-- local -->
 ## Give it to the person
 
-- `link` puts the whole library in the link, after the `#`, which browsers don't send to a server. One mechanism takes about a thousand characters, and all 50 of the app's own about 30 thousand.
+- `link` puts the whole library in the link, after the `#`, which browsers don't send to a server. One mechanism takes about 2,000 to 4,000 characters, and all 50 of the app's own about 76 thousand.
 - For a big library, or one that will change, the file can go online, for example in a public GitHub repository. Then `link` with `"url"` gives a link to that. Only put it online if the person asks you to.
 - The app shows the name, the author and the contents, and asks before it opens a library. After that it is kept in that browser.
 - Leave `by` empty unless the person told you which name to show. Everybody with the link sees it.

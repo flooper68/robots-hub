@@ -1,6 +1,7 @@
 ---
 import Site from './Site.astro';
 import DocsNav from '../components/DocsNav.astro';
+import Tutorial from '../components/Tutorial.astro';
 import { flatDocs, docHref } from '../config/docs';
 interface Props { title: string; description: string; id: string; headings: { depth: number; slug: string; text: string }[] }
 const { title, description, id, headings } = Astro.props;
@@ -15,6 +16,7 @@ const toc = headings.filter(h => h.depth === 2);
     <article class="fm-prose">
       <h1>{title}</h1>
       <p class="fm-lead">{description}</p>
+      <div class="docs-video"><Tutorial id={`docs-${id}`} label={`Video: ${title}`} /></div>
       <slot />
       <nav class="fm-pager" aria-label="Previous and next page">
         {prev ? <a href={docHref(prev.id)}>← {prev.label}</a> : <span />}
@@ -24,3 +26,4 @@ const toc = headings.filter(h => h.depth === 2);
     {toc.length > 1 && <nav class="fm-docs-toc" aria-label="On this page"><h2>On this page</h2><ul>{toc.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></nav>}
   </div>
 </Site>
+<style>.docs-video { margin-bottom: 2rem; }</style>

@@ -26,6 +26,7 @@ const software: { label: string; href: string; use: string; version: string; lic
   { label: 'parso', href: 'https://parso.readthedocs.io/', use: 'The Python parser under Jedi. Finds the errors shown in the editor.', version: wheel('parso'), licence: 'MIT', note: 'some files are PSF licensed' },
   npm('vite', 'Vite', 'https://vite.dev/', 'Builds the app. Not part of what you download.'),
   site('astro', 'Astro', 'https://astro.build/', 'Builds these pages.'),
+  { label: 'Inter', href: 'https://rsms.me/inter/', use: 'The typeface of the app, loaded from Google Fonts.', version: '', licence: 'OFL-1.1' },
   site('@fontsource-variable/hanken-grotesk', 'Hanken Grotesk', 'https://fontsource.org/fonts/hanken-grotesk', 'The typeface of these pages.'),
   site('@fontsource-variable/jetbrains-mono', 'JetBrains Mono', 'https://fontsource.org/fonts/jetbrains-mono', 'The typeface of code here.'),
 ];
@@ -38,6 +39,7 @@ const software: { label: string; href: string; use: string; version: string; lic
       <ul>
         <li><a href="#parts">Part shapes</a>: the LDraw parts library and its authors</li>
         <li><a href="#designs">Robots and mechanisms</a>: what is original here, and what isn't</li>
+        <li><a href="#course">The course</a>, <a href="#videos">the videos</a> and <a href="#set-lists">the set contents</a></li>
         <li><a href="#software">Software</a></li>
         <li><a href="#trademarks">Trademarks</a></li>
       </ul>
@@ -83,13 +85,13 @@ const software: { label: string; href: string; use: string; version: string; lic
       <h2 id="designs">Robots and mechanisms</h2>
       <p>The robots were designed for this project. That covers where each part goes, the build steps, and the programs.</p>
       <ul>
-        <li><strong>Forklift</strong>: designed here. No outside model is recorded for it.</li>
+        <li><strong>Forklift</strong>: designed here, not from a published model.</li>
         <li><strong>Rover</strong>: designed here. It is the forklift's drive base with a distance sensor at the front.</li>
-        <li><strong>Windmill</strong>: designed here. No outside model is recorded for it.</li>
+        <li><strong>Windmill</strong>: designed here, not from a published model.</li>
         <li><strong>Buggy, level-crossing gate, line follower, colour sorter, walker and robot arm</strong>: designed here. Each is a common kind of machine. No building instructions of others were used.</li>
         <li><strong>Grabber</strong>: the idea is the LEGO Group's, from the robot pictured on the expansion set's box. This is a separate version with the same idea and the same key parts, made without the original's building instructions. It stands on the forklift's drive base and mast.</li>
       </ul>
-      <p>The mechanisms are not inventions of this project. Gear trains, cranks and ratchets are centuries old, and some linkages carry the names of the people they are known by: James Watt, Pafnuty Chebyshev, Charles-Nicolas Peaucellier and Rudolph Ackermann. The walking leg follows Chebyshev's too. What was made here is each working model, laid out on the kit's hole grid.</p>
+      <p>The mechanisms are not inventions of this project. Gear trains, cranks and ratchets are centuries old, and some linkages carry the names of the people they are known by: James Watt, Pafnuty Chebyshev, Charles-Nicolas Peaucellier and Rudolph Ackermann. The walking leg follows Chebyshev's too. The rocker-bogie comes from Donald Bickler at NASA's Jet Propulsion Laboratory. What was made here is each working model, laid out on the kit's hole grid.</p>
 
       <h3 id="course">The course</h3>
       <p>The order of <a href="/docs/course/">the lessons</a> was compared with these courses and books, from their published outlines. No text, drawing or model was taken from them.</p>
@@ -100,6 +102,9 @@ const software: { label: string; href: string; use: string; version: string; lic
         <li><a href="https://education.lego.com/en-us/teacher-resources/lego-education-spike-prime/lesson-planning/lego-education-spike-prime-lesson-planning-themed-units">Themed units</a> for SPIKE Prime, LEGO Education: what they cover, so that this course goes another way</li>
       </ul>
       <p>For which mechanisms exist at all: <a href="https://digital.library.cornell.edu/collections/kmoddl">Kinematic Models for Design</a>, Cornell University Library, and <a href="https://archive.org/details/fivehundredseven00browiala">Five Hundred and Seven Mechanical Movements</a> by Henry T. Brown, a book from 1868, in its 1908 printing.</p>
+
+      <h3 id="videos">The videos</h3>
+      <p>The videos in the course, in the docs and on the front page are filmed in the app itself: what moves is the simulation. The words were written for this project, with the help of an AI model. The voice is computer-made too, with <a href="https://elevenlabs.io/">ElevenLabs</a>. The words and films are in <a href={`${SITE.repo}/tree/main/app/src/film`}>the repository</a> with the rest.</p>
 
       <h3 id="set-lists">Set contents</h3>
       <p>Which parts are in the two sets, and how many, comes from <a href="https://rebrickable.com/downloads/">Rebrickable</a>'s database, downloaded on 22 October 2026, and was compared with <a href="https://brickset.com/sets/45678-1/SPIKE-Prime-Set">Brickset</a>. Part numbers were matched to the LDraw files. Part sizes and colours come from the LDraw shapes and the LEGO Group's published specification sheet.</p>
@@ -115,7 +120,7 @@ const software: { label: string; href: string; use: string; version: string; lic
       <p>The full licence texts, including the smaller packages in the app's bundle, are in <a href="/app/licences.txt">licences.txt</a>.</p>
 
       <h2 id="trademarks">Trademarks</h2>
-      <p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. SPIKE and Technic are also trademarks of the LEGO Group. The names are used here only to say which kit and which parts are meant.</p>
+      <p>Robots Hub is not affiliated with the LEGO Group in any way. LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. SPIKE and Technic are also trademarks of the LEGO Group. The names are used here only to say which kit and which parts are meant.</p>
 
       <p>If something is missing or wrong here, please <a href={`${SITE.repo}/issues`}>open an issue</a>.</p>
     </article>

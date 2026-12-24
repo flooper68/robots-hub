@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00.500 --> 00:04.170
+This rover has to stop twelve
+centimetres from a box.
+
+00:04.401 --> 00:08.218
+Nobody has told it where the
+box is, so it has to look.
+
+00:08.800 --> 00:11.887
+Its distance sensor sends
+out a sound too high for
+
+00:11.948 --> 00:15.026
+you to hear, and times
+the echo from the box.
+
+00:15.308 --> 00:17.570
+That gives the distance in millimetres.
+
+00:18.428 --> 00:20.450
+The program goes round in a loop.
+
+00:20.687 --> 00:22.190
+It measures the distance.
+
+00:22.216 --> 00:25.132
+It compares that with the
+hundred and twenty we want.
+
+00:25.329 --> 00:26.686
+Then it corrects:
+
+00:26.860 --> 00:29.683
+the further off it is, the
+faster the wheels turn.
+
+00:29.826 --> 00:32.591
+And again, about fifty times a second.
+
+00:33.350 --> 00:34.109
+Run it.
+
+00:34.350 --> 00:37.864
+Far away the difference is
+big, and the rover is quick.
+
+00:38.184 --> 00:41.642
+Near the mark there is less
+to correct, so it slows down.
+
+00:41.834 --> 00:44.370
+At a hundred and twenty it stands still.
+
+00:45.967 --> 00:47.868
+Now we push it too close.
+
+00:48.080 --> 00:50.571
+The difference drops
+below zero, so the wheels
+
+00:50.625 --> 00:53.036
+turn backwards until it is right again.
+
+00:55.778 --> 00:58.893
+Measure, compare, correct, and again.
+
+00:59.176 --> 01:00.834
+This is called feedback.
+
+01:01.132 --> 01:03.365
+An oven keeps its heat in the same way.
+
+01:04.211 --> 01:04.975
+Try it:
+
+01:05.090 --> 01:08.855
+the rover's first program
+drives up to the box and stops.
+
+01:09.118 --> 01:11.687
+Change its hundred and
+twenty to two hundred.
+
+01:11.946 --> 01:14.876
+Where does it stop, and
+does it slow down first?

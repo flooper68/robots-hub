@@ -213,8 +213,7 @@ function MechanismDetail({ m }: { m: Mechanism }) {
   const reset = () => { stop(); world.resetToBuilt(); setHand({}); setLog([]); setTraceKey(k => k + 1); };
   const plan = ownPlan(m.id), from = libraryOf(m.id);
   // one slider for every motor that can be turned by hand, the main one first; together they may have less room than each alone
-  const main = model.project.controls.find(c => c.port === m.hand.port);
-  const sliders = [{ ...m.hand, min: Math.max(m.hand.min, main?.min ?? -Infinity), max: Math.min(m.hand.max, main?.max ?? Infinity) }, ...model.project.controls.filter(c => c.port !== m.hand.port)].filter(c => model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === c.port));
+  const sliders = [m.hand, ...model.project.controls.filter(c => c.port !== m.hand.port)].filter(c => model.project.placements.some(p => p.part.startsWith("motor") && p.args?.port === c.port));
   function copy() {
     if (from) { location.hash = `#/edit/${takeCopy(planById(m.id)!).id}`; return; }
     const p = mechanismToPlan(m, freeName(myName(m.name)));
