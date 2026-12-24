@@ -38,8 +38,9 @@ export default nodder;
 - Scenery, such as a box, takes `prop: true` and stays out of the parts list.
 - `rain` puts drops on a pane of `glass`, and names the beams that wipe them off. `wipers.ts` has an example.
 - `pen` leaves a line on the floor. It names the `pen` and the part that carries it. `turtle.ts` has an example.
+- `toast` makes a slice of bread brown while a part that carries it is down. `toaster.ts` has an example.
 - `lever` lets somebody flip a lever that stands on a motor. The program reads the motor's angle, and another part can push the lever back. `uselessbox.ts` has an example.
-- `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example.
+- `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example. With a finger in place of the card, it presses a force sensor, as in `toaster.ts`.
 
 ## 2. Describe it
 

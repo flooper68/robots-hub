@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PartRef, V3 } from "../projects/types";
 import { Axle, AxlePin, Beam, Cable, LBeam } from "./basic";
 import { MORE } from "./more";
-import { Block, Crate, FeltPen, Glass, Pallet, Tape } from "./props";
+import { Bread, Finger, Block, Crate, FeltPen, Glass, Pallet, Tape } from "./props";
 import { PLASTIC } from "./materials";
 import { Gear } from "./gears";
 import { SPECS } from "./specs";
@@ -72,13 +72,15 @@ export const CATALOG: Record<string, Entry> = {
   tape: { name: () => "Tape", render: a => <Tape {...(a as Record<string, number>)} color={a.color as string | undefined} />, order: 99 },
   // a pen of your own (scenery): it leaves a line, see `pen` in projects/types.ts
   pen: { name: () => "Pen", render: a => <FeltPen length={a.length ? +a.length : undefined} color={a.color as string | undefined} />, order: 99 },
+  // a slice of bread (scenery) that browns, see `toast` in projects/types.ts
+  toast: { name: () => "Slice of bread", render: a => <Bread x={+a.x} y={+a.y} color={a.color as string | undefined} />, order: 99 },
   // any other part of the set, drawn straight from the LDraw library
   ld: { name: a => String(a.name ?? a.id), render: a => <RealAny id={String(a.id)} hex={(a.hex as string) || undefined} />, order: 60 },
   pallet: { name: () => "Pallet", render: () => <Pallet />, order: 99 },
   crate: { name: () => "Crate", render: () => <Crate />, order: 99 },
   // scenery for the dynamic models: a ramp, a bin wall, a table edge (not a set part)
   glass: { name: () => "Glass", render: a => <Glass x={+a.x} y={+a.y} />, order: 99 },
-  block: { name: () => "Block", render: a => <Block x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />, order: 99 },
+  block: { name: () => "Block", render: a => (a.shape === "finger" ? <Finger x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : <Block x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />), order: 99 },
 };
 
 /** Extra parts that come in more than one colour. */

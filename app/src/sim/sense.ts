@@ -34,7 +34,7 @@ function propShapes(p: Placement): Shape[] {
   if (p.part === "crate") return [box(0, 3, 8, 14)];
   if (p.part === "pallet") return [box(2.2, 6, 0.4, 14.5)];
   if (p.part === "block") return [{ kind: "box", c: v(0, 0, 0), h: v(+a.x / 2, +a.y / 2, +a.z / 2) }];
-  return p.part === "tape" || p.part === "pen" ? [] : shapesOf(p);
+  return p.part === "tape" || p.part === "pen" || p.part === "toast" ? [] : shapesOf(p);
 }
 function colourOf(p: Placement) {
   if (typeof p.args?.color === "string") return p.args.color;

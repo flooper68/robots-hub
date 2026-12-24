@@ -141,6 +141,13 @@ function HeldCard({ world, p, index }: { world: World; p: Placement; index: numb
   return <group ref={group}>{color && <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />}</group>;
 }
 
+/** A slice of bread, as brown as it is by now. */
+function Browning({ world, p, index }: { world: World; p: Placement; index: number }) {
+  const [color, setColor] = useState(world.toast!.color);
+  useFrame(() => { const c = world.toast!.color; if (c !== color) setColor(c); });
+  return <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />;
+}
+
 /**
  * Draws the model as rigid bodies. Each body's pose comes from the World's
  * solver every frame; nothing here decides how anything moves.
@@ -284,7 +291,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
       {showProps && props.filter(x => !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
-          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
+          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}

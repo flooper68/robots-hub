@@ -100,9 +100,9 @@ export function Cable({ pts }: { pts: string }) {
   const { tube, start, end, q0, q1 } = useMemo(() => {
     const v = (JSON.parse(pts) as number[][]).map(p => new THREE.Vector3(p[0], p[1], p[2]));
     const curve = new THREE.CatmullRomCurve3(v, false, "chordal");
-    // the plug points along the last stretch of cable, its wide side horizontal (the hub's sockets are)
+    // the plug points along the last stretch of cable, its wide side horizontal (the hub's sockets are). Straight down into a hub on its side: along x
     const dIn = v[v.length - 1].clone().sub(v[v.length - 2]).normalize();
-    const side = new THREE.Vector3(0, 1, 0).cross(dIn).normalize();
+    const side = Math.abs(dIn.y) > 0.9 ? new THREE.Vector3(1, 0, 0).addScaledVector(dIn, -dIn.x).normalize() : new THREE.Vector3(0, 1, 0).cross(dIn).normalize();
     const up = dIn.clone().cross(side).normalize();
     const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, dIn));
     const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(0));

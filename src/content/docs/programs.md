@@ -48,7 +48,7 @@ Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** 
 - While you type, the editor suggests names, shows what a call needs, and underlines mistakes in the grammar, such as a missing bracket. A misspelt name shows only when the program runs.
 - Click an orange number to change it with a slider. The Tune panel says what it means, for example how many centimetres a wheel angle is.
 - The console says what the hub did, with simulation times. **Hub ports** shows live motor angles and what the sensors see.
-- The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run. The hungry frog's flies work the same way.
+- The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run. The hungry frog's flies work the same way. At the toaster, a finger presses the button by itself, and the button under the robot presses it for you.
 - **2×** runs the simulation twice as fast.
 - Your edits are saved in this browser. **Reset code** brings the original back.
 
@@ -63,7 +63,7 @@ A module is a group of commands that a program fetches with `import`. This is th
 | `port.A` … `port.F` | The six ports. |
 | `light_matrix.write(text)` | Shows the whole text at once. With `await`, the program waits as long as the text would take on the hub. Brightness is ignored. |
 | `light_matrix.clear()` | Clears it. |
-| `light_matrix.show_image(image)` | The picture isn't drawn: you see its name as text, such as `img:HEART`. Only `IMAGE_HEART`, `HAPPY`, `SMILE`, `SAD`, `YES`, `NO` and `ARROW_N` are known. |
+| `light_matrix.show_image(image)` | Shows a built-in picture. Only `IMAGE_HEART`, `HAPPY`, `SMILE`, `SAD`, `YES`, `NO` and `ARROW_N` are known. They are drawn close to the hub's own, not light for light. |
 | `light_matrix.set_pixel(x, y, intensity)` | Sets one light. `x` counts from the left and `y` from the top, both 0 to 4. `intensity` is the brightness, 0 to 100, drawn in ten steps. It takes the place of a text. |
 | `light_matrix.show(pixels)` | Sets all 25 lights at once, from a list of 25 brightnesses, row by row from the top left. The app draws the lights orange so that they stand out. On the real hub they are warm white. |
 | `light_matrix.set_orientation(top)` | Turns what the lights show. `top` is the side of the hub that becomes the top: `orientation.UP`, `RIGHT`, `DOWN` or `LEFT`, after `import orientation`. `UP` is the end with the USB socket, and a program starts with it. Here `LEFT` is the side with ports A, C and E. |

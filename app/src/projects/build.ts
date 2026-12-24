@@ -26,6 +26,8 @@ export interface RobotDef {
   rain?: Omit<RainDef, "at" | "blades"> & { tag: string; blades: string[] };
   /** A `pen` (`tag`) that the part tagged `on` carries, and that leaves a line on the floor. */
   pen?: { tag: string; on: string; width?: number };
+  /** A slice of `toast` (`tag`) that the part tagged `on` carries, and that browns while it is down. */
+  toast?: { tag: string; on: string };
   /** A lever on a motor that no program drives, for somebody to flip. */
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
@@ -165,9 +167,10 @@ export function robot(def: RobotDef): Project {
       const { project: { placements: P }, cables } = make(), H = placementMatrix(P.find(p => p.part === "hub")!), used = new Set(P.filter(p => p.part === "cable").map(p => p.args!.to));
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
-    cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
+    cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, tap: def.cards.tap, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
+    toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),
   };
