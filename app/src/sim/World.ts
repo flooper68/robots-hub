@@ -46,7 +46,7 @@ export class World {
   private reached: Record<string, number> = {};
   private senses: Senses;
   /** For each force sensor (by placement): how far its button reaches, with what is on it, and those parts. */
-  private buttons = new Map<number, { len: number; parts: Set<number> }>();
+  private buttons = new Map<number, { len: number; parts: Set<number>; front: THREE.Vector3[] }>();
 
   /** Parts can't pass through each other: a move that would make them is refused, like a jam. */
   private collider: Collider | null = null;
@@ -323,9 +323,10 @@ export class World {
   colour(port: Port) { const { at, eyes } = this.eyes("colour", "colour", port); return this.senses.colour(eyes[0].from, eyes[0].dir, new Set([at])); }
   /** Newtons on the button, 0 to 10. It gives way by 4 mm at most. */
   force(port: Port): number {
-    const { at, eyes } = this.eyes("force", "force", port), b = this.buttons.get(at)!;
-    const deep = this.senses.push(eyes[0].from.clone().addScaledVector(eyes[0].dir, -0.5), eyes[0].dir, b.len + 0.5, new Set([at, ...b.parts]));
-    return Math.min(10, Math.max(0, deep) * 20);
+    const { at, eyes } = this.eyes("force", "force", port), b = this.buttons.get(at)!, dir = eyes[0].dir;
+    const deep = this.senses.push(eyes[0].from.clone().addScaledVector(dir, -0.5), dir, b.len + 0.5, new Set([at, ...b.parts]));
+    const wide = b.front.length ? this.senses.bump(b.front.map(p => p.clone().applyMatrix4(this.bodyMatrix(this.mech.sensors.find(x => x.placement === at)!.body))), dir) : 0;
+    return Math.min(10, Math.max(0, deep, wide) * 20);
   }
   /** What sits on a force sensor's button: an axle in it, and anything locked to that axle. */
   private button(i: number) {
@@ -346,7 +347,13 @@ export class World {
         if (t !== null && t > -0.5 && t < len + 0.5) { parts.add(k); len = Math.max(len, t + 0.5); }
       }
     });
-    return { len, parts };
+    // a bumper: the foremost points of what is on the axle, one in every square of 0.4
+    const side = new THREE.Vector3(0, 1, 0).transformDirection(M), up = new THREE.Vector3(0, 0, 1).transformDirection(M), first = new Map<string, { t: number; p: THREE.Vector3 }>();
+    for (const k of parts) if (P[k].part !== "axle") for (const s of shapesOf(P[k])) for (const q of sample(s, 0.4)) {
+      const p = q.applyMatrix4(placementMatrix(P[k])), d = p.clone().sub(tip), t = d.dot(dir), key = `${Math.round(d.dot(side) / 0.4)},${Math.round(d.dot(up) / 0.4)}`;
+      if (t > (first.get(key)?.t ?? -Infinity)) first.set(key, { t, p });
+    }
+    return { len, parts, front: [...first.values()].map(x => x.p) };
   }
 
   /** Carriage height above its rest position, in mm (0 if there is no lift). */

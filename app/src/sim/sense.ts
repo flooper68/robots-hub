@@ -12,7 +12,7 @@ import type { Placement } from "../projects/types";
  *
  *  distance  a ray from each eye to the first solid thing
  *  colour    the colour of the first thing in front, and the light it throws back over a spot 8 mm wide
- *  force     how far the button (with what is on it) is pushed into something
+ *  force     how far the button, or any part of a bumper on it, is pushed into something
  */
 const V = THREE.Vector3;
 const v = (x: number, y: number, z: number) => new V(x, y, z);
@@ -63,6 +63,24 @@ export function rayShape(s: Shape, o: THREE.Vector3, d: THREE.Vector3): number {
   let best = Infinity;
   if (A > 1e-12 && B * B - A * C >= 0) { const t = (-B - Math.sqrt(B * B - A * C)) / A; if (t >= 0 && Math.abs(p.z + d.z * t) <= s.h) best = t; }
   if (Math.abs(d.z) > 1e-9) for (const e of [-s.h, s.h]) { const t = (e - p.z) / d.z; if (t >= 0 && t < best && (p.x + d.x * t) ** 2 + (p.y + d.y * t) ** 2 <= s.r * s.r) best = t; }
+  return best;
+}
+
+/**
+ * How far a point that moved along `d` has gone into a shape, and the way out again, at right angles to a side. Null outside.
+ * The far side is no way out, so a thin wall holds too, nor are the top and the bottom. Out sideways, past the shape, only
+ * when that is less than half as far.
+ */
+function wayOut(s: Shape, q: THREE.Vector3, d: THREE.Vector3, up: THREE.Vector3): { deep: number; n: THREE.Vector3 } | null {
+  const p = q.clone().sub(s.c);
+  if (s.kind === "sphere") { const r = p.length(); return r < s.r && r > 1e-6 ? { deep: s.r - r, n: p.divideScalar(r) } : null; }
+  if (s.kind === "cyl" || Math.abs(p.x) >= s.h.x || Math.abs(p.y) >= s.h.y || Math.abs(p.z) >= s.h.z) return null; // no scenery has a cylinder
+  let best: { deep: number; n: THREE.Vector3 } | null = null, least = Infinity;
+  for (const k of ["x", "y", "z"] as const) for (const side of [-1, 1]) {
+    if (Math.abs(up[k]) > 0.72 || side * d[k] > 0.3) continue;
+    const deep = s.h[k] - side * p[k], far = side * d[k] < -0.3 ? deep : 2 * deep;
+    if (far < least) { least = far; best = { deep, n: v(0, 0, 0) }; best.n[k] = side; }
+  }
   return best;
 }
 
@@ -122,5 +140,18 @@ export class Senses {
 
   /** How deep a rod from `from` along `dir`, `len` long, is pushed into something. */
   push(from: THREE.Vector3, dir: THREE.Vector3, len: number, skip: Set<number>) { const s = this.look(from, dir, len, skip); return s ? len - s.d : 0; }
+  /**
+   * How far the scenery pushes the points of a bumper back along `dir`. A surface pushes at right angles to itself, so one
+   * that is met at an angle pushes the button less, and one that only slides past the side not at all.
+   */
+  bump(points: THREE.Vector3[], dir: THREE.Vector3) {
+    let most = 0;
+    for (const t of this.things) {
+      if (!t.prop || this.card(t.i) === null) continue;
+      const inv = this.pose(t.i, t.key, true).clone().multiply(t.m).invert(), d = dir.clone().transformDirection(inv), up = v(0, 1, 0).transformDirection(inv);
+      for (const p of points) { const q = p.clone().applyMatrix4(inv); for (const s of t.shapes) { const w = wayOut(s, q, d, up); if (w) most = Math.max(most, -w.deep * w.n.dot(d)); } }
+    }
+    return most;
+  }
 }
 export const isFastener = (part: string) => FASTENERS.has(part);

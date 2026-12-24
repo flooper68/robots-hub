@@ -131,6 +131,16 @@
    "motors": 2
   },
   {
+   "id": "beetle",
+   "name": "Beetle",
+   "about": "It has no eyes, only two feelers on a button. When they touch something, it backs off, turns and tries another way.",
+   "level": "Beginner",
+   "time": "about 30 min",
+   "parts": 55,
+   "steps": 8,
+   "motors": 2
+  },
+  {
    "id": "linefollower",
    "name": "Line follower",
    "about": "Drives along a black line. One colour sensor looks down at the line's edge and tells it which way to steer.",
