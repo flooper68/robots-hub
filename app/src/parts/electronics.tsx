@@ -44,7 +44,7 @@ export function HoleMark({ pos, rot, color, axle = false, rim = true }: { pos: [
 }
 
 /** Show the hub's light matrix text, one character at a time like the real hub. */
-export function useMatrixText(text: string | undefined) {
+function useMatrixText(text: string | undefined) {
   const [i, setI] = useState(0);
   useEffect(() => {
     setI(0);
@@ -61,15 +61,36 @@ export function useMatrixText(text: string | undefined) {
  * Ports A C E on the left (−z) from front to back, B D F on the right.
  */
 /** What the hub's light matrix shows (set by the 3D view from the simulated hub). */
-export const MatrixContext = createContext({ text: "", top: 0 });
+export const MatrixContext = createContext<{ text: string; pixels: number[] | null; top: number }>({ text: "", pixels: null, top: 0 });
 /** Where the i-th light is, row by row from the top left, when this side of the hub is the top (0 the USB end, 1 right, 2 the other end, 3 left). */
 export function lightAt(i: number, top: number): [x: number, z: number] {
   const up = 2 - Math.floor(i / 5), right = (i % 5) - 2;
   return [[up, right], [-right, up], [-up, -right], [right, -up]][top] as [number, number];
 }
 
+/** The lights that are on, just above the white face at this height. Their brightness is how much of the colour shows. */
+export function MatrixLights({ y }: { y: number }) {
+  const { text, pixels, top } = useContext(MatrixContext), ch = useMatrixText(text);
+  const lit = pixels ?? glyph(ch).map(on => (on ? 100 : 0));
+  return (
+    <group>
+      {lit.map((bright, i) => bright > 0 && (
+        <mesh key={i} position={[lightAt(i, top)[0], y, lightAt(i, top)[1]]} rotation={[-Q, 0, 0]} material={lightOf(bright)}>
+          <planeGeometry args={[0.72, 0.72]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+const LIGHTS = new Map<number, THREE.Material>();
+/** Orange, deeper than the real warm white so that it reads on the white face, and not washed out by the scene's lamps. Ten steps of brightness, the dim ones still clearly orange. */
+function lightOf(bright: number) {
+  const step = Math.ceil(bright / 10);
+  if (!LIGHTS.has(step)) LIGHTS.set(step, new THREE.MeshBasicMaterial({ color: new THREE.Color("#f6ead8").lerp(new THREE.Color("#ff7a12"), (step / 10) ** 0.75), toneMapped: false }));
+  return LIGHTS.get(step)!;
+}
+
 export function Hub() {
-  const { text: matrix, top: upper } = useContext(MatrixContext);
   const { L, H, W } = HUB_SIZE;
   const top = H / 2;
   const white = useMat(PLASTIC.white);
@@ -77,14 +98,11 @@ export function Hub() {
   const portMat = useMat("#1d1f21", "matte");
   const insert = useMat("#8d9296", "matte");
   const frame = useMat("#2a2c2e", "matte");
-  const pixel = useMat("#ffd27a", "glow"); // warm white; deeper than real so it reads on the white face
   const btn = useMat("#fbfbfb");
   const ringGlow = useMat("#d9f6ff", "glow");
   const bt = useMat("#3aa0ff", "glow");
   const emboss = useMat("#c9cccd", "matte");
   const logo = useMat("#fafafa");
-  const ch = useMatrixText(matrix);
-  const lit = glyph(ch);
   const holes: { p: [number, number, number]; r: [number, number, number] }[] = [];
   for (const s of [-1, 1]) {
     for (const x of [-4, 4]) for (const y of [top - 0.5, top - 1.5, top - 2.5]) holes.push({ p: [x, y, s * (W / 2 + 0.004)], r: [s * Q, 0, 0] });
@@ -99,12 +117,8 @@ export function Hub() {
       <RoundedBox args={[L + 0.02, 1.1, W + 0.02]} radius={0.3} smoothness={5} position={[0, top - 0.55, 0]} material={white} castShadow receiveShadow />
       {/* embossed badge, top left */}
       <RoundedBox args={[0.9, 0.05, 0.9]} radius={0.02} smoothness={3} position={[4, top + 0.015, -2]} material={logo} />
-      {/* light matrix: invisible when off, warm white squares when lit */}
-      {lit.map((on, i) => on && (
-        <mesh key={i} position={[lightAt(i, upper)[0], top + 0.004, lightAt(i, upper)[1]]} rotation={[-Q, 0, 0]} material={pixel}>
-          <planeGeometry args={[0.72, 0.72]} />
-        </mesh>
-      ))}
+      {/* light matrix: invisible when off, orange squares when lit */}
+      <MatrixLights y={top + 0.004} />
       {/* centre button with its light ring, in a pill-shaped recess with the left/right buttons */}
       {/* pill recess in two halves, either side of the centre button */}
       {[-1, 1].map(s => <RoundedBox key={s} args={[0.9, 0.06, 1.45]} radius={0.02} position={[-4, top - 0.005, s * 1.72]} material={emboss} />)}

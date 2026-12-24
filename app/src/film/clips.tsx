@@ -54,6 +54,10 @@ export const CLIPS: Record<string, Video> = Object.fromEntries([
     const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Sat"][w.hub.log.length - 1] ?? "–";
     return [{ k: "Day", v: day, c: "ink" }, { k: "Needle", v: `${Math.round((w.hub.angles().A ?? 0) / 3)} °C`, c: "out" }];
   }),
+  robot("grill", [
+    { s: 5.2, text: "One motor, three skewers. The hub's lights are the coals", acts: [run(1, 0)] },
+    { s: 4.9, text: "Big gears one way, small gears the other way", acts: [{ look: { hole: [-1.5, 1.5, 5], zoom: 1.75, az: -16, el: -14, over: 0.9 } }] },
+  ], at(1.2, [0, -0.6, 0], { el: 9, az: -8 }), 2.6),
   robot("windmill", [
     { s: 7, text: "One turn of the motor, three turns of the sails", label: [{ tag: "gear@4", text: "36 teeth", by: [230, 90] }, { tag: "gear@5", text: "12 teeth", by: [240, -10] }], acts: [{ readouts: true }, steady(360, 6.4, 0.2, "B")] },
   ], at(1.05, [0, 2, 0], { az: 14 }), 3.4, w => { const a = Math.abs(w.hub.angles().B ?? 0) / 360; return [{ k: "Motor", v: `${a.toFixed(1)} turns`, c: "in" }, { k: "Sails", v: `${(a * 3).toFixed(1)} turns`, c: "out" }]; }),

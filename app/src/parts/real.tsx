@@ -1,9 +1,7 @@
-import { useContext } from "react";
 import * as THREE from "three";
-import { glyph } from "./font5x5";
-import { lightAt, MatrixContext, useMatrixText } from "./electronics";
+import { MatrixLights } from "./electronics";
 import { ldrawBasis, LDrawPart, preloadParts } from "./ldraw";
-import { PLASTIC, useMat } from "./materials";
+import { PLASTIC } from "./materials";
 import { MORE } from "./more";
 import { HUB_SIZE, MOTOR } from "./specs";
 
@@ -114,25 +112,7 @@ export function RealHub() {
   return (
     <group>
       <LDrawPart id="45601c01" color={PLASTIC.white} colors={PALETTE} align={ldrawBasis(Z, Y, nX, [0, -H / 2, 0])} />
-      <HubMatrix />
-    </group>
-  );
-}
-
-/** The light matrix glows through the white face when the program writes to it. */
-function HubMatrix() {
-  const { text, top: upper } = useContext(MatrixContext), ch = useMatrixText(text);
-  const pixel = useMat("#ffd27a", "glow");
-  const top = HUB_SIZE.H / 2;
-  const lit = glyph(ch);
-  if (!text) return null;
-  return (
-    <group>
-      {lit.map((on, i) => on && (
-        <mesh key={i} position={[lightAt(i, upper)[0], top + 0.01, lightAt(i, upper)[1]]} rotation={[-Math.PI / 2, 0, 0]} material={pixel}>
-          <planeGeometry args={[0.7, 0.7]} />
-        </mesh>
-      ))}
+      <MatrixLights y={HUB_SIZE.H / 2 + 0.01} />
     </group>
   );
 }

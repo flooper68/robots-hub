@@ -63,7 +63,8 @@ A module is a group of commands that a program fetches with `import`. This is th
 | `light_matrix.write(text)` | Shows the whole text at once. With `await`, the program waits as long as the text would take on the hub. Brightness is ignored. |
 | `light_matrix.clear()` | Clears it. |
 | `light_matrix.show_image(image)` | The picture isn't drawn: you see its name as text, such as `img:HEART`. Only `IMAGE_HEART`, `HAPPY`, `SMILE`, `SAD`, `YES`, `NO` and `ARROW_N` are known. |
-| `light_matrix.set_pixel(x, y, intensity)` | Accepted, does nothing. |
+| `light_matrix.set_pixel(x, y, intensity)` | Sets one light. `x` counts from the left and `y` from the top, both 0 to 4. `intensity` is the brightness, 0 to 100, drawn in ten steps. It takes the place of a text. |
+| `light_matrix.show(pixels)` | Sets all 25 lights at once, from a list of 25 brightnesses, row by row from the top left. The app draws the lights orange so that they stand out. On the real hub they are warm white. |
 | `light_matrix.set_orientation(top)` | Turns what the lights show. `top` is the side of the hub that becomes the top: `orientation.UP`, `RIGHT`, `DOWN` or `LEFT`, after `import orientation`. `UP` is the end with the USB socket, and a program starts with it. Here `LEFT` is the side with ports A, C and E. |
 | `light_matrix.get_orientation()` | The side that is the top now, from 0 to 3 in the order above. |
 | `sound.beep(freq, duration, volume)` | Plays a beep. Use with `await`. |

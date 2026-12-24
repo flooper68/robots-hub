@@ -210,6 +210,8 @@ input[type="range"] { accent-color: var(--blue); }
 .console .empty { padding: 14px; color: var(--muted); }
 
 .matrix { position: absolute; right: 12px; top: 40px; background: #1b1d20; color: #ffe9a8; font: 600 14px/1 var(--mono); letter-spacing: .12em; padding: 7px 9px; border-radius: 7px; z-index: 2; }
+.matrix.lights { display: grid; grid-template-columns: repeat(5, 7px); gap: 2px; }
+.matrix.lights i { width: 7px; height: 7px; border-radius: 1.5px; background: #ff9a3d; }
 .goalcard { position: absolute; left: 14px; top: 12px; width: 280px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
 .clock { position: absolute; right: 14px; top: 14px; font: 12px var(--mono); color: var(--muted); z-index: 2; }
 .portrow { height: 30px; display: grid; grid-template-columns: 26px 140px minmax(0, 1fr) 96px; gap: 10px; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--row-line); }

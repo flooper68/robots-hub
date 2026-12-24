@@ -36,6 +36,9 @@ def show_image(image: int) -> None:
 def set_pixel(x: int, y: int, intensity: int) -> None:
     """Set one light (x, y from 0 to 4) to a brightness from 0 to 100."""
 
+def show(pixels: list[int]) -> None:
+    """Set all 25 lights at once: 25 brightnesses from 0 to 100, row by row from the top left."""
+
 def set_orientation(top: int) -> int:
     """Choose which side of the hub is the top of the picture, like orientation.LEFT."""
 

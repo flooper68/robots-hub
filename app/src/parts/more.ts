@@ -139,7 +139,7 @@ export const MORE: Record<string, MorePart> = {
     desc: "Fixes two parts at a right angle with two pins in each: the joint can't swing.", tip: "Stands a beam up on a frame.",
   },
   crossBlock: {
-    id: a => (+a.n === 2 ? "6536" : "32184"), basis: () => AS_IS, order: 27, cat: "Connectors", name: a => `Cross block 1×${a.n}`,
+    id: a => (+a.n === 2 ? "6536" : "32184"), color: a => (+a.n === 2 ? "#1d1d20" : "#f4f4f4"), basis: () => AS_IS, order: 27, cat: "Connectors", name: a => `Cross block 1×${a.n}`,
     sizes: [{ label: "1×2", args: { n: 2 } }, { label: "1×3", args: { n: 3 } }],
     spec: a => ({ connectors: +a.n === 2 ? [cross([0, 0, 0], X), hole([0, -1, 0])] : [cross([0, -1, 0], X), cross([0, 1, 0], X), hole([0, 0, 0])] }),
     boxes: a => (+a.n === 2 ? [[0, -0.5, 0, H, 0.95, H]] : [[0, 0, 0, H, 1.4, H]]), grams: a => (+a.n === 2 ? 0.5 : 0.7),
