@@ -87,6 +87,18 @@ runloop.run(main())
     { s: 1.4, text: "The box flips it back" },
     { s: 3.1, text: "Tease it again, and it shakes its arm at you" },
   ], at(1.4, [0, -1.6, 0]), 1.42),
+  robot("situp", [
+    { s: 1.75, text: "One turn of the motor is one sit-up", label: { tag: "beam@5", hole: [0, 0, 0.5], text: "Goes round", by: [235, 22] }, acts: [run(`from hub import port, light_matrix
+import motor, orientation, runloop
+light_matrix.set_orientation(orientation.LEFT)
+async def main():
+    for n in range(1, 4):
+        await motor.run_for_degrees(port.A, 360, 260 if n < 2 else 400)
+        light_matrix.write(str(n))
+runloop.run(main())
+`, 0.2)] },
+    { s: 3.95, text: "The hub counts the sit-ups" },
+  ], at(1.4, [-1.2, -0.5, 0], { el: 15, az: 6 }), 2.5),
   robot("rover", [{ s: 6.6, text: "Sees the box in time, and turns away", acts: [run(1, 0.2)] }], at(0.74, [6, 0, 1], { still: true }), 1.2),
   robot("linefollower", [{ s: 7.6, text: "Follows the line with one colour sensor", acts: [run(2, 0.2)] }], at(0.62, [6, 0, 0])),
   robot("grabber", [{ s: 7, text: "Fetches a ball with two curved claws", acts: [run(0, 0.2)] }], at(1.15, [4, 0.5, 0], { still: true, az: -30, el: 10 }), 2.6),

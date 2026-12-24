@@ -50,7 +50,7 @@ export const barrierRobot = robot({
     b.add("motorM", [BAR.x, BAR.y, BAR.z - 1.5], { rot: orient([0, -1, 0], [1, 0, 0]), args: { port: "E" } }, "barrierMotor");
 
     b.step("Barrier", "A long beam closes the road. Its stripes make it easy to see.",
-      ["Turn the rotor until the mark on it is in line with the one on the motor. That is the motor's zero.", "Push a black pin into the left and the right hole of the rotor.", "Press a black Beam 15 onto the two pins with its first and third holes, level, the long side to the left.", "Push 4 black pins into the front of the beam: in the fourth, sixth, tenth and twelfth holes.", "Press a yellow Beam 3 onto each pair."],
+      ["Turn the rotor until the small mark on it points straight down, at the table. That is the motor's zero.", "Push a black pin into the left and the right hole of the rotor.", "Press a black Beam 15 onto the two pins with its first and third holes, level, the long side to the left.", "Push 4 black pins into the front of the beam: in the fourth, sixth, tenth and twelfth holes.", "Press a yellow Beam 3 onto each pair."],
       { check: "Lift the end of the beam: it swings up until it stands beside the motor. Then lay it level again.", tip: "<b>The motor's zero.</b> The motor always knows which way its rotor points. With the barrier shut at 0, a program can say \"go to 90\" and mean open, wherever the barrier is." });
     for (const x of [-1, 1]) b.pin([BAR.x + x, BAR.y, BAR.z - 0.5]);
     b.beam(15, [BAR.x + 1, BAR.y, BAR.z], [0, 0, Math.PI], PLASTIC.black, "bar");
@@ -66,7 +66,7 @@ export const barrierRobot = robot({
     b.add("motorM", [TURN.x, 3, TURN.z], { rot: orient([1, 0, 0], [0, 0, -1]), args: { port: "B" } }, "turnMotor");
 
     b.step("Turnstile", "Two beams make four arms. One of them gets a mark.",
-      ["Turn this rotor to its zero as well.", "Push a black pin into the left and the right hole of the rotor, and a long pin into the other two.", "Press an azure Beam 7 onto the two short pins, with its third and fifth holes.", "Press another Beam 7 across it, onto the two long pins.", "Push a black pin into the first and the second hole of the upper beam, counted from the end that points at you, and press a yellow Beam 3 onto them."],
+      ["Turn this rotor to its zero as well: here the mark on it is in line with the one on the motor.", "Push a black pin into the left and the right hole of the rotor, and a long pin into the other two.", "Press an azure Beam 7 onto the two short pins, with its third and fifth holes.", "Press another Beam 7 across it, onto the two long pins.", "Push a black pin into the first and the second hole of the upper beam, counted from the end that points at you, and press a yellow Beam 3 onto them."],
       { check: "Turn the arms by hand: they pass the corner of the hub without touching it.", tip: "<b>Four arms, four quarters.</b> After every 90° the turnstile looks the same again, only the yellow mark has moved on. So a program doesn't need to know where it is. It turns by 90 for each person." });
     for (const k of [-1, 1]) b.pin([TURN.x + k, 4, TURN.z], "y");
     b.beam(7, [TURN.x - 3, 4.5, TURN.z], orient([1, 0, 0], [0, 0, -1]), PLASTIC.azure, "lower");
