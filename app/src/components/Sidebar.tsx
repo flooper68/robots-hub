@@ -55,7 +55,7 @@ export function Sidebar({ section }: { section: Section }) {
   }
   return (
     <aside className="side" aria-label="Sidebar">
-      <div className="logo"><Mark /><b>Robots Hub</b></div>
+      <a className="logo" href="/" aria-label="Robots Hub home page"><Mark /><b>Robots Hub</b></a>
       <nav className="navgroup" aria-label="Main">
         {item("#/course", "Course", "course", "course", `${LESSONS.length} lessons`)}
         {item("#/build", "Robots", "model", "robots", String(PROJECTS.length + plans.length))}
