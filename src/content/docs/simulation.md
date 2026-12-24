@@ -69,7 +69,7 @@ Some things only work because of gravity and contact: a catapult, a ratchet, a s
 
 The simulated hub keeps the angle of each motor and a clock. Each frame it moves the motors, gives the angles to the mechanism, and reads back how far they got. A move is done when the motor is there. When a motor is blocked for about a third of a second, a move such as `run_for_degrees` gives up and the program continues.
 
-The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in. The motion sensor reads which way the hub faces and how it leans.
+The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in, or the bumper on it: beams locked to an axle in the button count in their whole width, so the tips of the beetle's feelers feel a wall too. A real button feels a push far out at a tip less than one in the middle. The motion sensor reads which way the hub faces and how it leans.
 
 A motor that no program has turned yet holds its place, as if a brake were on. The lever of the useless box is the exception: a hand or the arm can turn its motor, and the friction in the motor keeps the lever where it was put. How strong that friction is in a real motor is our guess.
 

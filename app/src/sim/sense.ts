@@ -12,7 +12,7 @@ import type { Placement } from "../projects/types";
  *
  *  distance  a ray from each eye to the first solid thing
  *  colour    the colour of the first thing in front, and the light it throws back over a spot 8 mm wide
- *  force     how far the button (with what is on it) is pushed into something
+ *  force     how far the button, or any part of a bumper on it, is pushed into something
  */
 const V = THREE.Vector3;
 const v = (x: number, y: number, z: number) => new V(x, y, z);
@@ -63,6 +63,19 @@ export function rayShape(s: Shape, o: THREE.Vector3, d: THREE.Vector3): number {
   let best = Infinity;
   if (A > 1e-12 && B * B - A * C >= 0) { const t = (-B - Math.sqrt(B * B - A * C)) / A; if (t >= 0 && Math.abs(p.z + d.z * t) <= s.h) best = t; }
   if (Math.abs(d.z) > 1e-9) for (const e of [-s.h, s.h]) { const t = (e - p.z) / d.z; if (t >= 0 && t < best && (p.x + d.x * t) ** 2 + (p.y + d.y * t) ** 2 <= s.r * s.r) best = t; }
+  return best;
+}
+
+/** How far a point is inside a shape, and the way out: at right angles to the nearest side. Null outside. The top and the bottom of a box are no way out. */
+function wayOut(s: Shape, q: THREE.Vector3, up: THREE.Vector3): { deep: number; n: THREE.Vector3 } | null {
+  const p = q.clone().sub(s.c);
+  if (s.kind === "sphere") { const r = p.length(); return r < s.r && r > 1e-6 ? { deep: s.r - r, n: p.divideScalar(r) } : null; }
+  if (s.kind === "cyl") return null; // no scenery has one
+  let best: { deep: number; n: THREE.Vector3 } | null = null;
+  for (const k of ["x", "y", "z"] as const) {
+    const deep = s.h[k] - Math.abs(p[k]); if (deep <= 0) return null;
+    if (Math.abs(up[k]) < 0.7 && deep < (best?.deep ?? Infinity)) { best = { deep, n: v(0, 0, 0) }; best.n[k] = Math.sign(p[k]) || 1; }
+  }
   return best;
 }
 
@@ -122,5 +135,18 @@ export class Senses {
 
   /** How deep a rod from `from` along `dir`, `len` long, is pushed into something. */
   push(from: THREE.Vector3, dir: THREE.Vector3, len: number, skip: Set<number>) { const s = this.look(from, dir, len, skip); return s ? len - s.d : 0; }
+  /**
+   * How far the scenery pushes the points of a bumper back along `dir`. A surface pushes at right angles to itself, so one
+   * that is met at an angle pushes the button less, and one that only slides past the side not at all.
+   */
+  bump(points: THREE.Vector3[], dir: THREE.Vector3) {
+    let most = 0;
+    for (const t of this.things) {
+      if (!t.prop || this.card(t.i) === null) continue;
+      const inv = this.pose(t.i, t.key, true).clone().multiply(t.m).invert(), d = dir.clone().transformDirection(inv), up = v(0, 1, 0).transformDirection(inv);
+      for (const p of points) { const q = p.clone().applyMatrix4(inv); for (const s of t.shapes) { const w = wayOut(s, q, up); if (w) most = Math.max(most, -w.deep * w.n.dot(d)); } }
+    }
+    return most;
+  }
 }
 export const isFastener = (part: string) => FASTENERS.has(part);

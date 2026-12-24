@@ -90,7 +90,7 @@ export const COURSE: Unit[] = [
   {
     id: "senses", title: "Senses", about: "With a sensor, a robot can look before it moves.",
     lessons: [
-      { id: "distance", title: "Distance", goal: "Measure the distance, compare it with the one you want, correct, and measure again.", mechanisms: [], robots: ["rover"] },
+      { id: "distance", title: "Distance and touch", goal: "Measure the distance, compare it with the one you want, correct, and measure again. A robot that can only feel has to back off after each touch and try another way.", mechanisms: [], robots: ["rover", "beetle"] },
       { id: "light", title: "Colour and light", goal: "Follow the edge of a line, not its middle: dark means steer one way, light means steer the other.", mechanisms: [], robots: ["linefollower"] },
     ],
   },

@@ -101,6 +101,11 @@ runloop.run(main())
 `, 0.2)] },
     { s: 4.7, text: "A quarter turn brings the next cabin to the bottom" },
   ], at(1.1, [0, 0, 0]), 4.9),
+  robot("beetle", [
+    { s: 1.9, text: "It has no eyes, only two feelers on a button", acts: [run(PROJECTS.find(p => p.id === "beetle")!.programs[2].code.replaceAll("velocity=400", "velocity=600").replace("velocity=250", "velocity=500").replace("range(20)", "range(5)"), 0.3)] },
+    { s: 8, text: "Touch, back off, turn, try again", acts: [{ look: at(0.42, [3, 0, 16], { still: true, el: 24, az: -55, over: 0.9 }) }] },
+    { s: 3.5, text: "After four touches it finds the gap" },
+  ], at(1.0, [5, 0, 0], { az: -50 }), 12.8),
   robot("car", [
     { s: 1.8, text: "One motor steers, the other drives", acts: [run(`from hub import port, light_matrix
 import motor, runloop
