@@ -140,7 +140,8 @@ export const rickshaw = robot({
   },
   free: ["head"], still: ["armR", "armL"],
   camera: { pos: [32, 21, 32], target: [6.5, 7.5, 0] },
-  done: "Every part is in. Sit a small toy on the hub, but leave the lights free. Then clear a metre of floor in front of the rickshaw.",
+  programCamera: { pos: [138, 61, 47], target: [56, 2, 0] },
+  done: "Every part is in. Sit a small toy on the hub, but leave the lights free. Then clear 60 cm of table or floor in front of the rickshaw.",
   controls: [{ port: "A", label: "Back wheels, motor A", min: -720, max: 720, from: "Back wheels" }],
   demos: [
     { from: "Back wheels", caption: "One turn of the wheels is one turn of the pedals, and 176 mm of floor.", code: "await motor.run_for_degrees(port.A, 360, 250)\nawait runloop.sleep_ms(500)\nawait motor.run_for_degrees(port.A, -360, 250)" },
@@ -158,31 +159,31 @@ export const rickshaw = robot({
   readouts: w => [{ label: "Ridden", value: `${(ridden(w) / 10).toFixed(0)} cm` }, { label: "Pedal turns", value: pedalled(w).toFixed(1) }],
   programs: [
     {
-      title: "Five turns", goal: "The rider pedals five times round, the lights count along, and the rickshaw stops after 88 cm.",
-      desc: "One turn of the wheels rolls as far as the distance round a wheel: 5.6 cm × 3.14 is 17.6 cm. Five turns are 88 cm. The rickshaw stops for a moment after each turn, because the motor brakes at the end of every command.",
+      title: "Three turns", goal: "The rider pedals three times round, the lights count along, and the rickshaw stops after 53 cm.",
+      desc: "One turn of the wheels rolls as far as the distance round a wheel: 5.6 cm × 3.14 is 17.6 cm. Three turns are 53 cm. The rickshaw stops for a moment after each turn, because the motor brakes at the end of every command.",
       ideas: ["for", "counting"],
       uses: [{ sig: "motor.run_for_degrees(port, degrees, velocity)", desc: "turn the motor this far; 360 is one whole turn" }, { sig: "light_matrix.write(text)", desc: "show a text on the hub's lights. str() turns a number into text" }],
       code: `${LIGHTS}async def main():
-    for turn in range(5):
+    for turn in range(3):
         await motor.run_for_degrees(port.A, 360, 500)
         light_matrix.write(str(turn + 1))
     await runloop.sleep_ms(2000)                   # time to read the lights
 
 runloop.run(main())
 `,
-      check: w => rode(w, 5) ?? shows(w, 5),
+      check: w => rode(w, 3) ?? shows(w, 3),
     },
     {
-      title: "Without stopping", goal: "The same five turns in one go, and the lights still count each one.",
+      title: "Without stopping", goal: "The same three turns in one go, and the lights still count each one.",
       desc: "Two functions run side by side. One rides, the other keeps looking at how far the motor has turned. The motor may stop a degree or two early, so the counter adds 10 degrees before it divides.",
       ideas: ["two at once", "while", "counting"],
       uses: [{ sig: "runloop.run(ride(), count())", desc: "run both at the same time" }, { sig: "a // 360", desc: "divide and leave out the rest: 800 // 360 is 2" }],
       code: `${LIGHTS}async def ride():
-    await motor.run_for_degrees(port.A, 5 * 360, 500)
+    await motor.run_for_degrees(port.A, 3 * 360, 500)
 
 async def count():
     turns = 0
-    while turns < 5:
+    while turns < 3:
         turns = (motor.relative_position(port.A) + 10) // 360
         light_matrix.write(str(turns))
         await runloop.sleep_ms(50)
@@ -191,27 +192,27 @@ async def count():
 motor.reset_relative_position(port.A, 0)
 runloop.run(ride(), count())
 `,
-      check: w => rode(w, 5) ?? shows(w, 5),
+      check: w => rode(w, 3) ?? shows(w, 3),
     },
     {
-      title: "A passenger", type: "Challenge", goal: "Ride two turns, ring twice, wait for the passenger, and take them three turns further.",
+      title: "A passenger", type: "Challenge", goal: "Ride one turn, ring twice, wait for the passenger, and take them two turns further.",
       desc: "GENTLE is how quickly the speed changes. A passenger on a bench without a backrest needs a slow start and a slow stop. On the real one, sit a small toy on the hub and try 5000: does it stay there?",
       ideas: ["function", "acceleration"],
       uses: [{ sig: "acceleration=…, deceleration=…", desc: "how quickly the motor gets faster and slower; 1000 when you leave them out" }, { sig: "sound.beep(freq, duration)", desc: "a tone: how high, and for how many milliseconds" }],
       code: `${BELL}GENTLE = 200
 
 ${RIDE}async def main():
-    await ride(2)
+    await ride(1)
     for ring in range(2):
         await sound.beep(1200, 150)
         await runloop.sleep_ms(150)
     await runloop.sleep_ms(2000)                   # somebody sits down
     light_matrix.show_image(light_matrix.IMAGE_HAPPY)
-    await ride(3)
+    await ride(2)
 
 runloop.run(main())
 `,
-      check: w => rode(w, 5),
+      check: w => rode(w, 3),
     },
     {
       title: "Your own trip", type: "Sandbox", goal: "No goal. Ride home again, stop at more places, or show the price of the trip.",

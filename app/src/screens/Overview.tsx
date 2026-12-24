@@ -62,6 +62,8 @@ export function Overview() {
   const steps = buildSteps(project);
   const devices = project.components.filter(c => c.port);
   const motors = project.placements.filter(p => p.part === "motorM" || p.part === "motorL").length;
+  // a robot that drives far would leave the picture: once it sets out, the camera stands further back
+  const wide = state === "running" || state === "done" ? project.programCamera : undefined;
   const partCount = project.placements.filter(p => !p.prop && p.part !== "cable").length;
 
   return (
@@ -82,7 +84,7 @@ export function Overview() {
         <Split id="overview" initial={400} min={320} max={620}>
           <section style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0 }} aria-label={`${project.name} running ${showcase.title}`}>
             <div className="viewport">
-              <Stage camera={programCamera()} resetKey={"overview:" + project.id}>
+              <Stage camera={wide ?? programCamera()} resetKey={`overview:${project.id}${wide ? ":wide" : ""}`}>
                 <ModelView world={world} showProps highlight={false} labels={false} />
                 <WorldTicker world={world} />
               </Stage>
