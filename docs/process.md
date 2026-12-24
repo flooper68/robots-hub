@@ -50,5 +50,5 @@ The change does what was asked and nothing else, the checks pass, visible change
 
 - **One robot, one pull request, one deployment**, and the owner says yes to each.
 - **The clip needs at least 9 out of 10** from a reviewer who did not make it. That is in addition to the review above.
-- **Credit the origin** of every model and every outside part in `THIRD_PARTY_NOTICES.md` and where it is shown.
+- **Credit the origin** of every model on the credits page (`src/pages/credits.astro`, the part `#designs`), and every outside file in `THIRD_PARTY_NOTICES.md`.
 - **This repository is public.** No private names, addresses, tokens or real data in code, commits, pull requests or pictures.
