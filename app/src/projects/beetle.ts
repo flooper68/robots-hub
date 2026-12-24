@@ -74,6 +74,7 @@ export const beetle = robot({
     for (const [pos, size] of walls) b.add("block", pos, { args: { ...size, y: H, color: PLASTIC.wood }, prop: true });
   },
   camera: { pos: [30, 26, 34], target: [3, 3.5, 0] },
+  programCamera: { pos: [44, 92, 92], target: [14, 0, 6] },
   done: "Every part is in. Push the beetle over the table by hand, up to a book: the feelers touch it before anything else does. Then build it a pen from books or boxes, with a gap in one side.",
   controls: [{ port: "A", label: "Left wheel, motor A", min: -360, max: 360, from: "Drive wheels" }, { port: "B", label: "Right wheel, motor B", min: -360, max: 360, from: "Drive wheels" }],
   demos: [

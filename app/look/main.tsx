@@ -10,7 +10,7 @@ import { Stage } from "../src/scene/Stage";
 import { World } from "../src/sim/World";
 
 /** Draws one model from several sides, for scripts/look.ts. The poses are worked out there. */
-export interface LookView { name: string; pos: V3; target: V3; poses: [number, number[]][]; props: [number, number[]][]; payload: number[] }
+export interface LookView { name: string; pos: V3; target: V3; poses: [number, number[]][]; props: [number, number[]][]; payload: number[]; pen?: [number, number][] }
 export interface Look { project: Project; step: number; views: LookView[]; mark?: number[]; paths: number[][] }
 
 let ready = 0;
@@ -21,6 +21,7 @@ function View({ look, v }: { look: Look; v: LookView }) {
   const world = new World(look.project, look.step), poses = new Map(v.poses.map(([b, e]) => [b, new THREE.Matrix4().fromArray(e)])), props = new Map(v.props.map(([b, e]) => [b, new THREE.Matrix4().fromArray(e)]));
   world.bodyMatrix = b => poses.get(b) ?? new THREE.Matrix4();
   world.propMatrix = i => props.get(i) ?? null;
+  if (v.pen && world.pen) { world.pen.points = v.pen.map(p => new THREE.Vector2(...p)); world.pen.version++; }
   world.payload = new THREE.Matrix4().fromArray(v.payload);
   return <div className="v"><Stage camera={{ pos: v.pos, target: v.target }} resetKey={v.name}><ModelView world={world} showProps highlight={false} labels={false} options={look.mark ? { select: new Set(look.mark), focus: true } : {}} /><Count />{look.paths.map((p, k) => <primitive key={k} object={path(p, k ? "#2569C2" : "#E5484D")} />)}</Stage><span>{v.name}</span></div>;
 }

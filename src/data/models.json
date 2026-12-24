@@ -51,6 +51,16 @@
    "motors": 2
   },
   {
+   "id": "turtle",
+   "name": "Turtle",
+   "about": "It drives over a sheet of paper with a pen between its wheels, and leaves a line. Four lines and four corners make a square.",
+   "level": "Beginner",
+   "time": "about 30 min",
+   "parts": 55,
+   "steps": 7,
+   "motors": 2
+  },
+  {
    "id": "windmill",
    "name": "Windmill",
    "about": "A tower with a motor near the top. Speed-up gears turn its sails three times as fast as the motor.",

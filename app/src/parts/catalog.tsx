@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PartRef, V3 } from "../projects/types";
 import { Axle, AxlePin, Beam, Cable, LBeam } from "./basic";
 import { MORE } from "./more";
-import { Block, Crate, Glass, Pallet, Tape } from "./props";
+import { Block, Crate, FeltPen, Glass, Pallet, Tape } from "./props";
 import { PLASTIC } from "./materials";
 import { Gear } from "./gears";
 import { SPECS } from "./specs";
@@ -70,6 +70,8 @@ export const CATALOG: Record<string, Entry> = {
   ...Object.fromEntries(Object.entries(MORE).map(([part, m]): [string, Entry] => [part, { name: a => (a.color && hasColours(part) ? m.name(a) + col(a) : m.name(a)), render: (a, body) => <RealMore part={part} args={a} body={body} />, tray: m.tray, order: m.order }])),
   // a line or a coloured patch on the floor (scenery)
   tape: { name: () => "Tape", render: a => <Tape {...(a as Record<string, number>)} color={a.color as string | undefined} />, order: 99 },
+  // a pen of your own (scenery): it leaves a line, see `pen` in projects/types.ts
+  pen: { name: () => "Pen", render: a => <FeltPen length={a.length ? +a.length : undefined} color={a.color as string | undefined} />, order: 99 },
   // any other part of the set, drawn straight from the LDraw library
   ld: { name: a => String(a.name ?? a.id), render: a => <RealAny id={String(a.id)} hex={(a.hex as string) || undefined} />, order: 60 },
   pallet: { name: () => "Pallet", render: () => <Pallet />, order: 99 },

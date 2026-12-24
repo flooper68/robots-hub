@@ -80,7 +80,7 @@ function portsOf(project: Project, step: number) {
 
 /** Where a program runs: the forklift's warehouse by default, or a mechanism's model. */
 export interface Bench { project: Project; step: number; camera: { pos: V3; target: V3 }; atStart: boolean; props: boolean; back: { href: string; label: string }; }
-const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT), camera: programCamera(FORKLIFT), atStart: true, props: true, back: { href: "#/program", label: "Program" } });
+const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT), camera: FORKLIFT.programCamera ?? programCamera(FORKLIFT), atStart: true, props: true, back: { href: "#/program", label: "Program" } });
 
 /** Full-screen Python editor next to the 3D simulator. */
 export function Code({ program, bench = robotBench() }: { program: ProgramDef; bench?: Bench }) {

@@ -75,6 +75,8 @@ A motor that no program has turned yet holds its place, as if a brake were on. T
 
 The rain on the windscreen of the car wipers is only for looking at. Drops land while a program is at work, the same ones each time, and a wiper clears the ones it passes over. No sensor sees them.
 
+The [turtle](/app/#/robot/turtle)'s pen draws a line wherever its tip goes. Every run starts on a clean sheet. A program's goal is checked against that line. Sensors don't see it. The turtle's simulated wheels never slip, so its square closes to within 3 mm. Real wheels slip a little on paper. The text beside the program says which number to change then.
+
 ## The parts on screen
 
 Shapes come from the LDraw library and are only for looking at and for measuring sizes. Movement uses the connectors. A shape that looks slightly off does not change how the robot moves. Whose shapes they are is on the [credits page](/credits/).
