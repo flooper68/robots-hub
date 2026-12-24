@@ -11,6 +11,16 @@
    "motors": 1
   },
   {
+   "id": "bigwheel",
+   "name": "Big wheel",
+   "about": "Four cabins go round and hang level all the way. The hub shows which one is at the bottom.",
+   "level": "Beginner",
+   "time": "about 25 min",
+   "parts": 43,
+   "steps": 6,
+   "motors": 1
+  },
+  {
    "id": "uselessbox",
    "name": "Useless box",
    "about": "Its only job is to be off. Flip the lever, and an arm comes over and flips it back.",
