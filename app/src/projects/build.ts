@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, MechanicDemo, MotorControl, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
+import type { Cards, Component, MechanicDemo, MotorControl, PasserDef, PassersDef, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -32,6 +32,8 @@ export interface RobotDef {
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
   cards?: Omit<Cards, "at"> & { tag: string };
+  /** Somebody who comes past: `tag` is the `block` of scenery, `takes` the tag of what they carry off. */
+  passers?: Omit<PassersDef, "list"> & { list: (Omit<PasserDef, "at" | "takes"> & { tag: string; takes?: string })[] };
   camera: Project["camera"];
   /** The camera of the program page, when the robot goes far: all of the place it drives in. */
   programCamera?: Project["programCamera"];
@@ -168,6 +170,7 @@ export function robot(def: RobotDef): Project {
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
     cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, tap: def.cards.tap, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
+    passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },

@@ -146,6 +146,29 @@ export interface RainDef {
   perSecond: number; first: number;
 }
 
+/** Somebody who comes past the robot by themselves, for a distance sensor to notice: scenery that follows a path. */
+export interface PasserDef {
+  /** The placement that is drawn: a `block` of scenery, there only while somebody passes. */
+  at: number;
+  name: string;
+  color: string;
+  /** Where they are after so many seconds, from the place they were built at. */
+  path: [seconds: number, x: number, y: number, z: number][];
+  /** Seconds they stay at the end of the path. */
+  stay?: number;
+  /** They go back the way they came. Otherwise they are gone at the end of the path. */
+  back?: boolean;
+  /** A placement they take away with them from the end of the path, unless the robot gets in their way first. */
+  takes?: number;
+}
+export interface PassersDef {
+  /** The words before the buttons. */
+  ask?: string;
+  list: PasserDef[];
+  /** So many seconds after the program first looks at the distance sensor, this one of the list comes. */
+  visits: [after: number, who: number][];
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -183,6 +206,8 @@ export interface Project {
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */
   cards?: Cards;
+  /** Somebody who comes past. */
+  passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
   engine?: "dynamic";
   /** Starter program for the programming step. */

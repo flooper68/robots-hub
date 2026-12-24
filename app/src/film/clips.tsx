@@ -111,6 +111,11 @@ runloop.run(main())
     { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
     { s: 4, text: "Five lines, five corners: a star" },
   ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
+  robot("alarm", [
+    { s: 3.75, text: "The lid opens", acts: [rate(1), run(1, 0), then(0.95, "The cat walks past"), then(2.35, "The lid stays open")] },
+    { s: 5, text: "A hand comes closer …", acts: [{ look: { zoom: 1.12, hole: [-6.5, -1.2, 7], az: 14, el: -2, over: 1 } }, rate(0.4, 1.7), then(1.7, "… and the lid shuts · slow motion"), rate(1, 3.3), then(3.3, "No biscuit today")] },
+    { s: 1.75, text: "A green card opens it again", acts: [{ look: { zoom: 1.22, hole: [-4, 2.4, 3.4], az: 14, el: 0, over: 0.5 } }] },
+  ], at(0.92, [-3.5, -2.2, 7.2], { az: 14, el: -4 }), 6.45),
   robot("toaster", [
     { s: 2.4, text: "Press the button, and the bread goes down", acts: [rate(1), run(PROJECTS.find(p => p.id === "toaster")!.programs[0].code.replace("SECONDS = 5", "SECONDS = 4"), 0)] },
     { s: 5.2, text: "The hub counts the seconds", acts: [then(3.7, "Golden: up it comes")] },
