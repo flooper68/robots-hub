@@ -68,6 +68,25 @@ export const CLIPS: Record<string, Video> = Object.fromEntries([
   robot("wipers", [
     { s: 4.3, text: "The motor turns one way, the wipers swing both ways", acts: [run(PROJECTS.find(p => p.id === "wipers")!.programs[0].code.replace("360, 180", "720, 220"), 0.2)] },
   ], at(1.33, [0, 0, 0]), 1.2),
+  robot("uselessbox", [
+    { s: 1.2, text: "Flip the lever", label: { tag: "beam@3#1", hole: [1, 0, 0.5], text: "Flipped by hand", by: [190, -45] }, acts: [run(`from hub import port
+import motor, runloop
+def is_on():
+    return motor.absolute_position(port.C) < -25
+async def main():
+    for speed in [400, 700]:
+        await runloop.until(is_on)
+        await motor.run_to_absolute_position(port.A, 117, speed)
+        if speed > 500:
+            for time in range(2):
+                await motor.run_to_absolute_position(port.A, 75, 600)
+                await motor.run_to_absolute_position(port.A, 100, 600)
+        await motor.run_to_absolute_position(port.A, 0, speed)
+runloop.run(main())
+`, 0)] },
+    { s: 1.4, text: "The box flips it back" },
+    { s: 3.1, text: "Tease it again, and it shakes its arm at you" },
+  ], at(1.4, [0, -1.6, 0]), 1.42),
   robot("rover", [{ s: 6.6, text: "Sees the box in time, and turns away", acts: [run(1, 0.2)] }], at(0.74, [6, 0, 1], { still: true }), 1.2),
   robot("linefollower", [{ s: 7.6, text: "Follows the line with one colour sensor", acts: [run(2, 0.2)] }], at(0.62, [6, 0, 0])),
   robot("grabber", [{ s: 7, text: "Fetches a ball with two curved claws", acts: [run(0, 0.2)] }], at(1.15, [4, 0.5, 0], { still: true, az: -30, el: 10 }), 2.6),
