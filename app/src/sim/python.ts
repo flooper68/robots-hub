@@ -176,6 +176,11 @@ def _cancel():
     runloop._tasks.clear()
 runloop._cancel = _cancel
 
+# time: a stopwatch, by the hub's own clock
+import time as _time
+_time.ticks_ms = lambda: int(_sim.now())
+_time.ticks_diff = lambda end, start: end - start
+
 # color, for programs that import it
 color = _module("color")
 for _i, _n in enumerate(["BLACK", "MAGENTA", "PURPLE", "BLUE", "AZURE", "TURQUOISE", "GREEN", "YELLOW", "ORANGE", "RED", "WHITE"]):

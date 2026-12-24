@@ -4,7 +4,7 @@
  * worker so it never slows the program runner. Knows the hub's API from typed stubs.
  * Messages in: { id, method, code, line, col, newName? } (line 1-based, col 0-based).
  */
-import { STUBS } from "./stubs";
+import { STUBS, TIME } from "./stubs";
 
 /** Where the app is served from ("/" in development; a sub-folder when built for a site). */
 const BASE = import.meta.env.BASE_URL;
@@ -99,6 +99,9 @@ function start() {
       p.FS.mkdirTree(dir);
       p.FS.writeFile(full, src);
     }
+    p.runPython(`import jedi, pathlib
+with open(pathlib.Path(jedi.__file__).parent / "third_party/typeshed/stdlib/2and3/time.pyi", "a") as f:
+    f.write(${JSON.stringify(TIME)})`);
     p.runPython(SERVER);
     return p;
   })();

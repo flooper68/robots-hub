@@ -1,10 +1,12 @@
+import type { RigidBody } from "@dimforge/rapier3d-compat";
 import { expect, test } from "bun:test";
 import * as THREE from "three";
 import { dynOptions } from "../library/mech/kit";
 import { MECHANISMS } from "../library/mechanisms";
 import { modelOf } from "../library/models";
 import { PROJECTS } from "../projects";
-import { Dynamics, loadRapier } from "./dynamics";
+import { robot } from "../projects/build";
+import { Dynamics, loadRapier, NCM } from "./dynamics";
 import { World } from "./World";
 
 const world = (id: string) => { const m = modelOf(id)!, def = MECHANISMS.find(x => x.id === id)!; return { m, def, w: new World(m.project, m.step) }; };
@@ -61,4 +63,39 @@ test("a hand pushes a block, holds it, carries it and lets it fall", async () =>
   expect(Math.hypot(at().x - before.x, at().z - before.z)).toBeLessThan(0.3);
   w.resetToStart();
   expect(at().distanceTo(from)).toBeLessThan(1e-9);
+});
+
+/** How far a light arm on a motor sags, in degrees, when so many N·cm turn it for a second and a half. */
+async function sag(part: "motorM" | "motorL", load: number) {
+  const m = robot({
+    id: "arm-on-a-motor", name: "", time: "", level: "Beginner", engine: "dynamic", blurb: "", done: "", camera: { pos: [9, 9, 9], target: [0, 0, 0] },
+    build: b => { b.step("Arm", "", [""]); b.add("hub", [-3, 9.5, -6.5]).pin([1, 9, -3]).pin([-7, 9, -3]).add(part, [0, 9, 0], { args: { port: "A" } }); b.axle(3, [0, 9, 1]).add("lbeam", [0, 6, 1.5], { args: { a: 2, b: 4 } }, "arm"); },
+    controls: [], components: [], programs: [{ title: "", goal: "", desc: "", ideas: [], uses: [], code: "" }],
+  });
+  const w = new World(m, m.steps.length - 1, { atStart: true }), P = m.placements, d = new Dynamics(await loadRapier(), w.mech, P, () => true);
+  const beam = P.findIndex(p => p.part === "lbeam"), at = [...w.mech.members].find(([, parts]) => [...parts].includes(beam))![0];
+  const body = (d as unknown as { bodies: Map<number, RigidBody> }).bodies.get(at)!, arm = 3;
+  for (let i = 0; i < 90; i++) {
+    const a = THREE.MathUtils.degToRad(d.at().A), out = new THREE.Vector3(Math.sin(a), -Math.cos(a), 0), push = (load * NCM) / arm; // along the turn, at the arm's far end
+    body.resetForces(true); body.resetTorques(true);
+    body.addForceAtPoint({ x: Math.cos(a) * push, y: Math.sin(a) * push, z: 0 }, { x: out.x * arm, y: 9 + out.y * arm, z: 1.5 }, true);
+    d.step(1 / 60, { A: 0 });
+  }
+  return Math.abs(d.at().A);
+}
+test("a motor holds as much as the makers say, and no more, also with a light arm on it", async () => {
+  expect(await sag("motorM", 7)).toBeLessThan(5);
+  expect(await sag("motorM", 10)).toBeGreaterThan(20);
+  expect(await sag("motorL", 16)).toBeLessThan(10);
+  expect(await sag("motorL", 22)).toBeGreaterThan(20);
+});
+
+test("a motor that jams stays where it is, and its program goes on", async () => {
+  const { m, def, w } = world("ratchet"), P = m.project.placements;
+  w.useDynamics(new Dynamics(await loadRapier(), w.mech, P, i => P[i].step <= m.step, dynOptions(def, m)));
+  let over = false;
+  void w.hub.runForDegrees("A", -180, 200).then(() => { over = true; });
+  for (let i = 0; i < 180 && !over; i++) { w.tick(1 / 60); await Promise.resolve(); }
+  expect(over).toBe(true);
+  expect(w.hub.angles().A!).toBeGreaterThan(-60); // the pawl holds the wheel
 });

@@ -111,6 +111,22 @@ runloop.run(main())
     { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
     { s: 4, text: "Five lines, five corners: a star" },
   ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
+  robot("motorbike", [
+    { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
+import motor, runloop
+async def main():
+    motor.run(port.B, 170)
+    await runloop.sleep_ms(2100)
+    await motor.run_for_degrees(port.F, -40, 250)
+    await runloop.sleep_ms(300)
+    motor.stop(port.B)
+    await runloop.sleep_ms(1900)
+    await motor.run_for_degrees(port.F, 40, 50)
+runloop.run(main())
+`, 0.1)] },
+    { s: 2.5, text: "Lift the training wheels, and it falls to one side", acts: [{ look: at(1.02, [23.5, -2.6, 0], { still: true, az: 14, over: 0.8 }) }] },
+    { s: 2.8, text: "The motor lowers them and stands it up again" },
+  ], at(0.95, [10, -1, 0], { still: true, az: 14 }), 4.4, w => [{ k: "Lean", v: `${Math.round(Math.abs(w.hub.tilt()[2]) / 10)}°`, c: "out" }]),
   robot("rickshaw", [
     { s: 3.6, text: "The rider pedals while the rickshaw rolls", acts: [rate(1), steady(640, 3.3, 0.2)] },
     { s: 3.4, text: "The motor turns the back axle", acts: [again, { step: 4 }, { look: { zoom: 2.2, hole: [0.8, 1.6, -2], az: 100, el: -4, over: 0 } }, steady(720, 3.3, 0), then(1.6, "A belt turns the pedals along with it"), { wait: 1.6, label: { tag: "belt@4", hole: [1.2, 1.4, 0], text: "Belt", by: [120, -150] } }] },
