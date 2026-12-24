@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { placementMatrix } from "../kinematics/assemble";
 import { Cable } from "../parts/basic";
 import { PartView } from "../parts/catalog";
-import { LookContext } from "../parts/materials";
+import { LookContext, PLASTIC } from "../parts/materials";
 import { bendCable } from "../projects/route";
 import type { Placement, V3 } from "../projects/types";
 import type { PartBox, World } from "../sim/World";
@@ -103,6 +103,30 @@ function Drops({ world, p }: { world: World; p: Placement }) {
   });
   useEffect(() => { seen.current = -1; }, [world]);
   return <group position={p.pos} rotation={p.rot ?? [0, 0, 0]}><instancedMesh ref={mesh} args={[DROP, WATER, DROPS]} frustumCulled={false} /></group>;
+}
+
+/** The line a pen has drawn: flat pieces just above the paper, with a round spot on every corner. */
+const PIECES = 6000, STRIP = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), SPOT = new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2);
+function Drawing({ world, color, width }: { world: World; color: string; width: number }) {
+  const strips = useRef<THREE.InstancedMesh>(null), spots = useRef<THREE.InstancedMesh>(null), seen = useRef(-1);
+  const ink = useMemo(() => new THREE.MeshBasicMaterial({ color, toneMapped: false }), [color]);
+  useEffect(() => () => ink.dispose(), [ink]);
+  useFrame(() => {
+    const pen = world.pen, a = strips.current, b = spots.current;
+    if (!pen || !a || !b || seen.current === pen.version) return;
+    seen.current = pen.version;
+    const P = pen.points.slice(-PIECES), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
+    a.count = Math.max(0, P.length - 1); b.count = P.length > 1 ? P.length : 0;
+    P.forEach((p, i) => {
+      b.setMatrixAt(i, m.compose(at.set(p.x, 0.05, p.y), q.identity(), size.set(width, 1, width)));
+      if (!i) return;
+      const o = P[i - 1], dx = p.x - o.x, dz = p.y - o.y;
+      a.setMatrixAt(i - 1, m.compose(at.set((p.x + o.x) / 2, 0.05, (p.y + o.y) / 2), q.setFromAxisAngle(up, Math.atan2(-dz, dx)), size.set(Math.hypot(dx, dz), 1, width)));
+    });
+    a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
+  });
+  useEffect(() => { seen.current = -1; }, [world, width, ink]);
+  return <><instancedMesh ref={strips} args={[STRIP, ink, PIECES]} frustumCulled={false} /><instancedMesh ref={spots} args={[SPOT, ink, PIECES]} frustumCulled={false} /></>;
 }
 
 /** The card somebody holds in front of a sensor, in its colour, while it is there. */
@@ -264,6 +288,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}
+      {showProps && project.pen && <Drawing world={world} color={String(project.placements[project.pen.at].args?.color ?? PLASTIC.blue)} width={project.pen.width} />}
       {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (
         <group ref={payloadRef} matrixAutoUpdate={false} userData={{ body: "payload" }}>
           {props.filter(x => PAYLOAD.has(x.p.part)).map(({ p, i }) => (

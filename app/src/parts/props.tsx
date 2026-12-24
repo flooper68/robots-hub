@@ -35,6 +35,19 @@ export function Tape({ x, z, r, w = 2, from = 0, to = 360, color }: { x?: number
   );
 }
 
+/** A felt-tip pen, upright, its tip on its origin: 1 hole thick and `length` holes long. */
+export function FeltPen({ length = 17, color = PLASTIC.blue }: { length?: number; color?: string }) {
+  const ink = useMat(color, "plastic"), body = useMat("#f4f4f2", "plastic");
+  return (
+    <group>
+      <mesh position={[0, 0.25, 0]} material={ink} castShadow><cylinderGeometry args={[0.14, 0.07, 0.5, 16]} /></mesh>
+      <mesh position={[0, 1.1, 0]} material={ink} castShadow><cylinderGeometry args={[0.47, 0.18, 1.2, 24]} /></mesh>
+      <mesh position={[0, (length + 1.2) / 2, 0]} material={body} castShadow><cylinderGeometry args={[0.47, 0.47, length - 2.2, 24]} /></mesh>
+      <mesh position={[0, length - 0.25, 0]} material={ink} castShadow><cylinderGeometry args={[0.47, 0.47, 0.5, 24]} /></mesh>
+    </group>
+  );
+}
+
 /** A pane of glass, upright, centred on its origin. */
 export function Glass({ x, y }: { x: number; y: number }) {
   return <mesh><boxGeometry args={[x, y, 0.06]} /><meshBasicMaterial color="#8fb4c8" transparent opacity={0.2} depthWrite={false} /></mesh>;

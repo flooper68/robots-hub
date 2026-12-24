@@ -106,6 +106,11 @@ runloop.run(main())
     { s: 8, text: "Touch, back off, turn, try again", acts: [{ look: at(0.42, [3, 0, 16], { still: true, el: 24, az: -55, over: 0.9 }) }] },
     { s: 3.5, text: "After four touches it finds the gap" },
   ], at(1.0, [5, 0, 0], { az: -50 }), 12.8),
+  robot("turtle", [
+    { s: 1.4, text: "A pen stands between the two big wheels", acts: [run(PROJECTS.find(p => p.id === "turtle")!.programs[1].code.replace("velocity=400", "velocity=800").replace("velocity=250", "velocity=500"), 0.2)] },
+    { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
+    { s: 4, text: "Five lines, five corners: a star" },
+  ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
   robot("car", [
     { s: 1.8, text: "One motor steers, the other drives", acts: [run(`from hub import port, light_matrix
 import motor, runloop

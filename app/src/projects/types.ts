@@ -144,6 +144,16 @@ export interface RainDef {
   perSecond: number; first: number;
 }
 
+/** A pen that leaves a line on the floor wherever its tip goes. */
+export interface PenDef {
+  /** The placement that is the pen: `pen`, scenery, its tip on the floor. */
+  at: number;
+  /** The part that carries it, by placement. */
+  on: number;
+  /** How wide its line is, in holes. */
+  width: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -155,6 +165,8 @@ export interface Project {
   /** Where the robot starts for the program, relative to where it was built (studs). */
   start?: { x?: number; z?: number; yaw?: number };
   rain?: RainDef;
+  /** A pen the robot draws with. */
+  pen?: PenDef;
   /** A lever for somebody to flip. */
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */
@@ -168,6 +180,8 @@ export interface Project {
   /** Labels shown on the model on a given step, e.g. port letters. */
   labels?: { step: number; text: string; pos: V3; kind?: "port" }[];
   camera: { pos: V3; target: V3 };
+  /** The camera of the program page, when a robot goes far: all of the place it drives in. */
+  programCamera?: { pos: V3; target: V3 };
   /** What the finished-build screen says. */
   done?: string;
   programs: ProgramDef[];

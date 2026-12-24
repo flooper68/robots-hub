@@ -8,6 +8,7 @@ import { MOTORS } from "../verify/weights";
 import type { Dynamics } from "./dynamics";
 import { Collider, sample, shapesOf } from "../kinematics/collide";
 import { Grip } from "./grip";
+import { Pen } from "./pen";
 import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
 
@@ -73,7 +74,8 @@ export class World {
     if (block >= 0) this.grip = new Grip(block, project.placements, this.mech, here);
     project.placements.forEach(p => { if (p.prop && (p.part === "crate" || p.part === "pallet")) { const [x, y, z] = p.part === "crate" ? [1.5, 8, 7] : [3, 2.6, 7.25]; this.payloadBox.union(new THREE.Box3(new THREE.Vector3(-x, 0, -z), new THREE.Vector3(x, y, z)).applyMatrix4(placementMatrix(p))); } });
     if (project.rain) { const p = project.placements[project.rain.at]; this.rain = new Rain(placementMatrix(p), +p.args!.x, +p.args!.y, project.rain.perSecond, project.rain.first); }
-    if (opts.atStart) this.resetToStart(); else this.solver.update({});
+    if (project.pen) this.pen = new Pen();
+    if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
   private solidBoxes(here: (i: number) => boolean): PartBox[] {
@@ -102,6 +104,17 @@ export class World {
       return [new THREE.Vector3().applyMatrix4(m), new THREE.Vector3(+(p.args?.n ?? 1) - 1, 0, 0).applyMatrix4(m)];
     });
     rain.step(this.hub.busy ? Math.max(0, t - this.rained) : 0, blades); this.rained = t;
+  }
+
+  // --- a pen --------------------------------------------------------------------------
+  /** The line it has drawn since the start. */
+  pen: Pen | null = null;
+  /** The pen goes where the part that carries it goes. */
+  private penMatrix() { const { mech, project } = this; return this.bodyMatrix(mech.bodyOf.get(`${project.pen!.on}:main`) ?? mech.root); }
+  private draw() {
+    if (!this.pen) return;
+    const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix());
+    this.pen.to(p.x, p.z);
   }
 
   // --- cards somebody holds in front of a sensor ------------------------------------
@@ -165,24 +178,26 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset();
-    if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset();
+    if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
     this.solver.place(s.x ?? 0, s.z ?? 0, s.yaw ?? 0);
     this.payload.identity(); this.carriedBy = null; this.grip?.reset(); this.lastGood = {};
     this.reached = {};
     this.solver.update({});
+    this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset();
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset();
     this.lastGood = {};
-    if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
+    if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
     this.solver.place(0);
     this.payload.identity(); this.carriedBy = null; this.grip?.reset(); this.lastGood = {};
     this.reached = {};
     this.solver.update({});
+    this.draw();
   }
 
   /** Called by the 3D view once it has measured every part. */
@@ -199,7 +214,9 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
+    this.pen?.reset();
     if (d) this.copyDyn();
+    this.draw();
   }
   private copyDyn() {
     const d = this.dyn!;
@@ -215,6 +232,7 @@ export class World {
       this.reached = this.dyn.step(dt, this.hub.angles(), loose);
       this.leverAfter(dt, loose);
       this.copyDyn();
+      this.draw();
       return;
     }
     this.hub.tick(dt, this.reached);
@@ -240,6 +258,7 @@ export class World {
     }
     this.updatePayload();
     this.rainOn();
+    this.draw();
   }
 
   /** Turn a motor by hand (sliders). */
@@ -256,7 +275,7 @@ export class World {
   }
 
   /** A loose prop moved by the physics (a ball) or by a hand (a block): its pose, rest → now; null when it doesn't move on its own. */
-  propMatrix(i: number) { return this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
+  propMatrix(i: number) { return (i === this.project.pen?.at ? this.penMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
 
   bodyMatrix(body: number) { return this.solver.matrix.get(body) ?? new THREE.Matrix4(); }
 

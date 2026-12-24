@@ -24,11 +24,15 @@ export interface RobotDef {
   start?: Project["start"];
   /** Rain on a pane of `glass` (`tag`), and the beams that wipe it. */
   rain?: Omit<RainDef, "at" | "blades"> & { tag: string; blades: string[] };
+  /** A `pen` (`tag`) that the part tagged `on` carries, and that leaves a line on the floor. */
+  pen?: { tag: string; on: string; width?: number };
   /** A lever on a motor that no program drives, for somebody to flip. */
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
   cards?: Omit<Cards, "at"> & { tag: string };
   camera: Project["camera"];
+  /** The camera of the program page, when the robot goes far: all of the place it drives in. */
+  programCamera?: Project["programCamera"];
   /** What the finished-build screen says. */
   done: string;
   /** One slider for each motor. `from`: the title of the first step it makes sense in (default: when all is built). */
@@ -65,15 +69,20 @@ export class Robot extends Build {
    * it by 2. The drive wheels are at x = −4, the front ones at x = 8. The hub's middle is at (0, y + 1.5, 0), its
    * top 2 higher. Free for more: the insides of both beams at x = 5 … 7 (pins at z = ±3.5), and all of the hub's
    * other holes. Returns the height of the side beams.
+   *
+   * `hub: 2` puts the hub, and nothing else, 2 holes further forward. Its back is then right in front of the point
+   * between the drive wheels, (-4, 0), which stays where it is when the robot turns on the spot. The hub's middle is
+   * then at x = 2, and it covers the insides of the beams up to x = 7. Only with 56 mm wheels.
    */
-  base({ wheel = 56, front = true }: { wheel?: 56 | 88; front?: boolean } = {}): number {
+  base({ wheel = 56, front = true, hub = 0 }: { wheel?: 56 | 88; front?: boolean; hub?: 0 | 2 } = {}): number {
+    if (hub && wheel !== 56) throw new Error("base: with 88 mm wheels the hub stays at 0, or a pin of the hub and one of a front leg want the same hole");
     const y = wheel / 16, sides = [-1, 1], black = PLASTIC.black;
     this.step("Pins in the hub", "The hub is the body. Pins along its sides will hold the frame.",
       ["Lay the hub flat, light matrix up, the Bluetooth button to the front.", "Push 4 black pins into each long side: the lowest hole of each corner column, and the low hole between the column and the middle."],
       { check: "Eight pins, four on each long side.", tip: "<b>Two pins or more</b> between two parts lock them together. One pin alone would let them swivel." });
-    this.add("hub", [0, y + 1.5, 0], {}, "hub");
-    for (const s of sides) for (const x of [-4, -2, 2, 4]) this.pin([x, y, s * 3.5]);
-    this.step("Side beams", "A long black beam on each side makes the chassis.", ["Press a black Beam 15 onto the pins on each side, sticking out 3 holes past the front of the hub."], { check: "Both beams stick out equally far." });
+    this.add("hub", [hub, y + 1.5, 0], {}, "hub");
+    for (const s of sides) for (const x of [-4, -2, 2, 4]) this.pin([hub + x, y, s * 3.5]);
+    this.step("Side beams", "A long black beam on each side makes the chassis.", [`Press a black Beam 15 onto the pins on each side, sticking out ${hub ? "1 hole past the front of the hub and 3 past its back" : "3 holes past the front of the hub"}.`], { check: "The two beams end level with each other, at the front and at the back." });
     this.beam(15, [-6, y, -4], [0, 0, 0], black, "railA").beam(15, [-6, y, 4], [0, 0, 0], black, "railB");
     this.step("Drive motors", "A medium motor along the outside of each beam, rotors facing out at the back.",
       ["Push 2 black pins into the outside of each beam: holes 2 and 10 from the back.", "Lay a medium motor along each beam, white end at the back, rotor facing out, and press its bottom holes onto the pins."],
@@ -88,14 +97,14 @@ export class Robot extends Build {
     if (!front) return y;
     this.step("Front wheels", "Two small wheels that turn freely keep the front up.",
       [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
-        `Push a smooth long pin through the leg's corner hole and the beam, and hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its end, inside: a second leg.`,
+        `From the inside, push the long end of a smooth long pin through the front hole of the beam and the leg's corner hole, up to the ring. Hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its short end: a second leg.`,
         "Slide a small wheel onto an Axle 6 between two half bushes, at one end.", "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end.", "Do the same on the other side."],
       { check: "All four wheels touch the table, and the small ones spin freely without sliding out.", tip: "<b>Free wheels</b> sit on axles in round holes, so they spin by themselves as the robot rolls. Two legs hold the axle in two places, so it can't lean. When it turns on the spot they have to skid a little: that is why they are small and narrow." });
     for (const s of sides) {
       for (const x of wheel === 56 ? [5, 7] : [6, 7]) this.pin([x, y, s * 4.5]);
       if (wheel === 56) this.add("lbeam", [8, y, s * 5], { rot: orient([0, -1, 0], [-1, 0, 0]), args: { a: 3, b: 5, color: PLASTIC.azure } });
       else this.add("lbeam", [8, y, s * 5], { rot: orient([-1, 0, 0], [0, -1, 0]), args: { a: 3, b: 5, color: PLASTIC.azure } });
-      this.add("longPin", [8, y, s * 4]).beam(wheel === 56 ? 3 : 5, [8, y, s * 3], [0, 0, -Math.PI / 2], PLASTIC.lightGrey);
+      this.add("longPin", [8, y, s * 4], { rot: orient([s, 0, 0], [0, 1, 0]) }).beam(wheel === 56 ? 3 : 5, [8, y, s * 3], [0, 0, -Math.PI / 2], PLASTIC.lightGrey);
       this.axle(6, [8, 1.5, s * 4.5]).bush([8, 1.5, s * 2]);
       for (const z of [5.75, 7.25]) this.add("halfBush", [8, 1.5, s * z]);
       this.add("wheel", [8, 1.5, s * 6.5], { args: { d: 24, w: 7 } }, s < 0 ? "frontA" : "frontB");
@@ -158,11 +167,12 @@ export function robot(def: RobotDef): Project {
     },
     cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
+    pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, camera: def.camera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;
