@@ -7,6 +7,7 @@ import { SimHub, type Port } from "./hub";
 import { MOTORS } from "../verify/weights";
 import type { Dynamics } from "./dynamics";
 import { Collider, sample, shapesOf } from "../kinematics/collide";
+import { Grip } from "./grip";
 import { Senses } from "./sense";
 
 /** Distance sensor limits, like the real one. */
@@ -46,6 +47,8 @@ export class World {
   /** Parts can't pass through each other: a move that would make them is refused, like a jam. */
   private collider: Collider | null = null;
   private lastGood: Record<string, number> = {};
+  /** The block a hand can grip, on a robot without the physics engine. */
+  private grip: Grip | null = null;
 
   constructor(project: Project, step: number, opts: { atStart?: boolean; solid?: boolean } = {}) {
     this.project = project;
@@ -62,6 +65,8 @@ export class World {
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
     if (opts.solid) this.collider = new Collider(this.mech, project.placements, i => project.placements[i].step <= step);
     this.setBoxes(this.solidBoxes(here));
+    const block = project.placements.findIndex(p => p.prop && p.part === "block" && p.args?.grip);
+    if (block >= 0) this.grip = new Grip(block, project.placements, this.mech, here);
     project.placements.forEach(p => { if (p.prop && (p.part === "crate" || p.part === "pallet")) { const [x, y, z] = p.part === "crate" ? [1.5, 8, 7] : [3, 2.6, 7.25]; this.payloadBox.union(new THREE.Box3(new THREE.Vector3(-x, 0, -z), new THREE.Vector3(x, y, z)).applyMatrix4(placementMatrix(p))); } });
     if (opts.atStart) this.resetToStart(); else this.solver.update({});
   }
@@ -87,7 +92,7 @@ export class World {
     const s = this.project.start ?? {};
     this.solver.value.clear();
     this.solver.place(s.x ?? 0, s.z ?? 0, s.yaw ?? 0);
-    this.payload.identity(); this.carriedBy = null;
+    this.payload.identity(); this.carriedBy = null; this.grip?.reset(); this.lastGood = {};
     this.reached = {};
     this.solver.update({});
   }
@@ -97,7 +102,7 @@ export class World {
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     this.solver.value.clear();
     this.solver.place(0);
-    this.payload.identity(); this.carriedBy = null;
+    this.payload.identity(); this.carriedBy = null; this.grip?.reset(); this.lastGood = {};
     this.reached = {};
     this.solver.update({});
   }
@@ -133,7 +138,7 @@ export class World {
       return;
     }
     this.hub.tick(dt, this.reached);
-    const want = this.hub.angles();
+    const want = this.hub.angles(), last = this.lastGood;
     this.reached = this.solver.update(want);
     if (this.collider) {
       const moved = Object.keys(want).some(p => Math.abs((want[p] ?? 0) - (this.lastGood[p] ?? 0)) > 1e-6);
@@ -142,6 +147,16 @@ export class World {
         this.solver.update(this.lastGood);
         this.reached = { ...this.lastGood };
       } else this.lastGood = { ...want, ...this.reached };
+    }
+    if (this.grip) {
+      const pose = (b: number) => this.bodyMatrix(b);
+      if (this.grip.blocked(pose)) {
+        // a finger is up against the block: the motor that closes it stops, the others go on
+        const one = Object.keys(want).find(p => { this.reached = this.solver.update({ ...want, [p]: last[p] ?? 0 }); return !this.grip!.blocked(pose); });
+        if (one === undefined) this.reached = this.solver.update(last);
+      }
+      this.lastGood = { ...want, ...this.reached };
+      this.grip.step(pose, dt);
     }
     this.updatePayload();
   }
@@ -159,8 +174,8 @@ export class World {
     return Math.abs((this.reached[port] ?? 0) - deg) < 0.5;
   }
 
-  /** A loose prop moved by the physics (a ball): its pose, rest → now; null when it doesn't move on its own. */
-  propMatrix(i: number) { return this.dyn?.propMatrix(i) ?? null; }
+  /** A loose prop moved by the physics (a ball) or by a hand (a block): its pose, rest → now; null when it doesn't move on its own. */
+  propMatrix(i: number) { return this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
 
   bodyMatrix(body: number) { return this.solver.matrix.get(body) ?? new THREE.Matrix4(); }
 

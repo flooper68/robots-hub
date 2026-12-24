@@ -40,8 +40,8 @@ import m_cheby from "./cheby";
 import m_peaucellier from "./peaucellier";
 import m_pantograph from "./pantograph";
 import m_cam from "./cam";
-import m_ratchet from "./ratchet";
 import m_geneva from "./geneva";
+import m_ratchet from "./ratchet";
 import m_claw from "./claw";
 import m_linkgrip from "./linkgrip";
 import m_flap from "./flap";
@@ -92,8 +92,8 @@ export const MECHANISMS: Mechanism[] = [
   m_peaucellier,
   m_pantograph,
   m_cam,
-  m_ratchet,
   m_geneva,
+  m_ratchet,
   m_claw,
   m_linkgrip,
   m_flap,

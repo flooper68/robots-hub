@@ -3,8 +3,8 @@ import Site from './Site.astro';
 import DocsNav from '../components/DocsNav.astro';
 import Tutorial from '../components/Tutorial.astro';
 import { flatDocs, docHref } from '../config/docs';
-interface Props { title: string; description: string; id: string; headings: { depth: number; slug: string; text: string }[] }
-const { title, description, id, headings } = Astro.props;
+interface Props { title: string; description: string; id: string; headings: { depth: number; slug: string; text: string }[]; /** No tutorial at the top: the page has videos of its own. */ video?: boolean }
+const { title, description, id, headings, video = true } = Astro.props;
 const at = flatDocs.findIndex(d => d.id === id);
 const prev = flatDocs[at - 1], next = flatDocs[at + 1];
 const toc = headings.filter(h => h.depth === 2);
@@ -16,7 +16,7 @@ const toc = headings.filter(h => h.depth === 2);
     <article class="fm-prose">
       <h1>{title}</h1>
       <p class="fm-lead">{description}</p>
-      <div class="docs-video"><Tutorial id={`docs-${id}`} label={`Video: ${title}`} /></div>
+      {video && <div class="docs-video"><Tutorial id={`docs-${id}`} label={`Video: ${title}`} /></div>}
       <slot />
       <nav class="fm-pager" aria-label="Previous and next page">
         {prev ? <a href={docHref(prev.id)}>← {prev.label}</a> : <span />}

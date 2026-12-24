@@ -29,23 +29,26 @@ function bend(a: THREE.Vector3 | undefined, b: THREE.Vector3, c: THREE.Vector3, 
  * The path a moving point has drawn: a line that grows as the model moves.
  * `at()` says where the point is now; `resetKey` changing wipes the line.
  */
-export function Trace({ at, color, resetKey }: { at: () => THREE.Vector3; color: string; resetKey: unknown }) {
+export function Trace({ at, color, resetKey, under = false }: { at: () => THREE.Vector3; color: string; /** The line starts again when this changes. A function is asked at every picture, so no old line is left for one. */ resetKey: unknown; /** Behind the parts in front of it. */ under?: boolean }) {
   const { line, geo, path } = useMemo(() => {
     // one piece after another, each with its start and its end; plain lines are one pixel wide on most computers
-    const path = { ends: new THREE.InstancedInterleavedBuffer(new Float32Array(MAX * 6), 6, 1), n: 0, last: [] as THREE.Vector3[] };
+    const path = { ends: new THREE.InstancedInterleavedBuffer(new Float32Array(MAX * 6), 6, 1), n: 0, last: [] as THREE.Vector3[], key: undefined as unknown };
     const geo = new LineSegmentsGeometry();
     geo.setAttribute("instanceStart", new THREE.InterleavedBufferAttribute(path.ends, 3, 0));
     geo.setAttribute("instanceEnd", new THREE.InterleavedBufferAttribute(path.ends, 3, 3));
     geo.instanceCount = 0;
-    const line = new LineSegments2(geo, new LineMaterial({ color: new THREE.Color(color).getHex(), linewidth: 2.5, depthTest: false, transparent: true, opacity: 0.9 }));
+    const line = new LineSegments2(geo, new LineMaterial({ color: new THREE.Color(color).getHex(), linewidth: 2.5, depthTest: under, transparent: true, opacity: 0.9 }));
     line.renderOrder = 10;
     line.frustumCulled = false;
     line.raycast = () => {};
     return { line, geo, path };
-  }, [color]);
-  useEffect(() => { path.n = 0; path.last = []; geo.instanceCount = 0; }, [resetKey, geo, path]);
+  }, [color, under]);
+  const value = typeof resetKey === "function" ? undefined : resetKey;
+  useEffect(() => { path.n = 0; path.last = []; geo.instanceCount = 0; }, [value, geo, path]);
   useEffect(() => () => { geo.dispose(); line.material.dispose(); }, [geo, line]);
   useFrame(() => {
+    const key = typeof resetKey === "function" ? resetKey() : undefined;
+    if (key !== path.key) { path.key = key; path.n = 0; path.last = []; geo.instanceCount = 0; }
     const p = at(), c = path.last.at(-1);
     if (c && c.distanceTo(p) < 0.02) return;
     const draw = (from: THREE.Vector3, to: THREE.Vector3) => {

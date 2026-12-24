@@ -49,6 +49,8 @@ Kinematics means working out movement without asking about forces. Most of the m
 
 The forklift's pallet is a special case. When the forks rise into it from below, it rides with them, and it stays where it is put down. It can't tip or slide off.
 
+The robot arm's block is another. One finger pushes it along the table. Two fingers from opposite sides hold it, and then it goes where the hand goes. The motor can't close the fingers any further. When they open, the block drops straight down. It doesn't slip, tip or bump into anything, and its weight doesn't pull on the arm.
+
 There is no weight, no friction and no force in any of this. The numbers on some pages, such as the force at the end of a lever, are worked out beside it.
 
 ## Rigid-body physics

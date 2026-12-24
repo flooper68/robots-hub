@@ -12,6 +12,8 @@ import { saveFile } from "../components/PlanList";
 import { projectToPlan } from "../plans/plan";
 import { freeName, libraryOf, ownPlan, planById, savePlan } from "../plans/store";
 import { takeCopy } from "./Libraries";
+import { Clip } from "../components/Clip";
+import { PROJECTS } from "../projects";
 import { LessonChip } from "./Course";
 import { programCamera, programStep, project } from "./common";
 
@@ -103,6 +105,7 @@ export function Overview() {
           <aside className="pane" style={{ display: "flex", flexDirection: "column", gap: 20, padding: "22px 22px 28px" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <h1 className="h1p" style={{ fontSize: 26 }}>{project.name}</h1>
+              {PROJECTS.includes(project) && <Clip id={`robot-${project.id}`} name={project.name} />}
               <p className="lead" style={{ fontSize: 15 }}>{project.blurb}</p>
               <LessonChip kind="robots" id={project.id} />
               <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
