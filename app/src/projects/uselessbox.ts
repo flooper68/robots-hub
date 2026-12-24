@@ -64,7 +64,7 @@ export const uselessbox = robot({
     b.add("motorM", [ARM.x, ARM.y, Z - 1.5], { rot: orient([0, -1, 0], [1, 0, 0]), args: { port: "A" } }, "armMotor");
 
     b.step("Arm", "It reaches up and over to the lever.",
-      ["Turn this rotor to its zero as well.", "Push a black pin into each of two holes of the rotor, the left one and the right one.", "Press a magenta Beam 11 onto them with its first and third holes, level, the long part pointing left.", "Push 2 black pins into the beam from the front, into the last hole and the third from the end.", "Press a yellow Beam 3 onto them. That is the hand."],
+      ["Turn this rotor to its zero as well: its small mark points straight down, at the table.", "Push a black pin into each of two holes of the rotor, the left one and the right one.", "Press a magenta Beam 11 onto them with its first and third holes, level, the long part pointing left.", "Push 2 black pins into the beam from the front, into the last hole and the third from the end.", "Press a yellow Beam 3 onto them. That is the hand."],
       { check: "Lean the lever to the left. Swing the arm up and over by hand: it pushes the lever upright. Then lay the arm down again.", tip: "<b>Why 117°?</b> There the lever is upright. Three degrees more, and the arm pushes it too far. On your box another number can fit better: try it." });
     for (const k of [-1, 1]) b.pin([ARM.x + k, ARM.y, Z - 0.5]);
     b.beam(11, [ARM.x + 1, ARM.y, Z], [0, 0, Math.PI], PLASTIC.magenta, "arm");
