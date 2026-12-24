@@ -69,8 +69,8 @@ export function rayShape(s: Shape, o: THREE.Vector3, d: THREE.Vector3): number {
 export class Senses {
   private things: Thing[] = [];
   private tapes: { p: Placement; inv: THREE.Matrix4; colour: string }[] = [];
-  /** `pose` moves a part from where it was built to where it is now. */
-  constructor(placements: Placement[], include: (i: number) => boolean, private pose: (i: number, sub: string, prop: boolean) => THREE.Matrix4) {
+  /** `pose` moves a part from where it was built to where it is now. `card`: the colour of a card held just now, null when that card is not there, undefined for anything else. */
+  constructor(placements: Placement[], include: (i: number) => boolean, private pose: (i: number, sub: string, prop: boolean) => THREE.Matrix4, private card: (i: number) => string | null | undefined = () => undefined) {
     placements.forEach((p, i) => {
       if (!include(i) && !p.prop) return;
       const m = placementMatrix(p);
@@ -86,8 +86,10 @@ export class Senses {
     let best: Seen | null = null;
     for (const t of this.things) {
       if (skip.has(t.i) || (sceneryOnly && !t.prop)) continue;
+      const card = t.prop ? this.card(t.i) : undefined;
+      if (card === null) continue;
       const inv = this.pose(t.i, t.key, t.prop).clone().multiply(t.m).invert(), o = from.clone().applyMatrix4(inv), d = dir.clone().transformDirection(inv);
-      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) best = { d: k, colour: t.colour, i: t.i }; }
+      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) best = { d: k, colour: card ?? t.colour, i: t.i }; }
     }
     if (dir.y < -1e-6) { const k = from.y / -dir.y; if (k >= 0 && k < (best?.d ?? far)) { const q = from.clone().addScaledVector(dir, k); best = { d: k, colour: this.floorAt(q.x, q.z), i: -1 }; } }
     return best;

@@ -68,6 +68,10 @@ export const CLIPS: Record<string, Video> = Object.fromEntries([
   robot("rover", [{ s: 6.6, text: "Sees the box in time, and turns away", acts: [run(1, 0.2)] }], at(0.74, [6, 0, 1], { still: true }), 1.2),
   robot("linefollower", [{ s: 7.6, text: "Follows the line with one colour sensor", acts: [run(2, 0.2)] }], at(0.62, [6, 0, 0])),
   robot("grabber", [{ s: 7, text: "Fetches a ball with two curved claws", acts: [run(0, 0.2)] }], at(1.15, [4, 0.5, 0], { still: true, az: -30, el: 10 }), 2.6),
+  robot("barrier", [
+    { s: 3.2, text: "A red card: the turnstile lets one person in", label: { tag: "beam@4#1", hole: [5, 0, 0.5], text: "Turnstile, at half speed", by: [15, -235] }, acts: [run(1, 0), rate(0.5, 0.75), rate(2, 2.55)] },
+    { s: 3.6, text: "A green card: the barrier opens for a lorry", acts: [rate(1), then(2.4, "Then it shuts again")] },
+  ], at(1.5, [0, 1.6, 0]), 3.95),
   robot("sorterbot", [
     { s: 8.2, text: "The sensor looks at the colour of a brick", acts: [run(1, 0.2), rate(0.5, 2), then(2, "Blue goes left · half speed"), rate(1, 3.4), then(3.4, "Then it looks at the next one"), rate(0.5, 5.9), then(5.9, "White goes right · half speed")] },
   ], at(1.6, [0, 3, 0]), 7.4),

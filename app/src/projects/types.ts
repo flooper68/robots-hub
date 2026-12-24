@@ -103,6 +103,18 @@ export interface Component {
   match: (p: Placement, index: number) => boolean;
 }
 
+/**
+ * Coloured cards that somebody holds in front of a sensor. Visitors come by themselves, with the seconds counted from
+ * when the program first looks at a colour sensor. Whoever uses the page can hold up a card instead.
+ */
+export interface Cards {
+  /** The placement that is the card: a `block` of scenery, there only while a card is held. */
+  at: number;
+  list: { name: string; color: string }[];
+  /** From this second to that one, the card with this place in the list is held. */
+  visitors: [from: number, to: number, card: number][];
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -113,6 +125,8 @@ export interface Project {
   placements: Placement[];
   /** Where the robot starts for the program, relative to where it was built (studs). */
   start?: { x?: number; z?: number; yaw?: number };
+  /** Cards to hold in front of a sensor. */
+  cards?: Cards;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
   engine?: "dynamic";
   /** Starter program for the programming step. */

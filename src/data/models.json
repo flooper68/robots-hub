@@ -91,6 +91,16 @@
    "motors": 3
   },
   {
+   "id": "barrier",
+   "name": "Barrier and turnstile",
+   "about": "A red card lets one person through the turnstile, a green one opens the barrier for a lorry.",
+   "level": "Beginner",
+   "time": "about 20 min",
+   "parts": 31,
+   "steps": 6,
+   "motors": 2
+  },
+  {
    "id": "sorterbot",
    "name": "Colour sorter",
    "about": "A star with four pockets carries small bricks past a colour sensor and drops them one at a time. A flap below sends each one to the left or to the right.",
