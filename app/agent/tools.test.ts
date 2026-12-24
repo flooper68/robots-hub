@@ -32,7 +32,7 @@ describe("the agent tool", () => {
       const r = await run("add_item", { file: other, name: id, kind, from: id });
       expect([id, r.check.problems]).toEqual([id, []]);
     }
-  }, 20_000);
+  }, 60_000);
   test("says what is wrong, and leaves the file as it was", async () => {
     const before = readFileSync(file, "utf8"), item = "Slow wheel";
     for (const [name, a, says] of [

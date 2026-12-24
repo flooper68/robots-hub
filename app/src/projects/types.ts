@@ -113,7 +113,7 @@ export interface Cards {
   /** The placement that is the card: a `block` of scenery, there only while a card is held. */
   at: number;
   /** `kept`: it is gone when its time is up, and doesn't go back the way it came. */
-  list: { name: string; color: string; kept?: boolean }[];
+  list: { name: string; color: string; kept?: boolean; /** The picture on the side that faces the player, when the `block` has `shape: "card"`. */ sign?: "rock" | "paper" | "scissors" }[];
   /** A button on the page doesn't hold the card until the next click, but only for so many seconds: a press. Visitors who press come only when the program has looked at the button within the last second. */
   tap?: number;
   /** Visitors' cards slide in from this far away, and back out. Without it they are there at once. */

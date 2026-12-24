@@ -69,6 +69,44 @@ export function Bread({ x, y, color = "#f0dfb8" }: { x: number; y: number; color
   return <group><mesh geometry={outer} position={[0, 0, -0.38]} material={crust} castShadow receiveShadow /><mesh geometry={inner} position={[0, 0, -0.4]} material={crumb} receiveShadow /></group>;
 }
 
+/** The pictures for rock, paper, scissors, one hole high and wide. What is cut out shows the card. */
+const SIGNS: Record<string, () => THREE.Shape[]> = {
+  rock: () => {
+    const s = new THREE.Shape([[-0.5, -0.22], [-0.42, 0.12], [-0.2, 0.34], [0.12, 0.38], [0.4, 0.2], [0.5, -0.12], [0.36, -0.34], [-0.3, -0.36]].map(([x, y]) => new THREE.Vector2(x, y)));
+    // the edges between its sides: three lines that meet in the middle
+    const mid = [0.04, 0.02];
+    for (const [x, y] of [[-0.32, 0.12], [0.2, 0.25], [0.1, -0.27]]) {
+      const l = Math.hypot(x - mid[0], y - mid[1]), dx = (x - mid[0]) / l, dy = (y - mid[1]) / l, w = 0.025, c = (t: number, n: number) => new THREE.Vector2(mid[0] + dx * t - dy * n, mid[1] + dy * t + dx * n);
+      s.holes.push(new THREE.Path([c(0.05, w), c(l, w), c(l, -w), c(0.05, -w)]));
+    }
+    return [s];
+  },
+  paper: () => {
+    const s = new THREE.Shape([[-0.38, -0.5], [-0.38, 0.5], [0.16, 0.5], [0.38, 0.28], [0.38, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const y of [0.16, -0.04, -0.24]) s.holes.push(new THREE.Path([[-0.24, y], [0.24, y], [0.24, y - 0.07], [-0.24, y - 0.07]].map(([a, b]) => new THREE.Vector2(a, b))));
+    return [s];
+  },
+  scissors: () => [-1, 1].flatMap(k => {
+    // a blade from the handle's ring at the bottom across the middle to its point at the top
+    const blade = new THREE.Shape([[-0.17, -0.2], [0.13, 0.52], [0.21, 0.5], [0.2, 0.36], [-0.06, -0.24]].map(([x, y]) => new THREE.Vector2(x * k, y)));
+    const ring = new THREE.Shape().absarc(-0.2 * k, -0.34, 0.17, 0, Math.PI * 2, false) as THREE.Shape;
+    ring.holes.push(new THREE.Path().absarc(-0.2 * k, -0.34, 0.09, 0, Math.PI * 2, true) as THREE.Path);
+    return [blade, ring];
+  }),
+};
+/** A playing card, upright, as big as a block and thin along x. Its picture is on the side that looks along +x. */
+export function Card({ x, y, z, color, sign }: { x: number; y: number; z: number; color?: string; sign?: string }) {
+  const card = useMat(color ?? PLASTIC.wood, "matte"), size = z * 0.72;
+  const flat = useMemo(() => new THREE.ShapeGeometry(SIGNS[sign ?? ""]?.() ?? [], 24), [sign]);
+  useEffect(() => () => flat.dispose(), [flat]);
+  return (
+    <group>
+      <RoundedBox args={[x, y, z]} radius={x * 0.45} material={card} castShadow receiveShadow />
+      <mesh geometry={flat} position={[x / 2 + 0.02, 0, 0]} rotation={[0, Math.PI / 2, 0]} scale={size}><meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} /></mesh>
+    </group>
+  );
+}
+
 /** The tip of a finger that points down, as big as a block. */
 export function Finger({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
   const skin = useMat(color ?? "#e8b48f", "matte"), r = x / 2;
