@@ -101,6 +101,17 @@ runloop.run(main())
 `, 0.2)] },
     { s: 4.7, text: "A quarter turn brings the next cabin to the bottom" },
   ], at(1.1, [0, 0, 0]), 4.9),
+  robot("fish", [
+    { s: 3.3, text: "The fish has three cranks, a quarter turn apart", acts: [run(`from hub import port
+import motor, runloop
+async def main():
+    await motor.run_for_degrees(port.A, 1440, 240)
+    await motor.run_for_degrees(port.A, 720, 600)
+runloop.run(main())
+`, 0.2)] },
+    { s: 3.2, text: "So a wave runs along it, from head to tail" },
+    { s: 2.2, text: "Faster, and it is in a hurry" },
+  ], at(1.38, [0, 0, -0.4]), 4.6),
   robot("frog", [
     { s: 1.5, text: "One motor and two gears open both jaws", acts: [run(`from hub import port, light_matrix
 import color, color_sensor, motor, runloop

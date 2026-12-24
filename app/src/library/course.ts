@@ -60,7 +60,7 @@ export const COURSE: Unit[] = [
   {
     id: "cranks", title: "Cranks", about: "The other way to get back and forth: a pin going round.",
     lessons: [
-      { id: "slider-crank", title: "Crank and slider", goal: "The slider's way from end to end, the stroke, is twice the length of the crank. It is fastest near the middle.", mechanisms: ["crank"], robots: [] },
+      { id: "slider-crank", title: "Crank and slider", goal: "The slider's way from end to end, the stroke, is twice the length of the crank. It is fastest near the middle.", mechanisms: ["crank"], robots: ["fish"] },
       { id: "slots", title: "A pin in a slot", goal: "A pin going round in a straight slot pushes the slot smoothly from side to side, the same in both directions.", mechanisms: ["scotch"], robots: [] },
       { id: "toggles", title: "Nearly straight, very strong", goal: "In a clamp, when the crank and the bar that pushes the jaw are nearly in one line, the jaw hardly moves, so it presses very hard.", mechanisms: ["toggle"], robots: [] },
     ],
