@@ -101,6 +101,16 @@
    "motors": 1
   },
   {
+   "id": "woodpecker",
+   "name": "Woodpecker",
+   "about": "A motor pushes the bird back, and its own weight brings the beak down. A sensor counts the pecks.",
+   "level": "Beginner",
+   "time": "about 30 min",
+   "parts": 44,
+   "steps": 7,
+   "motors": 1
+  },
+  {
    "id": "rover",
    "name": "Rover",
    "about": "Drives until its distance sensor sees something ahead, then stops or turns away.",
