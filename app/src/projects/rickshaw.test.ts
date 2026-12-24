@@ -40,8 +40,8 @@ test("both legs go round without a stop, and a foot never leaves its pedal", () 
 test("the goals tell a right trip from a wrong one", () => {
   const w = at(), [, , trip] = rickshaw.programs;
   expect(trip.check!(w)).toContain("0.0 cm");
-  ride(w, 4 * 360);
-  expect(trip.check!(w)).toContain("70.4 cm");
+  ride(w, 2 * 360);
+  expect(trip.check!(w)).toContain("35.2 cm");
   ride(w, 360);
   expect(trip.check!(w)).toBeUndefined();
   expect(rickshaw.programs[0].check!(w)).toContain("The lights show nothing");
