@@ -61,7 +61,7 @@ const KIND: Record<string, monaco.languages.CompletionItemKind> = {
   param: monaco.languages.CompletionItemKind.Variable, property: monaco.languages.CompletionItemKind.Property,
   path: monaco.languages.CompletionItemKind.File,
 };
-const HUB = new Set(["hub", "motor", "motor_pair", "distance_sensor", "runloop", "color", "light_matrix", "sound"]);
+const HUB = new Set(["hub", "motor", "motor_pair", "distance_sensor", "runloop", "color", "light_matrix", "sound", "orientation"]);
 
 /** Program shapes, offered alongside the language server's completions. */
 const SNIPPETS: [string, string, string][] = [

@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import * as THREE from "three";
 import { glyph } from "./font5x5";
-import { MatrixContext } from "./electronics";
+import { lightAt, MatrixContext, useMatrixText } from "./electronics";
 import { ldrawBasis, LDrawPart, preloadParts } from "./ldraw";
 import { PLASTIC, useMat } from "./materials";
 import { MORE } from "./more";
@@ -121,16 +121,15 @@ export function RealHub() {
 
 /** The light matrix glows through the white face when the program writes to it. */
 function HubMatrix() {
-  const text = useContext(MatrixContext);
+  const { text, top: upper } = useContext(MatrixContext), ch = useMatrixText(text);
   const pixel = useMat("#ffd27a", "glow");
   const top = HUB_SIZE.H / 2;
-  // first character only when static; scrolling handled by the hub view in electronics
-  const lit = glyph(text ? text[0] : "");
+  const lit = glyph(ch);
   if (!text) return null;
   return (
     <group>
       {lit.map((on, i) => on && (
-        <mesh key={i} position={[2 - Math.floor(i / 5), top + 0.01, -2 + (i % 5)]} rotation={[-Math.PI / 2, 0, 0]} material={pixel}>
+        <mesh key={i} position={[lightAt(i, upper)[0], top + 0.01, lightAt(i, upper)[1]]} rotation={[-Math.PI / 2, 0, 0]} material={pixel}>
           <planeGeometry args={[0.7, 0.7]} />
         </mesh>
       ))}

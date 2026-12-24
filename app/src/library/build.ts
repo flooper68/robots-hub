@@ -58,6 +58,8 @@ export class Build {
   P: Placement[] = [];
   tags: Record<string, number> = {};
   protected later: (() => void)[] = [];
+  /** Parts that stay where a pin holds them. Their pins keep the friction ridges. */
+  protected still = new Set<number>();
   protected marks: { from: number; title: string; goal: string }[] = [];
   /**
    * Everything added from here on is one build step, until the next `step`. What comes before the first one is
@@ -219,13 +221,14 @@ export class Build {
   protected hinges() {
     const P = this.P, mech = assemble(P, p => SPECS[p.part]?.(p.args ?? {}), () => true), left: Record<string, number> = { smoothPin: 12, smoothLongPin: 8 };
     for (const p of P) if (p.part in left) left[p.part]--;
-    const holes = P.flatMap((p, i) => { if (p.prop) return []; const m = placementMatrix(p); return (SPECS[p.part]?.(p.args ?? {}).connectors ?? []).filter(c => c.kind === "hole").map(c => ({ b: mech.bodyOf.get(`${i}:${c.body ?? SPECS[p.part](p.args ?? {}).bodies?.[0] ?? "main"}`)!, len: c.len ?? 1, p: new THREE.Vector3(...c.pos).applyMatrix4(m), a: new THREE.Vector3(...c.axis).transformDirection(m) })); });
+    const holes = P.flatMap((p, i) => { if (p.prop) return []; const m = placementMatrix(p); return (SPECS[p.part]?.(p.args ?? {}).connectors ?? []).filter(c => c.kind === "hole").map(c => ({ i, b: mech.bodyOf.get(`${i}:${c.body ?? SPECS[p.part](p.args ?? {}).bodies?.[0] ?? "main"}`)!, len: c.len ?? 1, p: new THREE.Vector3(...c.pos).applyMatrix4(m), a: new THREE.Vector3(...c.axis).transformDirection(m) })); });
     P.forEach(p => {
       const smooth = p.part === "pin" ? "smoothPin" : p.part === "longPin" ? "smoothLongPin" : null;
       if (!smooth || !left[smooth]) return;
       const m = placementMatrix(p), at = new THREE.Vector3().applyMatrix4(m), a = new THREE.Vector3(0, 0, 1).transformDirection(m), half = p.part === "pin" ? 1 : 1.5;
-      const bodies = new Set(holes.filter(h => { if (Math.abs(h.a.dot(a)) < 0.98) return false; const d = h.p.clone().sub(at), t = d.dot(a); return d.addScaledVector(a, -t).length() < 0.09 && half + h.len / 2 - Math.abs(t) > 0.2; }).map(h => h.b));
-      if (bodies.size > 1) { p.part = smooth; left[smooth]--; }
+      const on = holes.filter(h => { if (Math.abs(h.a.dot(a)) < 0.98) return false; const d = h.p.clone().sub(at), t = d.dot(a); return d.addScaledVector(a, -t).length() < 0.09 && half + h.len / 2 - Math.abs(t) > 0.2; });
+      if (on.some(h => this.still.has(h.i))) return;
+      if (new Set(on.map(h => h.b)).size > 1) { p.part = smooth; left[smooth]--; }
     });
   }
 

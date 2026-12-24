@@ -26,6 +26,8 @@ export interface StrictOptions {
   robot?: boolean;
   /** Bodies (by a part in them) that are meant to swing or slide by hand, or to hang by their own weight. */
   free?: number[];
+  /** Light parts a friction pin holds where they are put. */
+  still?: number[];
 }
 
 const V = THREE.Vector3;
@@ -275,7 +277,8 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   if (o.dynamic) return out;
   if (worst > 0.02) add("doesn't close", `The linkage comes apart by ${(worst * 8).toFixed(1)} mm ${worstAt}.`);
   if (steady >= 0.25 && tip < 0.1 && low <= 0.2) add("tips", `It falls over ${tipAt}: its weight is ${(-tip * 8).toFixed(0)} mm outside its feet.`);
-  for (const b of (idle as Set<number> | null) ?? solver.freedom()) if (!free.has(b) && membersOf(b).length) add("hangs", `Nothing decides where this is: it swings or slides by itself: ${naming(b)}.`, membersOf(b));
+  const held = new Set((o.still ?? []).filter(i => frictionHolds(P, i)).map(i => at.get(`${i}:main`)!));
+  for (const b of (idle as Set<number> | null) ?? solver.freedom()) if (!free.has(b) && !held.has(b) && membersOf(b).length) add("hangs", `Nothing decides where this is: it swings or slides by itself: ${naming(b)}.`, membersOf(b));
   for (const s of o.sweeps) { const j = mech.joints.find(x => x.type === "motor" && x.port === s.port); if (!j) add("motor", `There is no motor on port ${s.port}.`); }
   if (o.sweeps.length && ![...moved].some(b => membersOf(b).some(i => !FASTENERS.has(P[i].part)))) add("still", "Turning the motors moves nothing.");
   for (const [port, ncm] of loads) { const kind = P.find(p => p.args?.port === port)?.part ?? "motorL", can = TORQUE[kind] ?? 18; if (ncm > can) add("too heavy", `Motor ${port} would need ${ncm.toFixed(0)} N·cm to lift this; it has about ${can}.`); }
@@ -308,3 +311,11 @@ export function insideHull(h: [number, number][], p: [number, number]): number {
   return out ? -near : best;
 }
 export type { Mechanism };
+
+/** A pin with friction ridges in one of its holes holds a part of up to 2 g still, as long as nothing pushes it. */
+function frictionHolds(P: Placement[], i: number): boolean {
+  if (grams(P[i]) > 2) return false;
+  const m = placementMatrix(P[i]), holes = (SPECS[P[i].part]?.(P[i].args ?? {}).connectors ?? []).filter(c => c.kind === "hole").map(c => new THREE.Vector3(...c.pos).applyMatrix4(m));
+  // a pin's middle is half a hole from the middle of each part it joins
+  return P.some(p => ["pin", "axlePin"].includes(p.part) && holes.some(h => Math.abs(h.distanceTo(new THREE.Vector3(...p.pos)) - 0.5) < 0.05));
+}

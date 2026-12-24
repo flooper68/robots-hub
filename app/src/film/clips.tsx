@@ -47,6 +47,13 @@ export const CLIPS: Record<string, Video> = Object.fromEntries([
     { s: 7.7, text: "The sensor sees a ball, and the ball has to wait", label: { tag: "distance@3", text: "Sensor", by: [90, 150] }, acts: [rate(0), rate(1, 0.5), run(PROJECTS.find(p => p.id === "gate")!.programs[2].code.replace("range(8)", "range(4)"), 0.1), then(3, "The gate opens and lets it through"), { wait: 3, unlabel: true }, then(5.4, "Then it shuts again")] },
   ], at(0.76, [4, 4.6, 0], { az: 110 }), 3.4),
   robot("buggy", [{ s: 8.8, text: "Drives away, turns round and comes back", acts: [run(1, 0.2)] }], at(0.62, [13, 0, 0], { still: true }), 5),
+  robot("weatherdial", [
+    { s: 8.95, text: "A week of weather: each day's temperature", label: [{ tag: "beam2@5", text: "0 °C", by: [-60, 100] }, { tag: "crossBlockP@5", text: "30 °C", by: [140, -20] }], acts: [{ readouts: true }, run(1, 0.3), then(7.05, "Then back to the warmest day")] },
+  ], at(1.15, [0, 0, 0]), 5.4, w => {
+    // the program prints a line for every day, and one more for the warmest
+    const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Sat"][w.hub.log.length - 1] ?? "–";
+    return [{ k: "Day", v: day, c: "ink" }, { k: "Needle", v: `${Math.round((w.hub.angles().A ?? 0) / 3)} °C`, c: "out" }];
+  }),
   robot("windmill", [
     { s: 7, text: "One turn of the motor, three turns of the sails", label: [{ tag: "gear@4", text: "36 teeth", by: [230, 90] }, { tag: "gear@5", text: "12 teeth", by: [240, -10] }], acts: [{ readouts: true }, steady(360, 6.4, 0.2, "B")] },
   ], at(1.05, [0, 2, 0], { az: 14 }), 3.4, w => { const a = Math.abs(w.hub.angles().B ?? 0) / 360; return [{ k: "Motor", v: `${a.toFixed(1)} turns`, c: "in" }, { k: "Sails", v: `${(a * 3).toFixed(1)} turns`, c: "out" }]; }),

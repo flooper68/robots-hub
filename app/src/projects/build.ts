@@ -34,6 +34,8 @@ export interface RobotDef {
   readouts?: (w: World, m: Model) => { label: string; value: string }[];
   /** Tags of parts that are meant to swing or roll freely. */
   free?: string[];
+  /** Tags of light parts that a friction pin holds where they are put, because nothing pushes them: a mark, a flag. */
+  still?: string[];
 }
 type More = Partial<Omit<Step, "title" | "goal" | "do">>;
 
@@ -117,6 +119,7 @@ export class Robot extends Build {
     steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves once by hand: no cable gets caught or pulled tight." });
     steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
     this.P.forEach(p => { if (p.prop) p.step = steps.length - 1; });
+    this.still = new Set((def.still ?? []).map(t => this.tags[t]));
     this.hinges();
     this.mesh();
     const project = { id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, placements: this.P, steps, camera: def.camera, controls: [], programs: [], components: [] } as Project;
@@ -148,6 +151,7 @@ export function robot(def: RobotDef): Project {
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
     free: () => def.free?.map(tagged),
+    still: () => def.still?.map(tagged),
   };
   const out = {
     id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, camera: def.camera, done: def.done, code: def.programs[0].code,
