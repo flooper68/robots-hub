@@ -1,0 +1,12 @@
+---
+// A tutorial video, filmed by scripts/videos/record.mjs. Nothing is downloaded but its first picture until somebody presses play.
+import { existsSync } from 'node:fs';
+interface Props { id: string; label: string }
+const { id, label } = Astro.props;
+for (const end of ['mp4', 'jpg', 'vtt']) if (!existsSync(`public/videos/${id}.${end}`)) throw new Error(`public/videos/${id}.${end} is missing: scripts/videos/README.md says how to make it`);
+---
+<video class="tutorial" controls playsinline preload="none" width="1280" height="720" poster={`/videos/${id}.jpg`} aria-label={label}>
+  <source src={`/videos/${id}.mp4`} type="video/mp4" />
+  <track kind="captions" srclang="en" label="English" src={`/videos/${id}.vtt`} />
+</video>
+<style>.tutorial { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: #ece6e1; }</style>

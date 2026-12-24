@@ -3,7 +3,7 @@ title: Make your own mechanism
 description: Copy one from the library or start from a motor, change it in the editor, and keep it in a file.
 ---
 
-A mechanism is a small machine with one idea: a gear train, a linkage, a ratchet. Yours open on the same page as the ones in the library, with a slider, live numbers and programs.
+A mechanism is a small machine with one idea: a gear train, a linkage, a ratchet. Yours open on the same page as the ones in the library, with a slider to turn the motor, live numbers and programs.
 
 ![A copy of Chebyshev's straight line in the editor, with its build steps on the right](../../assets/mechanism-editor.jpg)
 
@@ -25,6 +25,8 @@ It also has:
 To draw the path of a beam's last hole, select the beam and tick **Draw the path of its last hole**.
 
 The live numbers are chosen for you: the motors, and up to two of the parts they move.
+
+**Try it** opens the mechanism's page. There you turn the motor and run the programs. If the second gear stays still when the motor turns, the teeth don't meet: the gears are too far apart, or one sits further out on its axle.
 
 ## Keep it
 

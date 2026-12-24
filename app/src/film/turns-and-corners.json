@@ -1,0 +1,923 @@
+{
+ "format": "robots-hub-plans",
+ "version": 1,
+ "library": {
+  "id": "vu9vg0",
+  "name": "Turns and corners",
+  "by": "",
+  "about": "A lesson about gears, and a buggy that drives a square."
+ },
+ "plans": [
+  {
+   "id": "plan-cq3qdd",
+   "name": "Count the turns",
+   "blurb": "A lesson: work out how many motor turns the big gear needs, then check it.",
+   "created": 1798099380795,
+   "updated": 1798099380796,
+   "steps": [
+    {
+     "title": "Frame and motor",
+     "goal": "Push two long pins into the large motor, either side of its rotor, and pin the beam to them so that the rotor is behind hole 4 from the left. Stand the motor on the frame with two black pins. Later, plug it into port A of the hub.",
+     "do": [
+      "Frame 11×15",
+      "2 × Black pin",
+      "Beam 9 (black)",
+      "Large motor",
+      "2 × Long pin (3)"
+     ]
+    },
+    {
+     "title": "A second hole for the big gear",
+     "goal": "Pin the short beam behind the right end of the long one. Its first hole, right beside the motor, stays open and lines up with the hole in front of it: an axle through both can't tilt.",
+     "do": [
+      "Beam 3 (yellow)",
+      "2 × Black pin"
+     ]
+    },
+    {
+     "title": "Small gear",
+     "goal": "Turn the motor until the marks on its rotor and body meet: that is 0. Push the axle through the long beam into the rotor, then slide on the gear and the short pointer, pointing straight up.",
+     "do": [
+      "Axle 5",
+      "Gear 12 teeth",
+      "Beam 2 (cross + round hole)"
+     ]
+    },
+    {
+     "title": "Big gear",
+     "goal": "Push the axle through both beams and put the bush on behind, so it can't slide out. Slide the gear on in front until its teeth mesh. Turn it by hand: the small gear goes the other way, three times as far.",
+     "do": [
+      "Axle 6",
+      "Bush",
+      "Gear 36 teeth"
+     ]
+    },
+    {
+     "title": "Long pointer",
+     "goal": "Pin the two short beams together and push them onto the axle, pointing up. Upright isn't quite possible: where the teeth meet, the pointer leans half a tooth, 5°, to one side.",
+     "do": [
+      "Beam 2 (cross + round hole)",
+      "Beam 3 (yellow)",
+      "Black pin"
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "part": "frame",
+     "args": {
+      "l": 15,
+      "w": 11
+     },
+     "pos": [
+      4,
+      0.5,
+      2
+     ],
+     "rot": [
+      -1.5707963267948966,
+      0,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      1,
+      1,
+      -3
+     ],
+     "rot": [
+      1.5707963267948966,
+      0,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      5,
+      1,
+      -3
+     ],
+     "rot": [
+      1.5707963267948966,
+      0,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 9,
+      "color": "#1d1d20"
+     },
+     "pos": [
+      0,
+      8.5,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "part": "motorL",
+     "args": {
+      "port": "A"
+     },
+     "pos": [
+      3,
+      8.5,
+      -1.5
+     ],
+     "rot": [
+      0,
+      0,
+      1.5707963267948966
+     ],
+     "step": 0
+    },
+    {
+     "part": "longPin",
+     "pos": [
+      1,
+      8.5,
+      -1
+     ],
+     "step": 0
+    },
+    {
+     "part": "longPin",
+     "pos": [
+      5,
+      8.5,
+      -1
+     ],
+     "step": 0
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 3,
+      "color": "#fac80a"
+     },
+     "pos": [
+      6,
+      8.5,
+      -1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "step": 1
+    },
+    {
+     "part": "pin",
+     "pos": [
+      7,
+      8.5,
+      -0.5
+     ],
+     "step": 1
+    },
+    {
+     "part": "pin",
+     "pos": [
+      8,
+      8.5,
+      -0.5
+     ],
+     "step": 1
+    },
+    {
+     "part": "axle",
+     "args": {
+      "length": 5
+     },
+     "pos": [
+      3,
+      8.5,
+      0
+     ],
+     "step": 2
+    },
+    {
+     "part": "gear",
+     "args": {
+      "teeth": 12
+     },
+     "pos": [
+      3,
+      8.5,
+      1
+     ],
+     "step": 2
+    },
+    {
+     "part": "beam2",
+     "args": {
+      "color": "#58bfdf"
+     },
+     "pos": [
+      3,
+      8.5,
+      2
+     ],
+     "rot": [
+      0,
+      0,
+      1.5707963267948966
+     ],
+     "step": 2
+    },
+    {
+     "part": "axle",
+     "args": {
+      "length": 6
+     },
+     "pos": [
+      6,
+      8.5,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      -0.08726646259971649
+     ],
+     "step": 3
+    },
+    {
+     "part": "bush",
+     "pos": [
+      6,
+      8.5,
+      -2
+     ],
+     "step": 3
+    },
+    {
+     "part": "gear",
+     "args": {
+      "teeth": 36
+     },
+     "pos": [
+      6,
+      8.5,
+      1
+     ],
+     "rot": [
+      0,
+      0,
+      -0.08726646259971649
+     ],
+     "step": 3
+    },
+    {
+     "part": "beam2",
+     "args": {
+      "color": "#58bfdf"
+     },
+     "pos": [
+      6,
+      8.5,
+      2
+     ],
+     "rot": [
+      0,
+      0,
+      1.4835298641951802
+     ],
+     "step": 4
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 3,
+      "color": "#fac80a"
+     },
+     "pos": [
+      6,
+      8.5,
+      3
+     ],
+     "rot": [
+      0,
+      0,
+      1.4835298641951802
+     ],
+     "step": 4
+    },
+    {
+     "part": "pin",
+     "pos": [
+      6.087155742747658,
+      9.496194698091745,
+      2.5
+     ],
+     "step": 4
+    }
+   ],
+   "mech": {
+    "cat": "Gears",
+    "how": [
+     "The small gear has 12 teeth and the big one has 36.",
+     "Each tooth of the small gear pushes one tooth of the big gear along.",
+     "So one motor turn moves the big gear by 12 teeth, which is a third of the way round."
+    ],
+    "formula": "turns of the big gear = motor turns × 12 ÷ 36",
+    "tryThis": "How many motor turns make the big gear go round twice? Work it out first. Then change TURNS in the program and run it.",
+    "hand": {
+     "port": "A",
+     "min": -1080,
+     "max": 1080
+    },
+    "programs": [
+     {
+      "id": "1",
+      "title": "Count the turns",
+      "desc": "Turns the motor TURNS times, and prints how far the big gear should go.",
+      "code": "from hub import port\nimport motor, runloop\n\nTURNS = 3        # change this number\n\nasync def main():\n    await motor.run_for_degrees(port.A, TURNS * 360, 360)\n    print(\"the big gear turned\", TURNS * 12 / 36, \"times\")\n\nrunloop.run(main())\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "plan-m6rl8n",
+   "name": "Square buggy",
+   "blurb": "The buggy, with a program that drives a square.",
+   "created": 1798099383346,
+   "updated": 1798099383347,
+   "steps": [
+    {
+     "title": "Pins in the hub",
+     "goal": "The hub is the body. Pins along its sides will hold the frame.",
+     "do": [
+      "Lay the hub flat, light matrix up, the Bluetooth button to the front.",
+      "Push 4 black pins into each long side: the lowest hole of each corner column, and the low hole between the column and the middle."
+     ],
+     "tip": "Two pins or more between two parts lock them together. One pin alone would let them swivel.",
+     "check": "Eight pins, four on each long side."
+    },
+    {
+     "title": "Side beams",
+     "goal": "A long black beam on each side makes the chassis.",
+     "do": [
+      "Press a black Beam 15 onto the pins on each side, sticking out 3 holes past the front of the hub."
+     ],
+     "check": "Both beams stick out equally far."
+    },
+    {
+     "title": "Drive motors",
+     "goal": "A medium motor along the outside of each beam, rotors facing out at the back.",
+     "do": [
+      "Push 2 black pins into the outside of each beam: holes 2 and 10 from the back.",
+      "Lay a medium motor along each beam, white end at the back, rotor facing out, and press its bottom holes onto the pins."
+     ],
+     "tip": "Mirror images matter: to drive forwards the left motor turns one way and the right one the other. motor_pair handles that for you.",
+     "check": "The two motors are mirror images.",
+     "mechanism": "diff"
+    },
+    {
+     "title": "Drive wheels",
+     "goal": "A wheel on each motor.",
+     "do": [
+      "Push a grey Axle 5 into the cross hole in the middle of each rotor, 3 holes deep, so that 2 stick out.",
+      "Press a wheel onto each axle, up to the motor."
+     ],
+     "check": "Each wheel turns with its rotor and doesn't rub the motor.",
+     "mechanism": "wheel"
+    },
+    {
+     "title": "Front wheels",
+     "goal": "Two small wheels that turn freely keep the front up.",
+     "do": [
+      "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, long leg along the beam, short leg hanging down at the very front.",
+      "Push a smooth long pin through the leg's corner hole and the beam, and hang a yellow Beam 3 on its end, inside: a second leg.",
+      "Slide a small wheel onto an Axle 6 between two half bushes, at one end.",
+      "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end.",
+      "Do the same on the other side."
+     ],
+     "tip": "Free wheels sit on axles in round holes, so they spin by themselves as the robot rolls. Two legs hold the axle in two places, so it can't lean. When it turns on the spot they have to skid a little: that is why they are small and narrow.",
+     "check": "All four wheels touch the table, and the small ones spin freely without sliding out."
+    },
+    {
+     "title": "Cables",
+     "goal": "Every motor and sensor plugged into its port.",
+     "do": [
+      "Plug the left motor into port A.",
+      "Plug the right motor into port B."
+     ],
+     "check": "Turn everything that moves once by hand: no cable gets caught or pulled tight."
+    }
+   ],
+   "parts": [
+    {
+     "part": "hub",
+     "pos": [
+      0,
+      5,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      -4,
+      3.5,
+      -3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      -2,
+      3.5,
+      -3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      2,
+      3.5,
+      -3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      4,
+      3.5,
+      -3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      -4,
+      3.5,
+      3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      -2,
+      3.5,
+      3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      2,
+      3.5,
+      3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "pin",
+     "pos": [
+      4,
+      3.5,
+      3.5
+     ],
+     "step": 0
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 15,
+      "color": "#1d1d20"
+     },
+     "pos": [
+      -6,
+      3.5,
+      -4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "step": 1
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 15,
+      "color": "#1d1d20"
+     },
+     "pos": [
+      -6,
+      3.5,
+      4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "step": 1
+    },
+    {
+     "part": "pin",
+     "pos": [
+      -5,
+      3.5,
+      -4.5
+     ],
+     "step": 2
+    },
+    {
+     "part": "pin",
+     "pos": [
+      3,
+      3.5,
+      -4.5
+     ],
+     "step": 2
+    },
+    {
+     "part": "motorM",
+     "args": {
+      "port": "A"
+     },
+     "pos": [
+      -4,
+      3.5,
+      -7.5
+     ],
+     "rot": [
+      -3.141592653589793,
+      0,
+      -3.141592653589793
+     ],
+     "step": 2
+    },
+    {
+     "part": "pin",
+     "pos": [
+      -5,
+      3.5,
+      4.5
+     ],
+     "step": 2
+    },
+    {
+     "part": "pin",
+     "pos": [
+      3,
+      3.5,
+      4.5
+     ],
+     "step": 2
+    },
+    {
+     "part": "motorM",
+     "args": {
+      "port": "B"
+     },
+     "pos": [
+      -4,
+      3.5,
+      7.5
+     ],
+     "rot": [
+      0,
+      0,
+      -3.141592653589793
+     ],
+     "step": 2
+    },
+    {
+     "part": "axle",
+     "args": {
+      "length": 5
+     },
+     "pos": [
+      -4,
+      3.5,
+      -7.9
+     ],
+     "step": 3
+    },
+    {
+     "part": "wheel",
+     "args": {
+      "d": 56,
+      "w": 14
+     },
+     "pos": [
+      -4,
+      3.5,
+      -9.425
+     ],
+     "step": 3
+    },
+    {
+     "part": "axle",
+     "args": {
+      "length": 5
+     },
+     "pos": [
+      -4,
+      3.5,
+      7.9
+     ],
+     "step": 3
+    },
+    {
+     "part": "wheel",
+     "args": {
+      "d": 56,
+      "w": 14
+     },
+     "pos": [
+      -4,
+      3.5,
+      9.425
+     ],
+     "step": 3
+    },
+    {
+     "part": "pin",
+     "pos": [
+      5,
+      3.5,
+      -4.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "pin",
+     "pos": [
+      7,
+      3.5,
+      -4.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "lbeam",
+     "args": {
+      "a": 3,
+      "b": 5,
+      "color": "#58bfdf"
+     },
+     "pos": [
+      8,
+      3.5,
+      -5
+     ],
+     "rot": [
+      3.141592653589793,
+      0,
+      1.5707963267948966
+     ],
+     "step": 4
+    },
+    {
+     "part": "smoothLongPin",
+     "pos": [
+      8,
+      3.5,
+      -4
+     ],
+     "step": 4
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 3,
+      "color": "#fac80a"
+     },
+     "pos": [
+      8,
+      3.5,
+      -3
+     ],
+     "rot": [
+      0,
+      0,
+      -1.5707963267948966
+     ],
+     "step": 4
+    },
+    {
+     "part": "axle",
+     "args": {
+      "length": 6
+     },
+     "pos": [
+      8,
+      1.5,
+      -4.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "bush",
+     "pos": [
+      8,
+      1.5,
+      -2
+     ],
+     "step": 4
+    },
+    {
+     "part": "halfBush",
+     "pos": [
+      8,
+      1.5,
+      -5.75
+     ],
+     "step": 4
+    },
+    {
+     "part": "halfBush",
+     "pos": [
+      8,
+      1.5,
+      -7.25
+     ],
+     "step": 4
+    },
+    {
+     "part": "wheel",
+     "args": {
+      "d": 24,
+      "w": 7
+     },
+     "pos": [
+      8,
+      1.5,
+      -6.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "pin",
+     "pos": [
+      5,
+      3.5,
+      4.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "pin",
+     "pos": [
+      7,
+      3.5,
+      4.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "lbeam",
+     "args": {
+      "a": 3,
+      "b": 5,
+      "color": "#58bfdf"
+     },
+     "pos": [
+      8,
+      3.5,
+      5
+     ],
+     "rot": [
+      3.141592653589793,
+      0,
+      1.5707963267948966
+     ],
+     "step": 4
+    },
+    {
+     "part": "smoothLongPin",
+     "pos": [
+      8,
+      3.5,
+      4
+     ],
+     "step": 4
+    },
+    {
+     "part": "beam",
+     "args": {
+      "n": 3,
+      "color": "#fac80a"
+     },
+     "pos": [
+      8,
+      3.5,
+      3
+     ],
+     "rot": [
+      0,
+      0,
+      -1.5707963267948966
+     ],
+     "step": 4
+    },
+    {
+     "part": "axle",
+     "args": {
+      "length": 6
+     },
+     "pos": [
+      8,
+      1.5,
+      4.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "bush",
+     "pos": [
+      8,
+      1.5,
+      2
+     ],
+     "step": 4
+    },
+    {
+     "part": "halfBush",
+     "pos": [
+      8,
+      1.5,
+      5.75
+     ],
+     "step": 4
+    },
+    {
+     "part": "halfBush",
+     "pos": [
+      8,
+      1.5,
+      7.25
+     ],
+     "step": 4
+    },
+    {
+     "part": "wheel",
+     "args": {
+      "d": 24,
+      "w": 7
+     },
+     "pos": [
+      8,
+      1.5,
+      6.5
+     ],
+     "step": 4
+    },
+    {
+     "part": "cable",
+     "args": {
+      "pts": "[[3.5,3.5,-6],[4.3,3.5,-6],[4,5.4,-6.8],[2,6.4,-5.8],[2,6.4,-5.1],[2,6.4,-4.4]]",
+      "to": "A"
+     },
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "step": 5
+    },
+    {
+     "part": "cable",
+     "args": {
+      "pts": "[[3.5,3.5,6],[4.3,3.5,6],[4,5.4,6.8],[2,6.4,5.8],[2,6.4,5.1],[2,6.4,4.4]]",
+      "to": "B"
+     },
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "step": 5
+    }
+   ],
+   "code": "from hub import port\nimport motor_pair, runloop\n\nWHEEL_MM = 56      # across a big wheel\nTRACK_MM = 151     # between the two big wheels\n\nSIDE = round(200 / (WHEEL_MM * 3.1416) * 360)    # 20 cm\nCORNER = round(90 * TRACK_MM / WHEEL_MM)         # a quarter turn\n\nmotor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n\nasync def main():\n    for side in range(4):\n        await motor_pair.move_for_degrees(motor_pair.PAIR_1, SIDE, 0, velocity=400)\n        await motor_pair.move_for_degrees(motor_pair.PAIR_1, CORNER, 100, velocity=300)\n    print(\"back where it started\")\n\nrunloop.run(main())\n"
+  }
+ ]
+}

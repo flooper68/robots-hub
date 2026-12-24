@@ -1,6 +1,6 @@
 /**
  * The course: every mechanism and robot, in the order to learn them. A lesson has one idea; its mechanisms show
- * the idea by itself, and its robots use it for something. Each lesson only needs what came before it.
+ * the idea by itself, and its robots use it for something. Each lesson's idea only needs the ones before it.
  *
  * The order follows what most first courses in mechanisms do (joints, levers, gears, linkages, cams, then whole
  * machines); the credits page names the courses and books it was compared with. The lessons and models are our own.
@@ -17,102 +17,102 @@ export const COURSE: Unit[] = [
     ],
   },
   {
-    id: "levers", title: "Levers", about: "A bar and a pivot: the oldest way to swap distance for force.",
+    id: "levers", title: "Levers", about: "A lever is a bar that turns on a fixed point, the pivot. It swaps distance for force, or force for distance.",
     lessons: [
-      { id: "lever-kinds", title: "Force or distance", goal: "Where the pivot is decides whether you gain force or distance.", mechanisms: ["lever"], robots: [] },
-      { id: "balance", title: "Balance", goal: "Weight times distance on one side has to equal weight times distance on the other.", mechanisms: ["balance"], robots: ["gate"] },
-      { id: "throwing", title: "Through the air", goal: "A long lever makes a slow motor fast at its tip.", mechanisms: ["catapult"], robots: [] },
+      { id: "lever-kinds", title: "Force or distance", goal: "Push further from the pivot than the load is, and you gain force. Push closer to the pivot than the load is, and you gain distance.", mechanisms: ["lever"], robots: [] },
+      { id: "balance", title: "Balance", goal: "A beam stays level when weight times distance from the pivot is the same on both sides.", mechanisms: ["balance"], robots: ["gate"] },
+      { id: "throwing", title: "Through the air", goal: "The longer the arm, the faster its end moves at the same motor speed.", mechanisms: ["catapult"], robots: [] },
     ],
   },
   {
-    id: "wheels", title: "Wheels and belts", about: "Turning becomes travelling, and travels from one axle to another.",
+    id: "wheels", title: "Wheels and belts", about: "A wheel makes distance out of turning. A belt takes the turning to another axle.",
     lessons: [
-      { id: "rolling", title: "Rolling", goal: "One turn of a wheel moves you one circumference along.", mechanisms: ["wheel", "wheels"], robots: [] },
-      { id: "two-motors", title: "Steering with two motors", goal: "The difference between two wheels is the steering.", mechanisms: ["diff"], robots: ["buggy"] },
-      { id: "belts", title: "Belts", goal: "Friction can carry a turn across a gap, and it slips when it's asked for too much.", mechanisms: ["belt", "xbelt"], robots: [] },
+      { id: "rolling", title: "Rolling", goal: "In one turn a wheel rolls as far as the distance round it, its circumference.", mechanisms: ["wheel", "wheels"], robots: [] },
+      { id: "two-motors", title: "Steering with two motors", goal: "When one wheel turns faster than the other, the robot curves towards the slower one.", mechanisms: ["diff"], robots: ["buggy"] },
+      { id: "belts", title: "Belts", goal: "A belt carries a turn across a gap by friction, and slips when the load is too big.", mechanisms: ["belt", "xbelt"], robots: [] },
     ],
   },
   {
-    id: "gears", title: "Gears", about: "Wheels that can't slip. Counting teeth tells you everything they do.",
+    id: "gears", title: "Gears", about: "Wheels with teeth, so they can't slip. Count the teeth to know how fast they turn.",
     lessons: [
-      { id: "ratio", title: "Slower and stronger, faster and weaker", goal: "The ratio of the teeth is the ratio of the speeds, and the other way round for the force.", mechanisms: ["gear", "gearup"], robots: ["windmill"] },
-      { id: "direction", title: "Which way round", goal: "Two gears turn opposite ways; one more in between turns it back and changes nothing else.", mechanisms: ["idler", "ladder"], robots: [] },
-      { id: "trains", title: "Gears on top of gears", goal: "Stages multiply: three times slower, twice, is nine times slower.", mechanisms: ["gear2", "odometer", "clock"], robots: [] },
-      { id: "letting-go", title: "Letting go", goal: "A clutch slips before something breaks.", mechanisms: ["clutch"], robots: [] },
+      { id: "ratio", title: "Slower and stronger, faster and weaker", goal: "A gear with three times the teeth of the one that drives it turns three times slower, with three times the turning force.", mechanisms: ["gear", "gearup"], robots: ["windmill"] },
+      { id: "direction", title: "Which way round", goal: "Two gears that touch turn opposite ways. One more in between changes the direction again, but not the speed.", mechanisms: ["idler", "ladder"], robots: [] },
+      { id: "trains", title: "Gears on top of gears", goal: "Two pairs of gears multiply: three times slower, and three times slower again, is nine times slower.", mechanisms: ["gear2", "odometer", "clock"], robots: [] },
+      { id: "letting-go", title: "Letting go", goal: "A clutch joins two turning parts, and slips when the load is too big, before something breaks.", mechanisms: ["clutch"], robots: [] },
     ],
   },
   {
-    id: "corners", title: "Round the corner, and round each other", about: "Gears that turn a corner, carry a whole machine, or travel while they turn.",
+    id: "corners", title: "Gears round a corner", about: "Gears that turn a corner, carry a whole machine, or travel while they turn.",
     lessons: [
-      { id: "right-angles", title: "Right angles", goal: "Bevel teeth pass a turn through a corner.", mechanisms: ["bevel", "drill"], robots: [] },
-      { id: "turntables", title: "Turntables", goal: "A wide bearing carries a load while it turns, and its ring of teeth slows the motor down.", mechanisms: ["turntable"], robots: [] },
-      { id: "differential", title: "The differential", goal: "Three axles tied together so that two of them share the turn of the third.", mechanisms: ["differential"], robots: [] },
+      { id: "right-angles", title: "Right angles", goal: "Bevel gears have slanted teeth, so two of them can meet at a corner and pass the turn round it.", mechanisms: ["bevel", "drill"], robots: [] },
+      { id: "turntables", title: "Turntables", goal: "A wide bearing carries a load while it turns. The teeth round it make the load turn slower than the motor.", mechanisms: ["turntable"], robots: [] },
+      { id: "differential", title: "The differential", goal: "A differential ties three axles together: one always turns by the average of the other two.", mechanisms: ["differential"], robots: [] },
     ],
   },
   {
-    id: "straight", title: "Straight lines", about: "From round and round to along and back, and up.",
+    id: "straight", title: "Straight lines", about: "How to turn a motor's spin into a movement along a line, or up.",
     lessons: [
-      { id: "racks", title: "Rack and pinion", goal: "A gear unrolled into a bar: one turn is always the same distance.", mechanisms: ["guide", "rack", "slowrack"], robots: ["forklift"] },
+      { id: "racks", title: "Rack and pinion", goal: "A rack is a gear unrolled into a bar. Each turn of the pinion, the small gear, moves it the same distance.", mechanisms: ["guide", "rack", "slowrack"], robots: ["forklift"] },
       { id: "two-racks", title: "Two racks", goal: "One gear between two racks moves them apart, each by the same distance.", mechanisms: ["twinrack"], robots: [] },
-      { id: "lifting", title: "Lifting without tilting", goal: "Opposite sides of a parallelogram stay parallel, so what stands on it stays level.", mechanisms: ["parallel", "scissor"], robots: [] },
+      { id: "lifting", title: "Lifting without tilting", goal: "When opposite bars are equally long they stay parallel, so what stands on them stays level.", mechanisms: ["parallel", "scissor"], robots: [] },
     ],
   },
   {
     id: "cranks", title: "Cranks", about: "The other way to get back and forth: a pin going round.",
     lessons: [
-      { id: "slider-crank", title: "Crank and slider", goal: "The stroke is twice the crank, and the slider is fastest in the middle.", mechanisms: ["crank"], robots: [] },
-      { id: "slots", title: "A pin in a slot", goal: "A pin going round in a straight slot gives a smooth swing, with no wobble from a slanting rod.", mechanisms: ["scotch"], robots: [] },
-      { id: "toggles", title: "Nearly straight, very strong", goal: "When crank and link line up, a small motion becomes a very big force.", mechanisms: ["toggle"], robots: [] },
+      { id: "slider-crank", title: "Crank and slider", goal: "The slider's way from end to end, the stroke, is twice the length of the crank. It is fastest near the middle.", mechanisms: ["crank"], robots: [] },
+      { id: "slots", title: "A pin in a slot", goal: "A pin going round in a straight slot pushes the slot smoothly from side to side, the same in both directions.", mechanisms: ["scotch"], robots: [] },
+      { id: "toggles", title: "Nearly straight, very strong", goal: "In a clamp, when the crank and the bar that pushes the jaw are nearly in one line, the jaw hardly moves, so it presses very hard.", mechanisms: ["toggle"], robots: [] },
     ],
   },
   {
     id: "fourbars", title: "Four bars", about: "Four bars and four pins. The lengths decide what it does.",
     lessons: [
-      { id: "grashof", title: "Which bar goes round", goal: "Add the shortest and the longest: if that's less than the other two, something can go all the way round.", mechanisms: ["fourbar", "drocker", "dcrank"], robots: [] },
-      { id: "parallel-bars", title: "Equal bars", goal: "Equal opposite bars turn alike.", mechanisms: ["pcrank"], robots: [] },
+      { id: "grashof", title: "Which bar goes round", goal: "Add the shortest bar and the longest. If that is not more than the other two together, at least one bar can go all the way round.", mechanisms: ["fourbar", "drocker", "dcrank"], robots: [] },
+      { id: "parallel-bars", title: "Equal bars", goal: "When opposite bars are equally long, both cranks point the same way all the time.", mechanisms: ["pcrank"], robots: [] },
     ],
   },
   {
-    id: "curves", title: "Straight lines from circles, and copies", about: "Before anybody could make a long flat guide, people drew straight lines with bars. The same tricks copy and enlarge.",
+    id: "curves", title: "Drawing with bars", about: "Long straight guides used to be hard to make, so engineers drew straight lines with bars. Similar bars can copy a drawing and enlarge it.",
     lessons: [
       { id: "nearly-straight", title: "Nearly straight", goal: "A few bars draw a line that is straight to within a hair, for part of the way.", mechanisms: ["watt", "cheby"], robots: [] },
-      { id: "exactly-straight", title: "Exactly straight", goal: "With a few more bars the line is straight without any almost.", mechanisms: ["peaucellier"], robots: [] },
-      { id: "copies", title: "Copies", goal: "Bars that keep a shape can also make it bigger.", mechanisms: ["pantograph"], robots: [] },
+      { id: "exactly-straight", title: "Exactly straight", goal: "With a few more bars the line is exactly straight.", mechanisms: ["peaucellier"], robots: [] },
+      { id: "copies", title: "Copies", goal: "Four bars can copy a movement and make it twice as big.", mechanisms: ["pantograph"], robots: [] },
     ],
   },
   {
     id: "timing", title: "Timing", about: "Now, wait, now: mechanisms that do something at the right moment.",
     lessons: [
-      { id: "cams", title: "Cams", goal: "The shape of the cam is the timetable of the motion.", mechanisms: ["cam"], robots: [] },
-      { id: "steps", title: "One step at a time", goal: "A turn that never stops can move something on by one, and hold it there.", mechanisms: ["ratchet", "geneva"], robots: [] },
+      { id: "cams", title: "Cams", goal: "A cam is a turning part that pushes a lever. Its shape decides when the lever rises, how far, and for how long.", mechanisms: ["cam"], robots: [] },
+      { id: "steps", title: "One step at a time", goal: "A Geneva drive makes steps out of a steady turn, and holds the wheel in between. A ratchet lets a wheel turn one way only.", mechanisms: ["geneva", "ratchet"], robots: [] },
     ],
   },
   {
-    id: "senses", title: "Senses", about: "A machine that looks before it moves is a robot.",
+    id: "senses", title: "Senses", about: "With a sensor, a robot can look before it moves.",
     lessons: [
-      { id: "distance", title: "Distance", goal: "Measure, compare with what you want, correct, again.", mechanisms: [], robots: ["rover"] },
-      { id: "light", title: "Colour and light", goal: "Light and dark can be counted, followed, or kept away from.", mechanisms: [], robots: ["linefollower"] },
+      { id: "distance", title: "Distance", goal: "Measure the distance, compare it with the one you want, correct, and measure again.", mechanisms: [], robots: ["rover"] },
+      { id: "light", title: "Colour and light", goal: "Follow the edge of a line, not its middle: dark means steer one way, light means steer the other.", mechanisms: [], robots: ["linefollower"] },
     ],
   },
   {
     id: "hands", title: "Hands and tools", about: "Picking up, holding, sorting.",
     lessons: [
-      { id: "grippers", title: "Grippers", goal: "Jaws that swing pinch; jaws that stay parallel hold a box.", mechanisms: ["claw", "linkgrip"], robots: ["grabber"] },
+      { id: "grippers", title: "Grippers", goal: "Jaws that swing touch a box at an edge. Jaws that stay parallel lie flat against its sides.", mechanisms: ["claw", "linkgrip"], robots: ["grabber"] },
       { id: "sorting", title: "Sorting", goal: "Look, decide, and send it the right way.", mechanisms: ["flap", "sorter"], robots: ["sorterbot"] },
     ],
   },
   {
     id: "ground", title: "Steering and legs", about: "Getting about when two motors and flat ground aren't enough.",
     lessons: [
-      { id: "steering", title: "Steering", goal: "In a bend every wheel follows its own circle, so each needs its own angle.", mechanisms: ["ackermann"], robots: [] },
-      { id: "rough", title: "Rough ground", goal: "A frame that bends keeps every wheel on the ground.", mechanisms: ["bogie"], robots: [] },
+      { id: "steering", title: "Steering", goal: "In a bend every wheel follows its own circle, so the two front wheels need different angles.", mechanisms: ["ackermann"], robots: [] },
+      { id: "rough", title: "Rough ground", goal: "A frame with a hinge in it keeps every wheel on the ground.", mechanisms: ["bogie"], robots: [] },
       { id: "legs", title: "Legs", goal: "A foot has to go along the ground, up, and back: a linkage draws that from a plain turn.", mechanisms: ["lambda"], robots: ["walker"] },
     ],
   },
   {
-    id: "arms", title: "Arms", about: "Joints on joints. Everything so far, in one machine.",
+    id: "arms", title: "Arms", about: "Joints on joints: gears, levers and a gripper in one machine.",
     lessons: [
-      { id: "two-joints", title: "Two joints", goal: "Two angles decide where the tip is, and a little trigonometry finds them.", mechanisms: ["arm2"], robots: [] },
+      { id: "two-joints", title: "Two joints", goal: "Two angles decide where the tip is. Trigonometry, the maths of triangles, finds them.", mechanisms: ["arm2"], robots: [] },
       { id: "arm", title: "A whole arm", goal: "Turn, lift, reach and grip, one motor each.", mechanisms: [], robots: ["arm"] },
     ],
   },

@@ -64,7 +64,7 @@ const mechanism: Mechanism = {
   build: () => {
     const b = new Build();
     /** A pointer on one of the side axles: a Beam 2 whose cross hole locks it to the axle, and a Beam 3 pinned to it. */
-    const pointer = (x: number, out: number) => b.add("beam2", [x, H, 0], { rot: RIGHT }).beam(3, [out, H, 0], RIGHT, C.yellow).pin([(x + out) / 2, H + 1, 0], "x");
+    const pointer = (x: number, out: number, tag: string) => b.add("beam2", [x, H, 0], { rot: RIGHT }, tag + "Lock").beam(3, [out, H, 0], RIGHT, C.yellow, tag).pin([(x + out) / 2, H + 1, 0], "x");
     b.step("Base and wall", "Lay the plate with a long side towards you. Pin the two corner blocks to the bottom of the open frame, one at each side, then press the blocks into the plate: four pins down, four pins across. The frame stands upright over the fourth row of holes from the right, with the blocks on its left. This is the wall.");
     b.add("frame", [0, 0.5, 0], { rot: [-Q, 0, 0], args: { l: 19, w: 11 } }, "plate");
     b.add("frame", [6, 6.5, 0], { rot: RIGHT, args: { l: 11, w: 7 } }, "wall");
@@ -86,16 +86,16 @@ const mechanism: Mechanism = {
     for (const y of [-1, 1]) b.pin([3.5, H + y, 0], "x");
 
     b.step("Right side", "Put one bush on the long axle, three holes from its right end, and push the axle in from the right, through the ring, the block and the end of the cage. Inside the cage, slide the second bush and a 20-tooth gear onto it, until the gear is level with the axle's end. Pin the two short beams together and press them on outside: that is the pointer. It turns freely, whatever the cage does.");
-    b.axle(8, [4.5, H, 0], "x").add("gear", [1, H, 0], { rot: RIGHT, args: { teeth: 20 } }, "right");
+    b.add("axle", [4.5, H, 0], { args: { length: 8 }, rot: [0, Q, 0] }, "rightAxle").add("gear", [1, H, 0], { rot: RIGHT, args: { teeth: 20 } }, "right");
     for (const x of [2, 5]) b.add("bush", [x, H, 0], { rot: RIGHT });
-    pointer(7, 8);
+    pointer(7, 8, "rightPtr");
 
     b.step("Small gear", "Push the short beam onto the end of the axle. Then push the axle down through the middle hole of the cage's long side, through the 12-tooth gear, past the end of the right axle and into the opposite long side. The beam ends up close to the cage outside, the gear inside, so the axle can't slide out. The gear's teeth meet the right side gear at a corner, as in the right-angle drive. Hold the pointer still and turn the cage: the small gear rolls round the side gear, and the beam on top turns with it.");
-    b.axle(6, [0, H + 0.5, 0], "y").add("gear", [0, H + 1, 0], { rot: [Q, 0, 0], args: { teeth: 12 } }, "planet").add("beam2", [0, H + 3, 0], { rot: orient([1, 0, 0], [0, 0, -1]) }, "mark");
+    b.add("axle", [0, H + 0.5, 0], { args: { length: 6 }, rot: [Q, 0, 0] }, "planetAxle").add("gear", [0, H + 1, 0], { rot: [Q, 0, 0], args: { teeth: 12 } }, "planet").add("beam2", [0, H + 3, 0], { rot: orient([1, 0, 0], [0, 0, -1]) }, "mark");
 
     b.step("Left side and motor B", "Push two long pins through the square block, into the end of the medium motor. Stand it on the plate with its rotor facing the cage: the pins go into the second row of holes from the left. Hold the pointer, the bush and the second 20-tooth gear in their places, and push the axle in from behind, right through the motor, until it is level with the motor's back. Both pointers stand up. The side gears now face each other with the small gear between them. Later, plug this motor into port B.");
-    b.axle(9, [-5, H, 0], "x").add("gear", [-1, H, 0], { rot: RIGHT, args: { teeth: 20 } }, "left").add("bush", [-2, H, 0], { rot: RIGHT });
-    pointer(-4, -5);
+    b.add("axle", [-5, H, 0], { args: { length: 9 }, rot: [0, Q, 0] }, "leftAxle").add("gear", [-1, H, 0], { rot: RIGHT, args: { teeth: 20 } }, "left").add("bush", [-2, H, 0], { rot: RIGHT });
+    pointer(-4, -5, "leftPtr");
     b.add("motorM", [-6.5, H, 0], { rot: orient([0, 1, 0], [0, 0, 1]), args: { port: "B" } }, "motorB");
     // three holes square, as wide as the motor: a beam would let it rock
     b.add("block3", [-8, 1.5, 0], { rot: [-Q, 0, 0] }, "sole");

@@ -27,7 +27,7 @@ const mechanism: Mechanism = {
     .step("First gear", "Push the axle through the long beam into the motor. Slide on the small gear, then the two-hole beam: it is the pointer, and starts pointing up.")
     .driveAxle(2, 2).gear(12, [2, Y0, 1], "in").pointer(2, 2, "inPtr")
     .step("Middle axle", "Put the big gear next to the beam, in mesh with the small one, then a small gear and a pointer in front of it. The bush at the back stops the axle sliding out. Turn the first pointer once: this one goes a third of the way, in the other direction.")
-    .axle(6, [5, Y0, 0.5]).bush([5, Y0, -2]).gear(36, [5, Y0, 1], "mid").gear(12, [5, Y0, 2]).pointer(5, 3, "midPtr")
+    .axle(6, [5, Y0, 0.5]).bush([5, Y0, -2]).gear(36, [5, Y0, 1], "mid").gear(12, [5, Y0, 2], "mid2").pointer(5, 3, "midPtr")
     .step("Output axle", "The bush in front of the beam holds the second big gear one layer out, in line with the second small gear. Set the three pointers upright, or as near as the teeth allow: a few degrees out is normal. After nine motor turns all three are back where they started.")
     .axle(6, [8, Y0, 0.5]).bush([8, Y0, -2]).bush([8, Y0, 1]).gear(36, [8, Y0, 2], "out").pointer(8, 3, "outPtr")
     .done("gear2", "Two-stage gear train", { pos: [-5, 16, 29], target: [5, 5.5, 1] }),

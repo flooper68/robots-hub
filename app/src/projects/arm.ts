@@ -59,7 +59,7 @@ const ZERO = `    motor.reset_relative_position(TURN, 0)                # straig
 
 export const arm = robot({
   id: "arm", name: "Robot arm", time: "about 75 min", level: "Advanced",
-  blurb: "It turns, lifts, reaches and grips, with one motor for each. Three heavy motors stay low down; only the light one rides on the arm.",
+  blurb: "It turns, lifts, reaches and grips, with one motor for each. Three of the motors stay low down, two of them heavy ones; only one light one rides on the arm.",
   build: b => {
     b.step("Base", "The hub stands on a wide plate. Its weight keeps the arm from tipping over.",
       ["Check that the hub is charged: its socket will be hard to reach behind the turning motor.", "Lay the yellow Base plate 11×19 on the table, a short side towards you. That side is the back.", "Hold the hub light matrix up, its large round button towards you: that is its back end. Push the 2 grey corner blocks into it, into the lowest and the highest hole of each column. Their other two pins point down.", "Press the hub with the blocks onto the middle of the plate. 4 rows of holes stay free in front of the hub, and 4 behind it, where the blocks stand."],

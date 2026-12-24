@@ -5,16 +5,29 @@ description: What Robots Hub is, what is in it, and where to start.
 
 Robots Hub is a workshop for one robotics kit, in the browser. Pick a robot, build it one part at a time, then program it in Python. There is nothing to install and no account.
 
-The kit is LEGO® Education SPIKE™ Prime: the core set (45678) and its expansion set (45681). You can use the workshop without owning it. With the kit on the table, the same steps build the real robot.
+You can use the workshop without owning the kit. With the kit on the table, the same steps build the real robot.
+
+## The kit
+
+It is LEGO® Education SPIKE™ Prime: beams, pins, axles and gears, a few motors and sensors, and a *hub*, the small computer that runs your program. The models here use two sets:
+
+- the [core set, 45678](https://education.lego.com/en-us/products/lego-education-spike-prime-set/45678/)
+- the [expansion set, 45681](https://education.lego.com/en-us/products/lego-education-spike-prime-expansion-set/45681/)
+
+LEGO Education stopped selling both on 30 June 2026. Some shops may still have them, and there are used ones. The maker's page about [the end of sales](https://education.lego.com/en-us/spike-update-2026/) says how long its own app will be supported.
+
+We are not affiliated with the LEGO Group in any way. LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this project.
 
 ## What is in it
 
 - **10 robots**: from a windmill with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
 - **50 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
-- **A course**: the same robots and mechanisms as 37 short lessons, in the order to learn them. See [how it is ordered](/docs/course/).
+- **A course**: the same robots and mechanisms as 37 short lessons, in the order to learn them. Each has a video of about a minute. See [how it is ordered](/docs/course/).
 - **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
-- **Libraries**: robots and mechanisms other people made, opened from a link. You can [make one with an agent](/docs/make-a-library/).
+- **Libraries**: robots and mechanisms other people made, opened from a link. You can [make one with an agent](/docs/make-a-library/), or [ask an agent for a program or a lesson](/docs/ask-an-agent/).
 - **All parts**: the elements of both sets, with their 3D shapes.
+
+The robots, in the order of the course:
 
 | Robot | Build steps | Parts | Motors | Sensor | Time |
 |---|---|---|---|---|---|
@@ -33,13 +46,13 @@ The times are rough estimates for building the real thing.
 
 ## What you need
 
-A computer with a current browser and WebGL. The app was laid out for a wide screen. On a phone you can look at robots, mechanisms and libraries, but the editors are cramped.
+A computer with a current browser that can show 3D pictures (WebGL). Nearly all can. The app was laid out for a wide screen. On a phone you can look at robots, mechanisms and libraries, but the editors are cramped.
 
-The first program run takes a moment, because the browser downloads a Python runtime. After that it is quick.
+The first program takes a moment to start, because the browser has to download Python. After that they start quickly.
 
 ## Where to go next
 
-- New here: [build the windmill](/docs/first-robot/), one of the smallest robots, or start the [course](/app/#/course).
+- New to this: [build the windmill](/docs/first-robot/), the robot with the fewest parts, or start the [course](/app/#/course).
 - Here for the code: [write and run a program](/docs/programs/).
 - About to trust the simulator: read [what it does not tell you](/docs/limits/) first.
 - Whose part shapes these are: [credits](/credits/).

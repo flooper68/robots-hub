@@ -58,7 +58,7 @@ const mechanism: Mechanism = {
     .step("One pin", "Push the smooth pin into the second hole from the left end of the arm. Hang a magenta beam on it by its end hole. Flick the beam: it swings. One pin is a hinge.")
     .beam(5, [X - ARM, Y0, 3], [0, 0, -Q], C.magenta, "hinged").add("pin", [X - ARM, Y0, 2.5], {}, "hinge")
     .step("Two pins", "Push two black pins into the last two holes at the right end. Press the other magenta beam onto both, so that it sticks out in line with the arm. Try to turn it on the arm: it won't. Two pins are a lock.")
-    .beam(5, [X + ARM, Y0, 3], [0, 0, 0], C.magenta, "locked").add("pin", [X + ARM, Y0, 2.5]).add("pin", [X + ARM + 1, Y0, 2.5], {}, "lock")
+    .beam(5, [X + ARM, Y0, 3], [0, 0, 0], C.magenta, "locked").add("pin", [X + ARM, Y0, 2.5], {}, "lock1").add("pin", [X + ARM + 1, Y0, 2.5], {}, "lock")
     .done("joint", "One pin or two", view(4, 6, 33)),
 };
 export default mechanism;

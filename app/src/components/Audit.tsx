@@ -4,6 +4,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { OBB } from "three/examples/jsm/math/OBB.js";
+import type { RelType } from "../kinematics/assemble";
 import { partName } from "../parts/catalog";
 import { PROJECTS } from "../projects";
 import type { Project } from "../projects/types";
@@ -65,11 +66,22 @@ function Check({ project, onResult }: { project: Project; onResult: (c: Clash[])
 
 const TEETH = new Set(["gear", "rack", "belt", "pulley"]); // parts that touch by design
 
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const SMALL = new Set(["pin", "longPin", "axlePin", "bush", "cable"]);
+const JOINT: Record<RelType, string> = { motor: "Motor", revolute: "Turns", cylindrical: "Turns and slides", prismatic: "Slides" };
+
 function ProjectAudit({ project }: { project: Project }) {
   const world = useMemo(() => new World(project, project.steps.length - 1), [project]);
   const [clashes, setClashes] = useState<Clash[] | null>(null);
   const m = world.mech;
-  const name = (b: number) => (m.members.get(b) ?? []).map(i => partName(project.placements[i])).slice(0, 3).join(", ") + ((m.members.get(b)?.length ?? 0) > 3 ? "…" : "");
+  // two gears are written down in both directions
+  const pairs = new Set(m.couplings.map(c => [c.driver, c.follower].sort((a, b) => a - b).join())).size;
+  /** The parts of a body, without the small ones that only hold it together. A motor is in both of its bodies: its housing in one, its rotor in the other. */
+  const name = (b: number, rotor = false) => {
+    const all = (m.members.get(b) ?? []).map(i => project.placements[i]), big = all.filter(p => !SMALL.has(p.part) && !(rotor && /^motor/.test(p.part)));
+    const names = [...new Set((big.length ? big : all).map(p => partName(p)))];
+    return names.slice(0, 4).join(", ") + (names.length > 4 ? ` and ${names.length - 4} more` : "");
+  };
   return (
     <section className="panel" style={{ marginBottom: 20 }}>
       <h2>{project.name}</h2>
@@ -80,11 +92,11 @@ function ProjectAudit({ project }: { project: Project }) {
         </Canvas>
       </div>
       <div>
-        <div className="eyebrow">Mechanism found from the connections</div>
-        <p>{m.bodies.length} rigid bodies, {m.joints.length} joints, {m.couplings.length} gear meshes, {m.wheels.filter(w => w.grounded).length} wheels on the floor.</p>
+        <div className="eyebrow">What can move, and on what</div>
+        <p>{count(m.bodies.length, "rigid body", "rigid bodies")}, {count(m.joints.length, "joint")}, {count(pairs, "pair of gears, racks or belts", "pairs of gears, racks or belts")}, {count(m.wheels.filter(w => w.grounded).length, "wheel")} on the floor.</p>
         <ul data-audit="joints" style={{ margin: "8px 0 0", paddingLeft: 18 }}>
           {m.joints.map((j, i) => (
-            <li key={i}><b>{j.type}{j.port ? ` (port ${j.port})` : ""}</b> along ({j.dir.toArray().map(v => v.toFixed(2)).join(", ")}): {name(j.parent)} → {name(j.child)}</li>
+            <li key={i} title={`${j.type}, along ${j.dir.toArray().map(v => v.toFixed(2)).join(", ")}`}><b>{JOINT[j.type]}{j.port ? `, port ${j.port}` : ""}:</b> {name(j.child, !!j.port)} <span className="muted">on {name(j.parent)}</span></li>
           ))}
         </ul>
       </div>

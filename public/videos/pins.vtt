@@ -1,0 +1,78 @@
+WEBVTT
+
+00:00.500 --> 00:05.089
+In a machine, some parts have to
+turn, and others have to hold still.
+
+00:05.485 --> 00:07.740
+The pins between them decide which.
+
+00:07.951 --> 00:10.935
+Two magenta beams are
+pinned to one black arm.
+
+00:11.243 --> 00:13.251
+The left beam hangs on one pin.
+
+00:13.417 --> 00:15.275
+The right beam is held by two.
+
+00:16.109 --> 00:18.046
+Now the motor turns the arm.
+
+00:18.294 --> 00:21.531
+The left beam turns on its
+pin and keeps hanging down.
+
+00:21.748 --> 00:23.593
+The right beam goes with the arm.
+
+00:24.601 --> 00:26.885
+Why can't the right beam turn on the arm?
+
+00:27.105 --> 00:30.024
+To turn on one pin, it would
+have to move the other.
+
+00:30.243 --> 00:32.177
+The arm holds that one still.
+
+00:32.346 --> 00:35.925
+So one pin is a hinge,
+and two pins are a lock.
+
+00:36.937 --> 00:38.368
+Go all the way round.
+
+00:38.499 --> 00:41.009
+At the one pin the bend keeps changing.
+
+00:41.201 --> 00:43.472
+At the two pins it stays at zero.
+
+00:45.268 --> 00:48.293
+Here are four beams with
+one pin in each corner.
+
+00:48.566 --> 00:50.708
+Push, and the square folds over.
+
+00:50.870 --> 00:53.728
+Three beams make a triangle, and it stays.
+
+00:54.007 --> 00:57.874
+To lean over like the square, its
+left beam would have to get longer.
+
+00:58.012 --> 00:58.962
+It can't.
+
+01:00.095 --> 01:00.905
+Try it:
+
+01:01.042 --> 01:03.254
+run the program called shake it.
+
+01:03.484 --> 01:07.836
+Say first which magenta beam will go on
+swinging when the motor has stopped.

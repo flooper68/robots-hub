@@ -59,7 +59,7 @@ const mechanism: Mechanism = {
       b.beam(15, [s > 0 ? mid - 5 : mid - 9, y, 0], [0, 0, 0], C.black, s > 0 ? "upper" : "lower")
         .add("rack", [mid, y, 1], { rot: [0, 0, s * Q], args: { n: 13 } }, s > 0 ? "upperRack" : "lowerRack")
         .add("axlePin", [mid - 5, y, 0.5]).add("axlePin", [mid + 5, y, 0.5])
-        .add("tbeam", [x, y, 1], s > 0 ? {} : { rot: [0, Math.PI, 0] }).pin([x + 2 * s, y, 0.5]).longPin([x, y, 1]);
+        .add("tbeam", [x, y, 1], s > 0 ? {} : { rot: [0, Math.PI, 0] }, s > 0 ? "rightT" : "leftT").pin([x + 2 * s, y, 0.5]).longPin([x, y, 1]);
     }
     b.step("Pinion", "Push the axle through the middle rail into the motor and slide the gear onto it, in between the racks. Nudge both racks until the teeth slip into each other. Both beams should still stick out the same one and a half holes. If one doesn't, pull the gear off, move that rack one tooth and try again. Then push one slider slowly along: the gear turns and the other slider goes the other way.").driveAxle(X, 1).gear(12, [X, Y0, 1], "in");
     b.step("Keepers", "Stand a five-hole beam in front of the racks on each side of the gear, at the 5th and 9th holes of the rails. Each is held by two long pins, with a one-hole spacer above the racks and one below. Now the racks can only go left and right.");
@@ -70,7 +70,7 @@ const mechanism: Mechanism = {
     b.step("Doors", "Stand a seven-hole beam on each T-beam: its lowest hole on the long pin, a black pin through the hole above. Pin a frame in front of it as the door, its bottom corner on the 5th hole of the left beam and on the 3rd of the right one, so that both doors are level. The two frames should meet in the middle. If they leave a gap, a rack is a tooth out: ease the gear forward out of the teeth, close the doors and slide it back.");
     for (const s of [-1, 1]) { // each upright starts on its own slider, so the right one stays clear of the lower rack
       const x = X + 4.5 * s, y = Y0 + s;
-      b.beam(7, [x, y, 2], [0, 0, Q], C.azure).pin([x, y + 1, 1.5])
+      b.beam(7, [x, y, 2], [0, 0, Q], C.azure, s < 0 ? "leftPost" : "rightPost").pin([x, y + 1, 1.5])
         .add("frame", [X + 2.5 * s, Y0 + 6, 3], { rot: [0, 0, Q], args: { l: 7, w: 5 } }, s < 0 ? "left" : "right")
         .pin([x, Y0 + 3, 2.5]).pin([x, Y0 + 5, 2.5]);
     }

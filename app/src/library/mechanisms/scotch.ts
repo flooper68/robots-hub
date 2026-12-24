@@ -62,9 +62,9 @@ const mechanism: Mechanism = {
       .step("Yoke", "Build this flat on the table. Lay the two Beam 7s side by side, one hole apart. Lay the L-beam on them with its long leg along the left one and its short leg across the top: two pins in the left beam, one in the right. Pin a Beam 3 across the bottom. Now the two can't fold or come closer. Pin the T-beam to the middle of the right one with three pins, and the Beam 11 behind its stem with two.")
       .beam(7, [SLOT - 1, Y0 - 3, 2], [0, 0, Q], C.azure, "left").beam(7, [SLOT + 1, Y0 - 3, 2], [0, 0, Q], C.azure, "yoke");
     // the L-beam's short leg crosses the slot at the top, its long one lies on the left beam: that corner is stiff, so a plain Beam 3 closes the bottom
-    b.add("lbeam", [SLOT - 1, Y0 + 3, 3], { rot: [Math.PI, 0, 0], args: { a: 3, b: 5, color: C.azure } }).beam(3, [SLOT - 1, Y0 - 3, 3], [0, 0, 0], C.yellow);
+    b.add("lbeam", [SLOT - 1, Y0 + 3, 3], { rot: [Math.PI, 0, 0], args: { a: 3, b: 5, color: C.azure } }, "yokeTop").beam(3, [SLOT - 1, Y0 - 3, 3], [0, 0, 0], C.yellow, "yokeLow");
     for (const [x, y] of [[-1, 3], [-1, -1], [1, 3], [-1, -3], [1, -3]]) b.pin([SLOT + x, Y0 + y, 2.5]);
-    b.add("tbeam", [SLOT + 1, Y0, 3], { args: { color: C.yellow } });
+    b.add("tbeam", [SLOT + 1, Y0, 3], { args: { color: C.yellow } }, "yokeTee");
     for (const y of [-1, 0, 1]) b.pin([SLOT + 1, Y0 + y, 2.5]);
     b.beam(11, [SLOT + 2, Y0, 2], [0, 0, 0], C.magenta, "arm").pin([SLOT + 2, Y0, 2.5]).pin([SLOT + 3, Y0, 2.5]);
     return b

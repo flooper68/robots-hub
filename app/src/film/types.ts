@@ -1,0 +1,41 @@
+import type { ReactNode } from "react";
+import type { Readout } from "../library/mechanisms";
+import type { World } from "../sim/World";
+
+/** When an action happens: at the start of these words in the scene's narration (or at the scene's start), plus some seconds. */
+interface When { on?: string; wait?: number }
+export interface Label { /** A tagged part of a mechanism, or a component's ref on a robot. */ tag: string; text: string; /** Where on the part, in its own holes. */ hole?: [number, number, number]; /** From the point to the label, in pixels. */ by?: [number, number] }
+export interface Look { /** Look at this part; without it, at the whole model. */ tag?: string; /** A place on that part, or without a tag, how far beside the model's middle (in holes). */ hole?: [number, number, number]; /** 1.12 shows the whole model; 2 is close. */ zoom?: number; /** Let a robot drive through the picture; without this the camera goes with it. */ still?: boolean; /** Degrees round and up, added to the model's own view. */ az?: number; el?: number; over?: number }
+export type Act = When & {
+  turn?: { port?: string; to: number; over?: number; steady?: boolean };
+  program?: string | number;
+  reset?: true;
+  label?: Label | Label[]; unlabel?: true;
+  focus?: string[] | null;
+  big?: ReactNode | null;
+  look?: Look;
+  code?: { file?: string; text: string } | null; mark?: number[];
+  /** The live numbers: all of them, or only those with these names. */
+  readouts?: boolean | string[];
+  /** Show a model as it is after this build step. */
+  step?: number;
+  /** How much of a card is shown. */
+  reveal?: number;
+  tryit?: ReactNode;
+  // in the app
+  /** Stops the film if this isn't on the page now, so that the words are true. */
+  see?: string;
+  go?: string; point?: string; click?: string; zoom?: string | null; type?: string; key?: string; drag?: { sel: string; to: number; over?: number }; wheel?: { sel: string; by: number };
+};
+export interface Scene {
+  say: string;
+  /** Silence after the words, in seconds. */
+  hold?: number;
+  /** "mech:gear", "robot:rover", "app" (the workshop itself), or "card". Stays until another is named. */
+  show?: string;
+  /** `t`: seconds since the scene began, for drawings that move. */
+  card?: (reveal: number, t: number) => ReactNode;
+  acts?: Act[];
+}
+export interface Video { id: string; kicker: string; title: string; reads?: (w: World) => Readout[]; scenes: Scene[] }
+export interface Timing { scenes: { start: number; end: number; sentences: { start: number; end: number; text: string }[] }[]; seconds: number }

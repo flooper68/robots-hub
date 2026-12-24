@@ -1,0 +1,81 @@
+WEBVTT
+
+00:00.500 --> 00:04.954
+One repository, the folder with
+all the code, holds two things.
+
+00:05.160 --> 00:07.316
+The site is the pages you read:
+
+00:07.406 --> 00:10.078
+the landing page, the docs and the credits.
+
+00:10.360 --> 00:12.553
+The app is the workshop itself.
+
+00:13.429 --> 00:18.578
+Both are built into one folder called
+dist, and that folder is served as files.
+
+00:18.916 --> 00:21.303
+One small program runs on the server.
+
+00:21.568 --> 00:25.001
+Agents use it to make libraries,
+and it sends the videos.
+
+00:25.774 --> 00:29.962
+In the app, follow a robot through
+the folders of app, source.
+
+00:30.238 --> 00:32.305
+Projects says where its parts are.
+
+00:32.580 --> 00:35.792
+Parts knows the shape of each
+one, and where it can connect.
+
+00:36.522 --> 00:39.617
+Kinematics finds out what
+can turn, and moves it.
+
+00:39.770 --> 00:41.664
+Sim is the pretend hub:
+
+00:41.799 --> 00:45.173
+it runs the Python program, and
+the physics where it is needed.
+
+00:45.855 --> 00:50.383
+Then scene draws it, and screens puts
+the buttons and lists around it.
+
+00:50.849 --> 00:52.603
+And this is what comes out:
+
+00:52.660 --> 00:54.080
+the page of the buggy.
+
+00:55.422 --> 00:56.826
+So where do you start?
+
+00:56.994 --> 00:59.429
+To change a robot, look in projects.
+
+00:59.573 --> 01:02.382
+For a mechanism or a
+lesson, look in library.
+
+01:02.604 --> 01:06.892
+For these pages, look in the docs
+folder, inside source and content.
+
+01:07.735 --> 01:08.549
+Try it:
+
+01:08.662 --> 01:11.716
+open the buggy's file and
+its page side by side.
+
+01:11.870 --> 01:13.741
+Find a sentence that is in both.

@@ -3,13 +3,15 @@ title: Make your own plan
 description: Put parts together in the browser, write the steps, and keep the plan in a file.
 ---
 
-A plan is a robot of your own: parts, build steps and a program. It opens in the same screens as the four built-in robots.
+A plan is a robot of your own: parts, build steps and a program. It opens in the same screens as the 10 built-in robots.
 
 ![The plan editor: parts on the left, a windmill on the table with blue rings on the free holes, build steps on the right](../../assets/plan-editor.png)
 
 ## Start
 
-Open [Robots](/app/#/build) and press **New plan**. Start from an empty table, from the hub, or from a copy of a built-in robot. **Copy to your plans** on a robot's page does the same. The original stays as it is.
+The quickest way to learn the editor is to change something that works: copy the windmill and give it longer sails, or another colour.
+
+Open [Robots](/app/#/build) and press **New plan**. Start from an empty table, from the hub, or from a copy of a built-in robot. **Copy to your plans** on a robot's page does the same. The original stays as it is. What a copy leaves out is [at the end of this page](#what-it-cant-do).
 
 ## Add parts
 
@@ -17,7 +19,7 @@ Open [Robots](/app/#/build) and press **New plan**. Start from an empty table, f
 2. Blue rings show where it fits. Point at one and the part snaps to it.
 3. Click to put it there. Pins and bushes stay in your hand, so you can place several. **Esc** puts them away.
 
-A beam needs a pin to hang on, and a gear needs an axle, so those go in first. Anything can also be laid on the table.
+A beam needs a pin to hang on, and a gear needs an axle, so those go in first. For example, to put a gear on a motor: the motor, then an axle in its cross hole, then the gear on the axle. Anything can also be laid on the table.
 
 | Key | With a part in your hand | With a part selected |
 |---|---|---|
@@ -42,6 +44,10 @@ New parts go into the step selected on the right. Parts of later steps are drawn
 
 **Build it** opens the plan in the step player.
 
+## Write the program
+
+**Exit** takes you from the editor to the plan's own page. Choose **Program** in the sidebar there. A new plan with a motor starts with a program that turns the motor once. [Write and run a program](/docs/programs/) explains the rest.
+
 ## What gets checked
 
 The button at the top right of the model says whether the plan holds together. It reports:
@@ -49,7 +55,7 @@ The button at the top right of the model says whether the plan holds together. I
 - pins that aren't in a hole, and round pins in cross holes
 - parts that aren't joined to the rest, or are in the same place as another part
 - motors and sensors without a port, or sharing one
-- more parts than the two sets have
+- more parts than the core set and the expansion set have together
 
 A plan with problems can still be saved, built and exported.
 
@@ -62,7 +68,7 @@ Plans are saved in this browser as you work, in its local storage. Nothing is se
 ## What it can't do
 
 - It doesn't draw cables for new motors. In a copied robot the cables stay where they were, even if you move the motor.
-- A copy leaves out scenery, such as the forklift's pallet and the rover's box.
+- A copy leaves out scenery, such as the forklift's pallet and the rover's box, and keeps only the robot's first program. Plans have no gravity or contact, so a copy of the walker moves its legs but doesn't walk.
 - Only parts whose connectors the simulator knows are on the list.
 - The checks are about how parts connect. [The simulator doesn't tell you everything](/docs/limits/).
 

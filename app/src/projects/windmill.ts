@@ -60,8 +60,8 @@ phaseGears(P);
 const PRE = "from hub import port, light_matrix\nimport motor, runloop\n\n";
 const SPIN = `${PRE}async def main():
     light_matrix.write("ON")
-    motor.run(port.B, 300)          # the motor: 300° a second
-    await runloop.sleep_ms(3000)    # the sails: 900° a second, three times as fast
+    motor.run(port.B, 300)          # the motor's speed, in degrees a second
+    await runloop.sleep_ms(3000)    # the time, in thousandths of a second
     motor.stop(port.B)
 
 runloop.run(main())
@@ -153,7 +153,7 @@ export const windmill: Project = {
     { title: "Program it", program: true, goal: "Spin the sails.", do: ["Keep your fingers out of the sails.", "Press Run.", "Try a faster speed."], tip: "A windmill that grinds corn works the other way round: the wind turns its big sails slowly, and gears turn the millstone faster." },
   ],
   programs: [
-    { id: "W01", title: "Spin the sails", type: "Program", needs: "", desc: "Run the motor for three seconds.", goal: "The sails go round about seven and a half times while the motor turns two and a half times.", ideas: ["motor.run", "sleep_ms"], uses: [{ sig: "motor.run(port.B, velocity)", desc: "keep turning until stopped" }], code: SPIN },
+    { id: "W01", title: "Spin the sails", type: "Program", needs: "", desc: "Run the motor for three seconds.", goal: "The sails go round about seven times while the motor turns a little less than two and a half times.", ideas: ["motor.run", "sleep_ms"], uses: [{ sig: "motor.run(port.B, velocity)", desc: "keep turning until stopped" }], code: SPIN },
     { id: "W02", title: "Count the turns", type: "Program", needs: "", desc: "Turn the sails exactly once, three times.", goal: "Watch the azure Beam 2 at the front: it comes back to the same place each time.", ideas: ["for", "run_for_degrees"], uses: [{ sig: "motor.run_for_degrees(port.B, degrees, velocity)", desc: "120 motor degrees = 360 sail degrees" }], code: COUNT },
     { id: "W03", title: "Speed ramp", type: "Sandbox", needs: "", desc: "Five speeds, each faster than the last, then stop.", goal: "Show the speed on the light matrix, in hundreds of degrees a second.", ideas: ["range", "variables"], uses: [{ sig: "range(100, 901, 200)", desc: "100, 300, 500, 700, 900" }], code: RAMP },
   ],

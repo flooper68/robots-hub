@@ -1,21 +1,21 @@
 ---
 title: Make a library with an agent
-description: An agent builds robots and mechanisms, checks them, and gives you a link. In a chat app, in the page with WebMCP, or on your computer.
+description: An agent builds robots and mechanisms, checks them, and gives you a link. In a chat app, in your browser, or on your computer.
 ---
 
-A library is a collection of robots and mechanisms with a name. You can make one in the app or have an agent make it, and share it as a link. Nobody needs an account.
+An agent is an AI program that can use tools. A library is a collection of robots and mechanisms with a name. You can make one in the app or have an agent make it, and share it as a link. Robots Hub needs no account.
 
-There are three ways to let an agent build:
+Without an agent, [make one from your own things](#make-one-from-your-own-things). There are three ways to let an agent build. If you are not sure, take the first: there is nothing to install. The chat app does need an account of its own, and that has an age limit. Claude is for people of 18 and over. ChatGPT is from 13, with a parent's permission. With a child, do this part together, on the adult's account.
 
 | Where | What you need | Where the result is |
 |---|---|---|
-| [In a chat app](#in-a-chat-app) | Claude, or another app that takes an MCP server by its address | A library on this site, with a link |
-| [In the page](#in-the-page-webmcp) | A browser with WebMCP and an agent | Your own things, in that browser |
+| [In a chat app](#in-a-chat-app) | Claude, or another chat app that can connect to tools by their address (an MCP server) | A library on this site, with a link |
+| [In the page](#in-the-page-webmcp) | A browser that lets an agent use a page's tools (WebMCP). Few do so far | Your own things, in that browser |
 | [On your computer](#on-your-computer) | An agent that can run commands, and Node.js | A file on your computer, and a link |
 
 The tools are the same everywhere. With them the agent can:
 
-- copy one of the 50 mechanisms and 10 robots of the app, and change it
+- copy one of the 50 mechanisms and 10 robots of the app, and change it (a copied robot comes without its scenery, and without gravity and contact)
 - find out where a part fits, and put it there
 - check what isn't joined, and what is in the same place as something else
 - turn a motor and read what moves, how far, and what gets in the way
@@ -24,15 +24,15 @@ The tools are the same everywhere. With them the agent can:
 
 ## In a chat app
 
-The address of the MCP server is:
+An MCP server is an address where an agent finds tools it can use. The one for Robots Hub is:
 
 ```
 https://robots.flooper.me/mcp
 ```
 
-**Claude.** Open **Connectors**, press **Add**, then **Add custom connector**. Give it a name and paste the address. It needs no sign-in. In a team, an owner adds it in the organization's settings. [Claude's help page](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp) has the details.
+**Claude.** Open **Connectors**, press **Add**, then **Add custom connector**. Paste the address, press **Continue**, and check the name. The sign-in method is **No sign-in**. Then press **Add**. In a team, an owner adds it in the organisation's settings. [Claude's help page](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp) has the details.
 
-**ChatGPT.** Custom MCP servers depend on the plan. Where yours has them, open **Settings**, then **Plugins**, press the plus, and choose **Add custom MCP server**. [OpenAI's help page](https://help.openai.com/en/articles/12584461) says which plans.
+**ChatGPT.** In December 2026, OpenAI's help page lists custom MCP servers only for the Business, Enterprise and Edu plans, on the web. A personal account may not have them. Where yours does, open **Plugins**, press the plus, and choose **Add custom MCP server**. [The help page](https://help.openai.com/en/articles/12584461) has the details.
 
 **Claude Code and Codex.** One command:
 
@@ -44,7 +44,9 @@ claude mcp add --transport http robots-hub https://robots.flooper.me/mcp
 codex mcp add robots-hub --url https://robots.flooper.me/mcp
 ```
 
-Then ask: "Use Robots Hub to make me a library with three gear trains with different ratios."
+Then ask: "Use Robots Hub to make me a library with three pairs of gears, each with a different speed."
+
+[Programs and lessons with an agent](/docs/ask-an-agent/) shows what else to ask for: a program for a robot, or a lesson of your own.
 
 The agent gives you a link early on. It stays the same while the agent works: open it, and press **Check for changes** to see more.
 
@@ -100,7 +102,7 @@ Read https://robots.flooper.me/agent/guide.md and make me a library with …
 
 [The guide](https://robots.flooper.me/agent/guide.md) tells it about a small tool, one file that it downloads and runs. The tool changes only library files, and it sends nothing anywhere. It is in [the repository](https://github.com/flooper68/robots-hub/tree/main/app/agent) with the rest of the code.
 
-The same file also runs as an MCP server on your own computer:
+The same file also runs as an MCP server on your own computer. Download [robots-hub.mjs](https://robots.flooper.me/agent/robots-hub.mjs), and put its full path in this command:
 
 ```bash
 claude mcp add robots-hub -- node /full/path/robots-hub.mjs mcp
@@ -108,13 +110,13 @@ claude mcp add robots-hub -- node /full/path/robots-hub.mjs mcp
 
 ## Make one from your own things
 
-Press **Make a library** in [Libraries](/app/#/libraries), and choose which of your plans and mechanisms go in. **Copy link** gives you a link, **Save file** a file.
+First make a [plan](/docs/make-a-plan/) or a [mechanism](/docs/make-a-mechanism/). Then press **Make a library** in [Libraries](/app/#/libraries). The button is grey until you have made something. Choose which of your plans and mechanisms go in. **Copy link** gives you a link, **Save file** a file.
 
 ## Share it
 
 A library that an agent made on this site has a short link already. For the others there are two ways.
 
-**In a link.** The whole library is in the link itself, after the `#`. Browsers don't send that part to a server, so only the people who have the link can see it. One mechanism takes about a thousand characters. Chat apps can cut links that are much longer than 8,000.
+**In a link.** The whole library is in the link itself, after the `#`. Browsers don't send that part to a server, so only the people who have the link can see it. One mechanism takes about 2,000 to 4,000 characters. Chat apps can cut links that are much longer than 8,000, so for more than three or four mechanisms a file is safer.
 
 **As a file.** Put the file in a public GitHub repository, or anywhere else that lets other websites read it, and share its address. People paste it into [Libraries](/app/#/libraries). When you change the file, they get the new version with **Check for changes**.
 
@@ -124,7 +126,7 @@ A link shows what is in the library, who says they made it, and where it comes f
 
 You can try everything in it, but not change it. **Copy to yours** makes a copy that you can.
 
-Programs in a library were written by somebody else, and nobody here has checked them. They run only when you press Run. They run in the page, so they can read what Robots Hub has saved in your browser. **Edit code** shows what a program does.
+Programs in a library were written by somebody else, and nobody here has checked them. They run only when you press Run. They run in the page, so they can read what Robots Hub has saved in your browser. **See the code** on a robot, or **Edit code** on a mechanism, shows what a program does.
 
 ## What it can't do
 

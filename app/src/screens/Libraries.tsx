@@ -47,7 +47,7 @@ function WithAgent() {
       {way === "address" && <>
         <ol className="ways">
           <li>Copy the address of Robots Hub's MCP server.<Copy text={SERVER} done="Address copied." /></li>
-          <li>In Claude, open <b>Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>, and paste it. It needs no sign-in. Other apps that take an MCP server by its address work too.</li>
+          <li>In Claude, open <b>Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>, paste it, and press <b>Continue</b>. The sign-in method is <b>No sign-in</b>. Other apps that take an MCP server by its address work too.</li>
           <li>Ask for something.<Copy text="Use Robots Hub to make me a library with " show="Use Robots Hub to make me a library with …" done="Copied. Paste it and say what you want." /></li>
         </ol>
         <p className="muted small">The agent gives you a link. The library is kept on this site, and deleted when nobody opens it for 180 days. <a href="/docs/make-a-library/#in-a-chat-app">More about this</a></p>

@@ -1,8 +1,8 @@
 // The landing page's 3D forklift: the workshop's own model (public/landing/forklift.glb) and one recorded run of its
 // program (src/data/forklift-run.json). Both come from scripts/landing/export-model.mjs. 1 unit = 1 hole = 8 mm.
 import {
-  AmbientLight, CanvasTexture, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera,
-  PCFShadowMap, PlaneGeometry, PMREMGenerator, Quaternion, RepeatWrapping, Scene, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer, type Object3D,
+  AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, Group, HemisphereLight, Matrix3, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera,
+  PCFShadowMap, PlaneGeometry, PMREMGenerator, Quaternion, RepeatWrapping, Scene, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -12,10 +12,45 @@ import run from '../data/forklift-run.json';
 
 export { run };
 const POSE = 7;
+/** The most pixels a view draws. On a large or very dense screen the picture is scaled up from this. */
+const PIXELS = 3.6e6;
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const nameOf = (o: Object3D) => String(o.userData.name ?? o.name);
+
+/** One mesh for each colour in a build step, instead of one for each part: far fewer draw calls for the same picture. */
+function merge(root: Group) {
+  root.updateMatrixWorld(true);
+  const groups: Object3D[] = [], v = new Vector3();
+  root.traverse(o => { if (nameOf(o).startsWith('step:')) groups.push(o); });
+  for (const group of groups) {
+    const back = group.matrixWorld.clone().invert(), byMaterial = new Map<Material, Mesh[]>();
+    group.traverse(o => { const m = o as Mesh; if (m.isMesh) byMaterial.set(m.material as Material, [...(byMaterial.get(m.material as Material) ?? []), m]); });
+    group.clear();
+    for (const [material, meshes] of byMaterial) {
+      const vertices = meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0), corners = meshes.reduce((n, m) => n + m.geometry.index!.count, 0);
+      const position = new Float32Array(vertices * 3), normal = new Float32Array(vertices * 3), index = new Uint32Array(corners);
+      let first = 0, corner = 0;
+      for (const m of meshes) {
+        const at = back.clone().multiply(m.matrixWorld), turn = new Matrix3().getNormalMatrix(at), { position: p, normal: n } = m.geometry.attributes, tri = m.geometry.index!;
+        const flip = at.determinant() < 0;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(at).toArray(position, (first + i) * 3);
+          v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize().toArray(normal, (first + i) * 3);
+        }
+        for (let i = 0; i < tri.count; i++) index[corner + i] = first + tri.getX(flip ? i - (i % 3) + 2 - (i % 3) : i);
+        first += p.count; corner += tri.count;
+      }
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3)).setIndex(new BufferAttribute(index, 1));
+      group.add(new Mesh(geometry, material));
+    }
+  }
+  return root;
+}
+
 let loading: Promise<Group> | undefined;
-const load = () => (loading ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/landing/forklift.glb').then(g => g.scene));
+const load = () => (loading ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/landing/forklift.glb').then(g => merge(g.scene)));
 
 export interface Forklift { root: Group; bodies: Map<string, Object3D>; steps: Map<string, Object3D[]> }
 
@@ -23,7 +58,7 @@ async function forklift(): Promise<Forklift> {
   const root = (await load()).clone(true);
   const bodies = new Map<string, Object3D>(), steps = new Map<string, Object3D[]>();
   root.traverse(o => {
-    const [kind, id] = String(o.userData.name ?? o.name).split(':');
+    const [kind, id] = nameOf(o).split(':');
     if (kind === 'body') bodies.set(id, o);
     if (kind === 'step') steps.set(id, [...(steps.get(id) ?? []), o]);
     if ((o as Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; }
@@ -106,15 +141,20 @@ export async function createStage(canvas: HTMLCanvasElement, options: {
   // one finger still scrolls the page up and down; sideways turns the model
   canvas.style.touchAction = 'pan-y';
 
-  let frame = 0, last = 0, visible = false, touched = false;
-  const stage: Stage = { model, scene, camera, controls, renderer, onFrame: null, draw() { if (!frame && visible && !document.hidden) { last = 0; frame = requestAnimationFrame(tick); } } };
+  let frame = 0, last = 0, visible = false, touched = false, eased = 1, slow = 0, ticking = false;
+  const stage: Stage = { model, scene, camera, controls, renderer, onFrame: null, draw() { if (!frame && visible && !document.hidden) { if (!ticking) last = 0; frame = requestAnimationFrame(tick); } } };
   function tick(now: number) {
-    frame = 0;
+    frame = 0; ticking = true;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
+    // a computer that can't keep up gets a coarser picture, not a jerky one
+    slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 12 && eased > 0.5) { eased *= 0.75; slow = 0; resize(); }
     const more = stage.onFrame?.(dt) ?? false, moving = controls.update();
     renderer.render(scene, camera);
-    if ((more || moving) && visible && !document.hidden) frame = requestAnimationFrame(tick);
+    // moving the camera has already asked for the next frame, through the controls' change event
+    if ((more || moving) && !frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
+    ticking = false;
   }
   controls.addEventListener('change', stage.draw);
   controls.addEventListener('start', () => { touched = true; });
@@ -122,7 +162,7 @@ export async function createStage(canvas: HTMLCanvasElement, options: {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
     const { x = 0, y = 0, back = 1 } = options.offset?.(w, h) ?? {};
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(PIXELS / (w * h))) * eased);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     if (!touched) camera.position.copy(controls.target).addScaledVector(offset, back);
@@ -130,8 +170,10 @@ export async function createStage(canvas: HTMLCanvasElement, options: {
     stage.draw();
   };
   new ResizeObserver(resize).observe(canvas);
-  new IntersectionObserver(entries => { visible = entries.at(-1)!.isIntersecting; stage.draw(); }, { rootMargin: '100px' }).observe(canvas);
   document.addEventListener('visibilitychange', stage.draw);
   resize();
+  // the shaders are made off the main thread, before the first frame needs them
+  await renderer.compileAsync(scene, camera);
+  new IntersectionObserver(entries => { visible = entries.at(-1)!.isIntersecting; stage.draw(); }, { rootMargin: '100px' }).observe(canvas);
   return stage;
 }
