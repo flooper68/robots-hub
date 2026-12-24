@@ -72,9 +72,10 @@ export class Robot extends Build {
    *
    * `hub: 2` puts the hub, and nothing else, 2 holes further forward. Its back is then right in front of the point
    * between the drive wheels, (-4, 0), which stays where it is when the robot turns on the spot. The hub's middle is
-   * then at x = 2, and it covers the insides of the beams up to x = 7.
+   * then at x = 2, and it covers the insides of the beams up to x = 7. Only with 56 mm wheels.
    */
   base({ wheel = 56, front = true, hub = 0 }: { wheel?: 56 | 88; front?: boolean; hub?: 0 | 2 } = {}): number {
+    if (hub && wheel !== 56) throw new Error("base: with 88 mm wheels the hub stays at 0, or a pin of the hub and one of a front leg want the same hole");
     const y = wheel / 16, sides = [-1, 1], black = PLASTIC.black;
     this.step("Pins in the hub", "The hub is the body. Pins along its sides will hold the frame.",
       ["Lay the hub flat, light matrix up, the Bluetooth button to the front.", "Push 4 black pins into each long side: the lowest hole of each corner column, and the low hole between the column and the middle."],
@@ -96,7 +97,7 @@ export class Robot extends Build {
     if (!front) return y;
     this.step("Front wheels", "Two small wheels that turn freely keep the front up.",
       [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
-        `From the inside, push the long end of a long pin through the front hole of the beam and the leg's corner hole, up to the ring. Hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its short end: a second leg.`,
+        `From the inside, push the long end of a smooth long pin through the front hole of the beam and the leg's corner hole, up to the ring. Hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its short end: a second leg.`,
         "Slide a small wheel onto an Axle 6 between two half bushes, at one end.", "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end.", "Do the same on the other side."],
       { check: "All four wheels touch the table, and the small ones spin freely without sliding out.", tip: "<b>Free wheels</b> sit on axles in round holes, so they spin by themselves as the robot rolls. Two legs hold the axle in two places, so it can't lean. When it turns on the spot they have to skid a little: that is why they are small and narrow." });
     for (const s of sides) {
