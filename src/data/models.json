@@ -41,6 +41,16 @@
    "motors": 1
   },
   {
+   "id": "grill",
+   "name": "Turning grill",
+   "about": "One motor turns three skewers through a row of gears, and the hub's lights glow like coals under them.",
+   "level": "Beginner",
+   "time": "about 25 min",
+   "parts": 42,
+   "steps": 7,
+   "motors": 1
+  },
+  {
    "id": "forklift",
    "name": "Forklift",
    "about": "Finds a box with its distance sensor, slides its forks under the pallet, lifts it and carries it away.",

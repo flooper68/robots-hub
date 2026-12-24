@@ -57,11 +57,21 @@ def _write(text, intensity=100, time_per_character=500):
     text = str(text)
     # it can be waited for, like on the hub: until a longer text has run through
     return _sim.sleep(time_per_character * len(text) if len(text) > 1 else 0)
+def _set_pixel(x, y, intensity):
+    if x not in range(5) or y not in range(5):
+        raise ValueError("x and y go from 0 to 4")
+    _sim.light(int(y) * 5 + int(x), int(intensity))
+def _show(pixels):
+    pixels = [int(p) for p in pixels]
+    if len(pixels) != 25:
+        raise ValueError("show() needs 25 numbers, one for each light")
+    _sim.show(",".join(map(str, pixels)))
 light_matrix = types.SimpleNamespace(
     write=_write,
     clear=lambda: _sim.clear(),
     show_image=lambda image: _sim.write("img:" + str(image)),
-    set_pixel=lambda x, y, intensity: None,
+    set_pixel=_set_pixel,
+    show=_show,
     set_orientation=lambda top: _orient(top),
     get_orientation=lambda: int(_sim.top()),
 )
@@ -209,7 +219,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
 `);
   const P = (p: string) => p as Port;
   py.registerJsModule("_sim", {
-    write: (t: string) => sim.write(t), clear: () => sim.clear(), orient: (top: number) => sim.orient(top), top: () => sim.top, beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
+    write: (t: string) => sim.write(t), clear: () => sim.clear(), light: (i: number, bright: number) => sim.light([[i, bright]]), show: (list: string) => sim.light(list.split(",").map((b, i) => [i, +b])), orient: (top: number) => sim.orient(top), top: () => sim.top, beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
     run: (p: string, v: number, acc?: number) => sim.run(P(p), v, { acc }), stop: (p: string) => sim.stop(P(p)),
     runForDegrees: (p: string, d: number, v: number, acc?: number, dec?: number) => sim.runForDegrees(P(p), d, v, { acc, dec }),
     runForTime: (p: string, ms: number, v: number, acc?: number) => sim.runForTime(P(p), ms, v, { acc }),

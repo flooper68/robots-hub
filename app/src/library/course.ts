@@ -36,7 +36,7 @@ export const COURSE: Unit[] = [
     id: "gears", title: "Gears", about: "Wheels with teeth, so they can't slip. Count the teeth to know how fast they turn.",
     lessons: [
       { id: "ratio", title: "Slower and stronger, faster and weaker", goal: "A gear with three times the teeth of the one that drives it turns three times slower, with three times the turning force.", mechanisms: ["gear", "gearup"], robots: ["windmill"] },
-      { id: "direction", title: "Which way round", goal: "Two gears that touch turn opposite ways. One more in between changes the direction again, but not the speed.", mechanisms: ["idler", "ladder"], robots: [] },
+      { id: "direction", title: "Which way round", goal: "Two gears that touch turn opposite ways. One more in between changes the direction again, but not the speed.", mechanisms: ["idler", "ladder"], robots: ["grill"] },
       { id: "trains", title: "Gears on top of gears", goal: "Two pairs of gears multiply: three times slower, and three times slower again, is nine times slower.", mechanisms: ["gear2", "odometer", "clock"], robots: [] },
       { id: "letting-go", title: "Letting go", goal: "A clutch joins two turning parts, and slips when the load is too big, before something breaks.", mechanisms: ["clutch"], robots: [] },
     ],

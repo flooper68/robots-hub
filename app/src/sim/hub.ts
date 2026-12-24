@@ -69,6 +69,8 @@ export class SimHub {
   motors: Partial<Record<Port, Motor>> = {};
   pairs = new Map<number, [Port, Port]>();
   matrix = "";
+  /** How bright each of the 25 lights is, 0 to 100, row by row from the top left. Null while the matrix shows text or nothing. */
+  pixels: number[] | null = null;
   /** Which side of the hub is the top of the light matrix: 0 the end with the USB socket, 1 right, 2 the other end, 3 left. */
   top = 0;
   log: string[] = [];
@@ -227,8 +229,14 @@ export class SimHub {
   }
   resetYaw(angle = 0) { this.yawZero = (this.devices.tilt?.()[0] ?? 0) - angle / 10; }
   private yawZero = 0;
-  write(text: string) { this.matrix = String(text); this.emit(); this.onEvent?.({ type: "write", text: String(text) }); }
-  clear() { this.matrix = ""; this.emit(); }
+  write(text: string) { this.matrix = String(text); this.pixels = null; this.emit(); this.onEvent?.({ type: "write", text: String(text) }); }
+  clear() { this.matrix = ""; this.pixels = null; this.emit(); }
+  /** Set all 25 lights, or some of them: the others keep what they have. Takes the place of a text. */
+  light(lights: [i: number, bright: number][]) {
+    const p = this.pixels ? [...this.pixels] : Array<number>(25).fill(0);
+    for (const [i, bright] of lights) p[i] = Math.max(0, Math.min(100, bright));
+    this.matrix = ""; this.pixels = p; this.emit();
+  }
   orient(top: number) { this.top = ((Math.round(top) % 4) + 4) % 4; this.emit(); }
   print(text: string) { this.log.push(text); this.emit(); }
   sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
@@ -250,6 +258,6 @@ export class SimHub {
   reset() {
     this.stopAll();
     for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0 });
-    this.time = 0; this.yawZero = 0; this.matrix = ""; this.top = 0; this.log = []; this.emit();
+    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.emit();
   }
 }

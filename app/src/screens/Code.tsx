@@ -416,12 +416,13 @@ function Clock({ world, idle }: { world: World; idle: boolean }) {
 }
 
 function Matrix({ world }: { world: World }) {
-  const [m, setM] = useState(world.hub.matrix);
+  const [m, setM] = useState(world.hub.matrix), [lights, setLights] = useState(world.hub.pixels);
   useEffect(() => {
-    const on = () => setM(world.hub.matrix);
+    const on = () => { setM(world.hub.matrix); setLights(world.hub.pixels); };
     world.hub.listeners.add(on);
     return () => { world.hub.listeners.delete(on); };
   }, [world]);
+  if (lights) return <div className="matrix lights" role="img" aria-label="Hub light matrix, lights set one by one">{lights.map((b, i) => <i key={i} style={{ opacity: 0.12 + (0.88 * b) / 100 }} />)}</div>;
   return m ? <div className="matrix" aria-label="Hub light matrix">{m}</div> : null;
 }
 
