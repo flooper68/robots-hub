@@ -111,6 +111,11 @@ runloop.run(main())
     { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
     { s: 4, text: "Five lines, five corners: a star" },
   ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
+  robot("rickshaw", [
+    { s: 3.6, text: "The rider pedals while the rickshaw rolls", acts: [rate(1), steady(640, 3.3, 0.2)] },
+    { s: 3.4, text: "The motor turns the back axle", acts: [again, { step: 4 }, { look: { zoom: 2.2, hole: [0.8, 1.6, -2], az: 100, el: -4, over: 0 } }, steady(720, 3.3, 0), then(1.6, "A belt turns the pedals along with it"), { wait: 1.6, label: { tag: "belt@4", hole: [1.2, 1.4, 0], text: "Belt", by: [120, -150] } }] },
+    { s: 3.6, text: "Each foot goes round, each knee up and down", acts: [again, { step: 11 }, { look: { zoom: 1.7, hole: [2, 4.4, 3], az: -30, el: -8, over: 0 } }, steady(720, 3.5, 0)] },
+  ], at(0.84, [16.5, 1.2, 0], { still: true, az: -28 }), 1.9),
   robot("door", [
     { s: 3.8, text: "A cat comes", acts: [rate(1), run(1, 0), then(1.5, "The doors slide apart")] },
     { s: 1.9, text: "The cat stops half way. The doors wait" },

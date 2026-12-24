@@ -29,7 +29,7 @@ export const COURSE: Unit[] = [
     lessons: [
       { id: "rolling", title: "Rolling", goal: "In one turn a wheel rolls as far as the distance round it, its circumference.", mechanisms: ["wheel", "wheels"], robots: [] },
       { id: "two-motors", title: "Steering with two motors", goal: "When one wheel turns faster than the other, the robot curves towards the slower one. When they turn opposite ways at the same speed, it turns on the spot.", mechanisms: ["diff"], robots: ["buggy", "turtle"] },
-      { id: "belts", title: "Belts", goal: "A belt carries a turn across a gap by friction, and slips when the load is too big.", mechanisms: ["belt", "xbelt"], robots: [] },
+      { id: "belts", title: "Belts", goal: "A belt carries a turn across a gap by friction, and slips when the load is too big.", mechanisms: ["belt", "xbelt"], robots: ["rickshaw"] },
     ],
   },
   {

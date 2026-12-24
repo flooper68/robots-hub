@@ -61,6 +61,16 @@
    "motors": 2
   },
   {
+   "id": "rickshaw",
+   "name": "Rickshaw",
+   "about": "A rider pedals while the rickshaw rolls. One motor turns the back wheels, and a belt turns the pedals along with them. The hub in front is the bench for a small passenger.",
+   "level": "Beginner+",
+   "time": "about 45 min",
+   "parts": 71,
+   "steps": 11,
+   "motors": 1
+  },
+  {
    "id": "windmill",
    "name": "Windmill",
    "about": "A tower with a motor near the top. Speed-up gears turn its sails three times as fast as the motor.",
