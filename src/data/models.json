@@ -141,6 +141,16 @@
    "motors": 1
   },
   {
+   "id": "alarm",
+   "name": "Burglar alarm",
+   "about": "It guards a box of biscuits. The cat may walk past, but when a hand comes close, the lid shuts.",
+   "level": "Beginner",
+   "time": "about 20 min",
+   "parts": 42,
+   "steps": 6,
+   "motors": 1
+  },
+  {
    "id": "rover",
    "name": "Rover",
    "about": "Drives until its distance sensor sees something ahead, then stops or turns away.",

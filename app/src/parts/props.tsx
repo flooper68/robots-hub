@@ -1,5 +1,6 @@
 import { RoundedBox } from "@react-three/drei";
-import { useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PLASTIC, useMat } from "./materials";
 
@@ -72,6 +73,47 @@ export function Bread({ x, y, color = "#f0dfb8" }: { x: number; y: number; color
 export function Finger({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
   const skin = useMat(color ?? "#e8b48f", "matte"), r = x / 2;
   return <group scale={[1, 1, z / x]}><mesh position={[0, -y / 2 + r, 0]} material={skin} castShadow><sphereGeometry args={[r, 28, 20]} /></mesh><mesh position={[0, r / 2, 0]} material={skin} castShadow><cylinderGeometry args={[r, r, y - r, 28]} /></mesh></group>;
+}
+
+/** A hand that reaches along −z, in a sleeve, as big as a block. */
+export function Hand({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const skin = useMat(color ?? "#e8b48f", "matte"), sleeve = useMat(PLASTIC.blue, "matte"), r = x / 9, reach = z * 0.3, palm = z * 0.27, wrist = -z / 2 + reach + palm, arm = z / 2 - wrist + 14; // the sleeve goes on behind the block, out of the picture
+  return (
+    <group>
+      {[-1.5, -0.5, 0.5, 1.5].map(k => <mesh key={k} position={[k * r * 2.05, -y * 0.1, -z / 2 + reach / 2 + (Math.abs(k - 0.3) > 1 ? 0.45 : 0.15)]} rotation={[Math.PI / 2 - 0.12, 0, 0]} material={skin} castShadow><capsuleGeometry args={[r * 0.95, reach, 6, 16]} /></mesh>)}
+      <RoundedBox args={[r * 8.2, y * 0.62, palm + 0.6]} radius={y * 0.28} position={[0, 0, wrist - palm / 2]} material={skin} castShadow />
+      <mesh position={[-r * 4.6, -y * 0.1, wrist - palm * 0.8]} rotation={[Math.PI / 2, 0, 0.45]} material={skin} castShadow><capsuleGeometry args={[r, palm * 0.55, 6, 16]} /></mesh>
+      <mesh position={[0, 0, wrist + arm / 2]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, y / x]} material={sleeve} castShadow><cylinderGeometry args={[x * 0.62, x * 0.42, arm, 32]} /></mesh>
+    </group>
+  );
+}
+
+/** A cat that walks along x, as big as a block. Its legs swing as it moves. */
+export function Cat({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const fur = useMat(color ?? "#e08a3c", "matte"), pale = useMat("#f7ead8", "matte"), dark = useMat("#2b2f31", "matte"), legs = useRef<(THREE.Group | null)[]>([]), at = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => legs.current.forEach((l, k) => { if (l) l.rotation.z = 0.45 * Math.sin(l.parent!.getWorldPosition(at).x * 1.1 + (k % 3 ? 0 : Math.PI)); }));
+  const leg = y * 0.42, belly = -y / 2 + leg, r = y * 0.19;
+  const tail = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.3, 0.12], [-0.42, 0.2], [-0.47, 0.36], [-0.43, 0.48]].map(([a, b]) => new THREE.Vector3(a * x, b * y, 0))), 24, y * 0.045, 10), [x, y]);
+  useEffect(() => () => tail.dispose(), [tail]);
+  return (
+    <group>
+      <mesh position={[-x * 0.04, belly + r * 0.8, 0]} rotation={[0, 0, Math.PI / 2]} material={fur} castShadow><capsuleGeometry args={[r, x * 0.42, 10, 24]} /></mesh>
+      {[-0.26, -0.2, 0.16, 0.22].map((k, i) => <group key={k} ref={el => { legs.current[i] = el; }} position={[k * x, belly + r * 0.5, (i % 2 ? 1 : -1) * z * 0.22]}><mesh position={[0, -(leg + r * 0.5) / 2, 0]} material={fur} castShadow><capsuleGeometry args={[y * 0.055, leg + r * 0.5 - y * 0.11, 6, 12]} /></mesh></group>)}
+      <mesh geometry={tail} material={fur} castShadow />
+      <group position={[x * 0.35, y * 0.24, 0]}>
+        <mesh material={fur} castShadow><sphereGeometry args={[y * 0.2, 28, 20]} /></mesh>
+        <mesh position={[y * 0.15, -y * 0.05, 0]} material={pale}><sphereGeometry args={[y * 0.09, 20, 14]} /></mesh>
+        <mesh position={[y * 0.24, -y * 0.025, 0]} material={dark}><sphereGeometry args={[y * 0.022, 10, 8]} /></mesh>
+        {[-1, 1].map(s => <group key={s}><mesh position={[0, y * 0.2, s * y * 0.1]} rotation={[s * 0.25, 0, 0]} material={fur} castShadow><coneGeometry args={[y * 0.075, y * 0.15, 4]} /></mesh><mesh position={[y * 0.165, y * 0.045, s * y * 0.085]} material={dark}><sphereGeometry args={[y * 0.026, 12, 8]} /></mesh></group>)}
+      </group>
+    </group>
+  );
+}
+
+/** A round biscuit with chocolate drops, lying flat. */
+export function Biscuit({ x, y }: { x: number; y: number }) {
+  const dough = useMat("#d9a25f", "matte"), drop = useMat("#4a2a18", "matte");
+  return <group><mesh material={dough} castShadow receiveShadow><cylinderGeometry args={[x / 2, x / 2, y, 28]} /></mesh>{[[0.2, 0.15], [-0.25, 0.1], [0.02, -0.28], [-0.05, 0.3], [0.3, -0.15]].map(([a, b]) => <mesh key={a} position={[a * x, y / 2, b * x]} material={drop}><sphereGeometry args={[x * 0.07, 12, 8]} /></mesh>)}</group>;
 }
 
 /** A pane of glass, upright, centred on its origin. */

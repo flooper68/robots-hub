@@ -316,8 +316,11 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             </div>
             <Clock world={world} idle={status === "ready"} />
             <Matrix world={world} />
-            {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
-            {project.cards && <CardButtons world={world} cards={project.cards} />}
+            <div className="handson">
+              {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
+              {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
+              {project.cards && <CardButtons world={world} cards={project.cards} />}
+            </div>
           </div>
           <div className="outpanel">
             <div className="panelhead" role="tablist">
