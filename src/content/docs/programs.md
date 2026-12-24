@@ -48,7 +48,7 @@ Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** 
 - While you type, the editor suggests names, shows what a call needs, and underlines mistakes in the grammar, such as a missing bracket. A misspelt name shows only when the program runs.
 - Click an orange number to change it with a slider. The Tune panel says what it means, for example how many centimetres a wheel angle is.
 - The console says what the hub did, with simulation times. **Hub ports** shows live motor angles and what the sensors see.
-- The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run.
+- The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run. The hungry frog's flies work the same way.
 - **2×** runs the simulation twice as fast.
 - Your edits are saved in this browser. **Reset code** brings the original back.
 

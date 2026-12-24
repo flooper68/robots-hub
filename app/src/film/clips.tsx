@@ -101,6 +101,33 @@ runloop.run(main())
 `, 0.2)] },
     { s: 4.7, text: "A quarter turn brings the next cabin to the bottom" },
   ], at(1.1, [0, 0, 0]), 4.9),
+  robot("frog", [
+    { s: 1.5, text: "One motor and two gears open both jaws", acts: [run(`from hub import port, light_matrix
+import color, color_sensor, motor, runloop
+def there():
+    return color_sensor.color(port.A) != -1
+def gone():
+    return not there()
+async def main():
+    eaten = 0
+    light_matrix.write("0")
+    for n in range(2):
+        await motor.run_to_absolute_position(port.E, -35, 200)
+        await runloop.until(there)
+        await motor.run_to_absolute_position(port.E, 0, 800)
+        await runloop.sleep_ms(300)
+        if color_sensor.color(port.A) == color.GREEN:
+            eaten = eaten + 1
+            light_matrix.write(str(eaten))
+        else:
+            await motor.run_to_absolute_position(port.E, -35, 800)
+        await runloop.until(gone)
+    await motor.run_to_absolute_position(port.E, 0, 200)
+runloop.run(main())
+`, 0.2)] },
+    { s: 2.3, text: "A green fly comes. Snap, and the frog eats it" },
+    { s: 2.5, text: "It doesn't like the red one, and lets it go" },
+  ], at(1.4, [0, 0.6, 0]), 5.1),
   robot("woodpecker", [
     { s: 2.5, text: "The cam pushes the bird back, and it falls forward again", label: { tag: "beam@4#1", hole: [3, 0, 0.5], text: "Cam", by: [330, -40] }, acts: [run(`from hub import port, light_matrix
 import color, color_sensor, motor, runloop

@@ -20,6 +20,9 @@ const DECK_BOTTOM = 2.2;
 
 export interface PartBox { body: number; placement: number; box: THREE.Box3; /** surface points, body rest frame */ pts?: Float32Array }
 
+/** Seconds a card takes to slide in or out. */
+const SLIDE = 0.3;
+
 /**
  * Everything that moves, for one project at one build step:
  * the mechanism (from connectors), the solver (from motor angles), the
@@ -113,6 +116,18 @@ export class World {
     return this.project.cards?.visitors.find(([from, to]) => t >= from && t < to)?.[2] ?? null;
   }
   card() { const k = this.cardNo(); return k === null ? null : this.project.cards?.list[k] ?? null; }
+  /** Which card is in the picture, and how far it still is from its place: 0 is there, 1 is a whole `from` away. */
+  cardShown(): { no: number; away: number } | null {
+    const no = this.cardNo(), c = this.project.cards;
+    if (no !== null) return { no, away: 0 };
+    if (!c?.from || this.lookedAt === null || this.hand !== undefined) return null;
+    const t = this.hub.time - this.lookedAt;
+    for (const [from, to, k] of c.visitors) {
+      if (t >= from - SLIDE && t < from) return { no: k, away: (from - t) / SLIDE };
+      if (t >= to && t < to + SLIDE && !c.list[k].kept) return { no: k, away: (t - to) / SLIDE };
+    }
+    return null;
+  }
   /** Hold up a card, or none. The visitors stay away until the next start. */
   hold(card: number | null) { this.hand = card; }
   private noCards() { this.lookedAt = null; this.hand = undefined; }
