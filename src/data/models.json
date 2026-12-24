@@ -181,6 +181,16 @@
    "motors": 2
   },
   {
+   "id": "car",
+   "name": "Steering car",
+   "about": "One motor drives the back wheels, the other turns the front axle. It can park between two cars.",
+   "level": "Intermediate",
+   "time": "about 40 min",
+   "parts": 61,
+   "steps": 7,
+   "motors": 2
+  },
+  {
    "id": "walker",
    "name": "Four-legged walker",
    "about": "Walks on four legs and has no wheels. Each motor turns one crank, and a linkage makes steps out of the turning for a front and a back leg.",

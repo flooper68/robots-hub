@@ -101,6 +101,31 @@ runloop.run(main())
 `, 0.2)] },
     { s: 4.7, text: "A quarter turn brings the next cabin to the bottom" },
   ], at(1.1, [0, 0, 0]), 4.9),
+  robot("car", [
+    { s: 1.8, text: "One motor steers, the other drives", acts: [run(`from hub import port, light_matrix
+import motor, runloop
+async def steer(angle):
+    await motor.run_to_absolute_position(port.B, angle, 150)
+async def drive(degrees):
+    await motor.run_for_degrees(port.A, degrees, 360)
+async def main():
+    light_matrix.write("P")
+    await steer(30)
+    await steer(-30)
+    await steer(0)
+    await runloop.sleep_ms(300)
+    await drive(614)
+    await steer(-30)
+    await drive(-356)
+    await steer(30)
+    await drive(-356)
+    await steer(0)
+    await drive(100)
+runloop.run(main())
+`, 0.3)] },
+    { s: 2.2, text: "Past the gap between two parked cars", acts: [{ look: at(0.55, [10, 0, 11], { still: true, el: 14, over: 0.8 }) }] },
+    { s: 5.4, text: "Then backwards into it, in two bends" },
+  ], at(1.08, [0, -1.6, 0]), 8.8),
   robot("fish", [
     { s: 3.3, text: "The fish has three cranks, a quarter turn apart", acts: [run(`from hub import port
 import motor, runloop

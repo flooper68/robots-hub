@@ -24,8 +24,8 @@ function gap(s: Shape, p: THREE.Vector3) {
   return Math.hypot(Math.max(0, Math.abs(p.x - s.c.x) - s.h.x), Math.max(0, Math.abs(p.y - s.c.y) - s.h.y), Math.max(0, Math.abs(p.z - s.c.z) - s.h.z));
 }
 
-/** Points along a cable from a device to its socket, round everything else. `via`: places it must pass. */
-export function routeCable(P: Placement[], device: number, port: string, via: V3[] = []): V3[] {
+/** Points along a cable from a device to its socket, round everything else. `via`: places to pass; it may cut a corner near them, unless `exact`. */
+export function routeCable(P: Placement[], device: number, port: string, via: V3[] = [], exact = false): V3[] {
   const hub = P.find(p => p.part === "hub");
   if (!hub) throw new Error("a cable needs a hub");
   const D = placementMatrix(P[device]), H = placementMatrix(hub), sock = SOCKETS[port], side = Math.sign(sock[2]);
@@ -48,10 +48,9 @@ export function routeCable(P: Placement[], device: number, port: string, via: V3
   // the first place with room straight out of the device
   let out = 0.8; while (out < 3 && free(start.clone().addScaledVector(away, out)) < 0.3) out += 0.2;
   const from = out < 3 ? start.clone().addScaledVector(away, out) : start.clone().addScaledVector(away, 0.6);
-  const stops = [from, ...via.map(v => new V(...v)), plug(2.3)], path: THREE.Vector3[] = [];
-  for (let k = 0; k + 1 < stops.length; k++) path.push(...walk(stops[k], stops[k + 1], free));
-  path.push(stops[stops.length - 1]);
-  const line = pull(path, free);
+  const stops = [from, ...via.map(v => new V(...v)), plug(2.3)], ways = stops.slice(1).map((to, k) => walk(stops[k], to, free));
+  // exact: each stretch is pulled tight by itself, so the cable goes through every place
+  const line = exact ? ways.flatMap((way, k) => pull([...way, stops[k + 1]], free).slice(k ? 1 : 0)) : pull([...ways.flat(), stops[stops.length - 1]], free);
   return [start, ...line, plug(1.6), plug(0.9)].map(p => [r2(p.x), r2(p.y), r2(p.z)] as V3);
 }
 const r2 = (x: number) => Math.round(x * 100) / 100;
