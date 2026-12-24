@@ -191,6 +191,16 @@
    "motors": 2
   },
   {
+   "id": "rps",
+   "name": "Rock, paper, scissors",
+   "about": "Two motors move four fingers, which is enough for all three signs. The hand throws its sign, you show a card, and the hub says who has won.",
+   "level": "Beginner+",
+   "time": "about 30 min",
+   "parts": 29,
+   "steps": 6,
+   "motors": 2
+  },
+  {
    "id": "linefollower",
    "name": "Line follower",
    "about": "Drives along a black line. One colour sensor looks down at the line's edge and tells it which way to steer.",

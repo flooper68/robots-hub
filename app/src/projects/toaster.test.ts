@@ -89,12 +89,12 @@ test("a click on the page is a short press, and the visitor stays away then", ()
 test("until gives up after its time limit, by the simulator's own clock", async () => {
   const { loadPyodide } = await import("../../public/pyodide/pyodide.mjs" as string);
   usePython(await loadPyodide({ indexURL: new URL("../../public/pyodide/", import.meta.url).pathname }));
-  const w = make(), said: string[] = [];
-  let over = false; void (await runProgram("import runloop\nasync def main():\n    print(await runloop.until(lambda: False, 1500))\nrunloop.run(main())\n", w.hub, s => said.push(s))).done.then(() => { over = true; });
+  const w = make(), said: string[] = [], at: number[] = []; // at: the simulator's time of each line
+  let over = false; void (await runProgram("import runloop\nasync def main():\n    print('start')\n    print(await runloop.until(lambda: False, 1500))\nrunloop.run(main())\n", w.hub, s => { if (s.trim()) { said.push(s.trim()); at.push(w.hub.time); } })).done.then(() => { over = true; });
   let ticks = 0; while (!over && ticks < 600) { w.tick(1 / 60); ticks++; await new Promise(r => setTimeout(r, 0)); }
-  expect(said.join("").trim()).toBe("False");
-  expect(ticks / 60).toBeGreaterThan(1.45);
-  expect(ticks / 60).toBeLessThan(1.6);
+  expect(said).toEqual(["start", "False"]);
+  expect(at[1] - at[0]).toBeGreaterThanOrEqual(1.5);
+  expect(at[1] - at[0]).toBeLessThan(1.55);
 }, 30000);
 
 test("a built-in picture lights up as a picture, and a text doesn't", () => {

@@ -41,7 +41,7 @@ export default nodder;
 - `passers` lets somebody come past the robot for a distance sensor to notice: a cat, a hand that takes something. `alarm.ts` has an example.
 - `toast` makes a slice of bread brown while a part that carries it is down. `toaster.ts` has an example.
 - `lever` lets somebody flip a lever that stands on a motor. The program reads the motor's angle, and another part can push the lever back. `uselessbox.ts` has an example.
-- `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example. With a finger in place of the card, it presses a force sensor, as in `toaster.ts`.
+- `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example. A card can have a picture of a rock, a sheet of paper or scissors on the side that faces you, as in `rps.ts`. With a finger in place of the card, it presses a force sensor, as in `toaster.ts`.
 
 ## 2. Describe it
 

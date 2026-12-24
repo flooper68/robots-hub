@@ -116,6 +116,45 @@ runloop.run(main())
     { s: 3.4, text: "The motor turns the back axle", acts: [again, { step: 4 }, { look: { zoom: 2.2, hole: [0.8, 1.6, -2], az: 100, el: -4, over: 0 } }, steady(720, 3.3, 0), then(1.6, "A belt turns the pedals along with it"), { wait: 1.6, label: { tag: "belt@4", hole: [1.2, 1.4, 0], text: "Belt", by: [120, -150] } }] },
     { s: 3.6, text: "Each foot goes round, each knee up and down", acts: [again, { step: 11 }, { look: { zoom: 1.7, hole: [2, 4.4, 3], az: -30, el: -8, over: 0 } }, steady(720, 3.5, 0)] },
   ], at(0.84, [16.5, 1.2, 0], { still: true, az: -28 }), 1.9),
+  robot("rps", [
+    { s: 1.3, text: "Paper", acts: [run(`from hub import port, light_matrix
+import motor, color_sensor, orientation, runloop
+light_matrix.set_orientation(orientation.LEFT)
+async def throw(two, others, wait):
+    motor.run_to_absolute_position(port.C, two, 800)
+    motor.run_to_absolute_position(port.E, others, 800)
+    await runloop.sleep_ms(wait)
+def there():
+    return color_sensor.color(port.A) != -1
+def gone():
+    return not there()
+async def play(two, others, face):
+    for count in "321":
+        light_matrix.write(count)
+        for step in (-40, 40):
+            motor.run_for_degrees(port.C, step, 800)
+            await motor.run_for_degrees(port.E, -step, 800)
+    light_matrix.clear()
+    await throw(two, others, 850)
+    await runloop.until(there)
+    light_matrix.show_image(face)
+    await runloop.until(gone)
+async def main():
+    await runloop.sleep_ms(900)
+    await throw(0, -170, 1400)
+    await throw(170, -170, 1400)
+    await play(0, 0, light_matrix.IMAGE_HAPPY)
+    await throw(170, -170, 850)
+    await play(0, 0, light_matrix.IMAGE_SAD)
+runloop.run(main())
+`, 0)] },
+    { s: 1.4, text: "Scissors" },
+    { s: 1.2, text: "Rock" },
+    { s: 3.85, text: "Three knocks, then a sign", label: { tag: "colour@5", hole: [2.4, 0, 0], text: "Colour sensor", by: [120, 110] }, acts: [{ wait: 3.3, unlabel: true }] },
+    { s: 1.7, text: "Paper beats your rock" },
+    { s: 2.2, text: "Again, at double speed", acts: [rate(2)] },
+    { s: 1.75, text: "Your scissors win", acts: [rate(1)] },
+  ], at(1.12, [0, 0.5, 5.2]), 2.2),
   robot("door", [
     { s: 3.8, text: "A cat comes", acts: [rate(1), run(1, 0), then(1.5, "The doors slide apart")] },
     { s: 1.9, text: "The cat stops half way. The doors wait" },

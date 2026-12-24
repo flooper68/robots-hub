@@ -129,16 +129,16 @@ function Drawing({ world, color, width }: { world: World; color: string; width: 
   return <><instancedMesh ref={strips} args={[STRIP, ink, PIECES]} frustumCulled={false} /><instancedMesh ref={spots} args={[SPOT, ink, PIECES]} frustumCulled={false} /></>;
 }
 
-/** The card somebody holds in front of a sensor, in its colour, while it is there. */
+/** The card somebody holds in front of a sensor, in its colour and with its picture, while it is there. */
 function HeldCard({ world, p, index }: { world: World; p: Placement; index: number }) {
-  const [color, setColor] = useState<string | null>(null);
-  const group = useRef<THREE.Group>(null);
+  const [no, setNo] = useState<number | null>(null);
+  const group = useRef<THREE.Group>(null), { from = [0, 0, 0], list } = world.project.cards!;
   useFrame(() => {
-    const { from = [0, 0, 0], list } = world.project.cards!, now = world.cardShown(), c = now && list[now.no].color;
-    if (c !== color) setColor(c);
+    const now = world.cardShown(), k = now && now.no;
+    if (k !== no) setNo(k);
     if (now) group.current?.position.set(from[0] * now.away, from[1] * now.away, from[2] * now.away);
   });
-  return <group ref={group}>{color && <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />}</group>;
+  return <group ref={group}>{no !== null && <Placed p={{ ...p, args: { ...p.args, color: list[no].color, ...(list[no].sign && { sign: list[no].sign }) } }} index={index} />}</group>;
 }
 
 /** Somebody who comes past, or what they take away: drawn while it is there. */
