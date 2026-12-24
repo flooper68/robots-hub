@@ -80,7 +80,7 @@ export const car = robot({
 
     b.step("Hub", "The hub lies on the steering motor. An azure L-beam on each side holds it.",
       ["Put the back hole of a yellow Beam 3 onto the long pin on each side, and turn the beam so that it lies along the side beam, to the front. Push a long pin, long end first, through its front hole into the side beam, up to the ring. Push a black pin into its middle hole.", "Each long side of the hub has a column of three holes near the front. The front is the end with the USB socket. Push a black pin into the lowest hole and one into the middle hole, on both sides.", "Hold the hub level, its lights up, with its front end on the steering motor. The pins at its front are above the front ends of the yellow beams. Keep hold of it until both L-beams are on: its back end hangs free.", "Hold an azure L-beam 3×5 upright beside the hub, its short leg at the bottom and pointing back. Press it onto all four pins: its top two holes onto the pins of the hub, its corner onto the long pin, and the middle hole of its short leg onto the black pin.", "Do the same with the other L-beam."],
-      { check: "The hub lies level and can't tip. Turn the front axle by hand, about 30° each way: the wheels touch nothing. Much further, and a wheel meets an L-beam." });
+      { check: "The hub lies level and can't tip. Turn the front axle by hand, about 30° each way: the wheels touch nothing. A little further, and a wheel meets an L-beam." });
     for (const s of SIDES) {
       b.beam(3, [-5, 6.5, s * 3], [0, 0, 0], PLASTIC.yellow).add("longPin", [-3, 6.5, s * 3], { rot: out(-s) });
       b.pin([-4, 6.5, s * 3.5]);
