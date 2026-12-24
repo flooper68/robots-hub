@@ -9,7 +9,7 @@ A browser workshop for one robotics kit. Build a robot one part at a time, then 
 
 ![The forklift lifting a pallet in the simulator, next to its Python program](src/assets/simulator.png)
 
-There are 12 robots and 50 small mechanisms, put in the order of a [course](https://robots.flooper.me/docs/course/) that starts with one pin and ends with a robot arm. How they move follows from which holes the pins and axles go into. The programs use the real hub's Python modules. You can also open libraries that other people made, or [have an agent make one](https://robots.flooper.me/docs/make-a-library/). You can make your own robots and mechanisms, saved in the browser and exported to a file. A model that works here can still fail on the table: see [the limits](https://robots.flooper.me/docs/limits/).
+There are 13 robots and 50 small mechanisms, put in the order of a [course](https://robots.flooper.me/docs/course/) that starts with one pin and ends with a robot arm. How they move follows from which holes the pins and axles go into. The programs use the real hub's Python modules. You can also open libraries that other people made, or [have an agent make one](https://robots.flooper.me/docs/make-a-library/). You can make your own robots and mechanisms, saved in the browser and exported to a file. A model that works here can still fail on the table: see [the limits](https://robots.flooper.me/docs/limits/).
 
 ## Run it
 

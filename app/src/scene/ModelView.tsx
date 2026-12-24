@@ -89,6 +89,13 @@ const placementOf = (o: THREE.Object3D | null) => {
 /** Scenery a fork can lift. */
 const PAYLOAD = new Set(["pallet", "crate"]);
 
+/** The card somebody holds in front of a sensor, in its colour, while it is there. */
+function HeldCard({ world, p, index }: { world: World; p: Placement; index: number }) {
+  const [color, setColor] = useState<string | null>(null);
+  useFrame(() => { const c = world.card()?.color ?? null; if (c !== color) setColor(c); });
+  return color && <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />;
+}
+
 /**
  * Draws the model as rigid bodies. Each body's pose comes from the World's
  * solver every frame; nothing here decides how anything moves.
@@ -232,7 +239,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball */}
       {showProps && props.filter(x => !PAYLOAD.has(x.p.part)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
-          <Placed p={p} index={i} />
+          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
         </group>
       ))}
       {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (

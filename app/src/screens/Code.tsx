@@ -8,7 +8,7 @@ import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
 import type { HubEvent, Port } from "../sim/hub";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
-import { World } from "../sim/World";
+import { COLOUR_NAMES, World } from "../sim/World";
 import { usePhysics } from "../sim/usePhysics";
 import { useStore } from "../state";
 import { programCamera, programStep, project as FORKLIFT } from "./common";
@@ -315,6 +315,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             </div>
             <Clock world={world} idle={status === "ready"} />
             <Matrix world={world} />
+            {project.cards && <CardButtons world={world} cards={project.cards} />}
           </div>
           <div className="outpanel">
             <div className="panelhead" role="tablist">
@@ -381,6 +382,12 @@ function Ports({ world, project, lift: LIFT_PORT, sensor: SENSOR_PORT }: { world
         } else if (p === SENSOR_PORT) {
           const d = world.distance(p);
           pct = d > 0 ? (d / 2000) * 100 : 0; val = d > 0 ? `${(d / 10).toFixed(1)} cm` : "— cm";
+        } else if (project.placements.some(x => x.part === "colour" && x.args?.port === p)) {
+          const k = world.colour(p);
+          pct = k.light; val = `${COLOUR_NAMES[k.colour] ?? "nothing"}, ${k.light} %`;
+        } else if (project.placements.some(x => x.part === "force" && x.args?.port === p)) {
+          const f = world.force(p);
+          pct = f * 10; val = `${f.toFixed(1)} N`;
         } else name = "Not connected";
         return (
           <div key={p} className="portrow" style={name === "Not connected" ? { opacity: .5 } : undefined}>
@@ -424,6 +431,20 @@ function Matrix({ world }: { world: World }) {
   }, [world]);
   if (lights) return <div className="matrix lights" role="img" aria-label="Hub light matrix, lights set one by one">{lights.map((b, i) => <i key={i} style={{ opacity: 0.12 + (0.88 * b) / 100 }} />)}</div>;
   return m ? <div className="matrix" aria-label="Hub light matrix">{m}</div> : null;
+}
+
+/** Hold a coloured card in front of the sensor, and take it away again. */
+function CardButtons({ world, cards }: { world: World; cards: NonNullable<Project["cards"]> }) {
+  const [now, setNow] = useState(world.cardNo());
+  useEffect(() => { const t = setInterval(() => setNow(world.cardNo()), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label="Hold up a card">
+      <span>Hold up a card</span>
+      {cards.list.map((c, k) => (
+        <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
+      ))}
+    </div>
+  );
 }
 
 /** The keyboard shortcuts, one click away. */

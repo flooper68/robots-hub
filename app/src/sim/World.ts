@@ -59,9 +59,9 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => this.colour(port), force: port => this.force(port), tilt: () => this.tilt() });
+    this.hub = new SimHub({ motors, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => this.force(port), tilt: () => this.tilt() });
     const here = (i: number) => project.placements[i].step <= step;
-    this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4());
+    this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : undefined));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
     if (opts.solid) this.collider = new Collider(this.mech, project.placements, i => project.placements[i].step <= step);
     this.setBoxes(this.solidBoxes(here));
@@ -85,9 +85,25 @@ export class World {
     return out;
   }
 
+  // --- cards somebody holds in front of a sensor ------------------------------------
+  /** When the program first looked at a colour sensor: the visitors' time starts there. */
+  private lookedAt: number | null = null;
+  /** The card held by hand (its place in the list, null for none). Undefined: the visitors come by themselves. */
+  private hand: number | null | undefined;
+  /** Which card is held now, by its place in the list, or null. */
+  cardNo(): number | null {
+    if (this.hand !== undefined) return this.hand;
+    const t = this.lookedAt === null ? -1 : this.hub.time - this.lookedAt;
+    return this.project.cards?.visitors.find(([from, to]) => t >= from && t < to)?.[2] ?? null;
+  }
+  card() { const k = this.cardNo(); return k === null ? null : this.project.cards?.list[k] ?? null; }
+  /** Hold up a card, or none. The visitors stay away until the next start. */
+  hold(card: number | null) { this.hand = card; }
+  private noCards() { this.lookedAt = null; this.hand = undefined; }
+
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset();
+    this.hub.reset(); this.noCards();
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -97,7 +113,7 @@ export class World {
     this.solver.update({});
   }
   resetToBuilt() {
-    this.hub.reset();
+    this.hub.reset(); this.noCards();
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     this.solver.value.clear();
