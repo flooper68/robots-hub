@@ -20,6 +20,8 @@ import { Trace } from "../scene/Trace";
 import { Dynamics, loadRapier } from "../sim/dynamics";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
+import { preloadRealParts } from "../parts/real";
+import { CLIPS } from "./clips";
 import type { Act, Label, Look, Scene, Timing, Video } from "./types";
 
 const W = 1280, H = 720, FPS = 30, LEAD = 0.5, OPEN = 2.9, APP = { w: 1440, h: 810 };
@@ -31,7 +33,7 @@ const at = (m: { from: number; to: number; start: number; over: number; steady?:
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 // --- the model on the set ------------------------------------------------------------
-interface Set3D { key: string; project: Project; world: World; mech?: Mechanism; model?: Model; camera: { pos: V3; target: V3 }; ready: boolean; ball: THREE.Sphere | null; trace: number }
+interface Set3D { key: string; project: Project; world: World; mech?: Mechanism; model?: Model; camera: { pos: V3; target: V3 }; ready: boolean; ball: THREE.Sphere | null; /** Measure nothing: look at this. */ keep?: THREE.Sphere | null; /** The build step it is shown at, if not finished. */ step?: number; trace: number }
 function place(show: string, step?: number): Set3D {
   const [kind, id] = show.split(":");
   if (kind === "mech") {
@@ -41,7 +43,7 @@ function place(show: string, step?: number): Set3D {
     return set;
   }
   const project = PROJECTS.find(p => p.id === id)!, at = step ?? programStep(project);
-  const set: Set3D = { key: `${show}/${at}`, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
+  const set: Set3D = { key: `${show}/${at}`, step, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
   if (!set.ready) void loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, { freeRoot: true, start: project.start })); set.ready = true; });
   return set;
 }
@@ -70,8 +72,8 @@ const st = {
   labels: [] as (Label & { since: number })[], focus: null as string[] | null, big: null as React.ReactNode, tryit: null as React.ReactNode, readouts: false as boolean | string[],
   code: null as { file?: string; text: string } | null, mark: [] as number[],
   turns: new Map<string, { from: number; to: number; start: number; over: number; steady?: boolean }>(),
-  from: { zoom: 1.12, az: 0, el: 0 } as View, to: { zoom: 1.12, az: 0, el: 0 } as View, lookAt: 0, lookOver: 1.6, shift: 0, lift: 0, since: 0,
-  fadeAt: -9, unsettled: true, handle: null as RunHandle | null, running: false, starting: false,
+  from: { zoom: 1.12, az: 0, el: 0 } as View, to: { zoom: 1.12, az: 0, el: 0 } as View, lookAt: 0, lookOver: 1.6, shift: 0, lift: 0, since: 0, rate: 1, lines: Infinity, under: false, ink: "#E5484D",
+  fadeAt: -9, unsettled: true, handle: null as RunHandle | null, running: false, starting: false, /** When the last program ended. */ ended: 0,
   // the workshop in its frame
   zoom: { s: W / APP.w, x: 0, y: 0 }, zoomFrom: { s: W / APP.w, x: 0, y: 0 }, zoomSel: null as string | null, zoomAt: -9,
   ptr: { x: 900, y: 760 }, ptrFrom: { x: 900, y: 760 }, ptrTo: null as null | { sel: string; then?: "click" | { to: number; over: number } }, ptrAt: 0, down: -9, dragging: null as null | { from: { x: number; y: number }; to: { x: number; y: number }; at: number; over: number }, spot: null as string | null, typing: "",
@@ -88,9 +90,13 @@ function Director({ set }: { set: Set3D }) {
     camera = cam; stage = scene;
     scene.background = new THREE.Color("#ece6e1"); gl.toneMappingExposure = 1.75;
     scene.traverse(o => { if (o.userData.floor) o.visible = false; });
+    // while a clip shows the build, the ball or the box that comes with the robot isn't there yet: it would hang in the air
+    if (video.silent && set.step !== undefined) scene.traverse(o => { const p = set.project.placements[o.userData.placement ?? -1]; if (p?.prop) o.visible = false; });
     const dt = lastT.current < 0 ? 0 : st.t - lastT.current; lastT.current = st.t;
     for (const [port, m] of st.turns) set.world.setMotor(port, at(m));
-    if (dt > 0 && set.ready) for (let i = 0; i < 8; i++) set.world.tick(dt / 8);
+    if (dt > 0 && set.ready && st.rate) for (let i = 0; i < 8; i++) set.world.tick((dt * st.rate) / 8);
+    else if (video.silent && dt === 0 && st.turns.size && set.mech?.engine !== "dynamic") set.world.tick(0); // a clip can begin with the model already turned
+    if (!set.ball && set.keep) { set.ball = set.keep; return; }
     if (!set.ball) {
       const box = new THREE.Box3(); let n = 0;
       scene.traverse(o => { if (!(o as THREE.Mesh).isMesh) return; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.userData.placement !== undefined) { if (!set.project.placements[q.userData.placement].prop) { box.expandByObject(o); n++; } break; } });
@@ -98,7 +104,7 @@ function Director({ set }: { set: Set3D }) {
       return;
     }
     const root = set.model ? new THREE.Vector3() : new THREE.Vector3().setFromMatrixPosition(set.world.bodyMatrix(set.world.mech.root));
-    const start = set.project.start, home = set.model ? new THREE.Vector3() : new THREE.Vector3(start?.x ?? 0, 0, start?.z ?? 0);
+    const start = set.step === undefined ? set.project.start : undefined, home = set.model ? new THREE.Vector3() : new THREE.Vector3(start?.x ?? 0, 0, start?.z ?? 0);
     const moved = root.sub(home).multiply(new THREE.Vector3(1, 0, 1)), goal = (v: View) => (v.tag ? spot(set, v.tag, v.hole) : set.ball!.center.clone().add(v.still ? new THREE.Vector3() : moved).add(new THREE.Vector3(...(v.hole ?? [0, 0, 0]))));
     const k = smooth((st.t - st.lookAt) / st.lookOver), a = goal(st.from), b = goal(st.to), target = a.lerp(b, k);
     const zoom = lerp(st.from.zoom, st.to.zoom, k), az = THREE.MathUtils.degToRad(lerp(st.from.az, st.to.az, k)), el = THREE.MathUtils.degToRad(lerp(st.from.el, st.to.el, k));
@@ -108,6 +114,7 @@ function Director({ set }: { set: Set3D }) {
     (controls as unknown as { target: THREE.Vector3 } | null)?.target.copy(target);
     st.shift += ((st.code ? 0.235 : 0) - st.shift) * Math.min(1, dt * 5);
     // above the captions, and clear of whatever is written at the bottom
+    if (video.silent && st.t < 0.05) st.lift = 0.075; // its line of text is there from the start
     st.lift += ((st.tryit ? 0.13 : st.big ? 0.075 : 0.035) - st.lift) * Math.min(1, dt * 4);
     cam.setViewOffset(W, H, -st.shift * W, st.lift * H, W, H);
     cam.updateMatrixWorld();
@@ -153,11 +160,11 @@ function Picture({ v }: { v: Video }) {
   const fade = Math.max(0, 1 - Math.abs(st.t - st.fadeAt) / 0.3);
   const box = st.spot ? rectOf(st.spot) : null, press = (st.t - st.down) / 0.45;
   return (
-    <div className="film">
+    <div className={v.silent ? "film silent" : "film"}>
       <div className="set" style={{ visibility: st.mode === "3d" ? "visible" : "hidden" }}>
         {s && <Stage key={s.key} camera={s.camera} resetKey={s.key} shadowSize={60}>
           <ModelView world={s.world} highlight={false} showProps labels={false} options={{ select: members, focus: !!members }} />
-          {s.mech?.trace?.map((t, k) => <Trace key={t.tag + k} at={() => pointAt(s.world, s.model!, t.tag, t.hole)} color={k === 0 ? "#E5484D" : "#2569C2"} resetKey={s.trace} />)}
+          {s.mech?.trace?.slice(0, st.lines).map((t, k) => <Trace key={t.tag + k} at={() => pointAt(s.world, s.model!, t.tag, t.hole)} color={k === 0 ? st.ink : "#2569C2"} resetKey={() => s.trace} under={st.under} />)}
           <Director set={s} />
         </Stage>}
       </div>
@@ -172,13 +179,13 @@ function Picture({ v }: { v: Video }) {
       {box && <div className="spot" style={{ left: box.x - 8, top: box.y - 8, width: box.w + 16, height: box.h + 16 }} />}
       {st.big && <div className="big">{st.big}</div>}
       {st.tryit && <div className="tryit"><b>Try it</b>{st.tryit}</div>}
-      {st.mode !== "app" && <div className="head" style={{ opacity: smooth((st.t - OPEN - 0.2) / 0.4) }}><span>{v.kicker}</span><b>{v.title}</b></div>}
+      {!v.silent && st.mode !== "app" && <div className="head" style={{ opacity: smooth((st.t - OPEN - 0.2) / 0.4) }}><span>{v.kicker}</span><b>{v.title}</b></div>}
       {st.mode === "app" && st.t > OPEN && <>
         {press > 0 && press < 1 && <div className="ring" style={{ left: st.ptr.x, top: st.ptr.y, width: 26 + 44 * press, height: 26 + 44 * press, opacity: 1 - press }} />}
         <svg className="ptr" viewBox="0 0 24 24" style={{ left: st.ptr.x - 4, top: st.ptr.y - 3 }}><path d="M4 2.5v17l4.6-4.3 3 6.6 3-1.4-3-6.5h6.4z" fill="#18191b" stroke="#fff" strokeWidth="1.6" /></svg>
       </>}
       <div className="fade" style={{ opacity: fade }} />
-      {opening > 0 && st.t < OPEN + 0.5 && <div className="open" style={{ opacity: opening }}><span>{v.kicker}</span><b>{v.title}</b></div>}
+      {!v.silent && opening > 0 && st.t < OPEN + 0.5 && <div className="open" style={{ opacity: opening }}><span>{v.kicker}</span><b>{v.title}</b></div>}
     </div>
   );
 }
@@ -260,13 +267,17 @@ async function settle() {
 
 function act(a: Act) {
   if (a.go !== undefined) { st.ptrTo = null; st.spot = null; const w = frame().contentWindow!; if (w.location.pathname === "/app/") w.location.hash = a.go; else frame().src = `/app/${a.go}`; st.unsettled = true; }
-  if (a.step !== undefined && st.set) { st.set = place(st.set.key.split("/")[0], a.step); st.unsettled = true; }
+  if (a.step !== undefined && st.set) { const ball = st.set.ball; st.handle?.stop(); st.turns.clear(); st.set = place(st.set.key.split("/")[0], a.step); if (a.keep) st.set.keep = ball; st.unsettled = true; }
   if (a.reset && st.set) { st.turns.clear(); st.handle?.stop(); if (st.set.model) st.set.world.resetToBuilt(); else st.set.world.resetToStart(); st.set.trace++; }
+  if (a.rate !== undefined) st.rate = a.rate;
+  if (a.lines !== undefined) st.lines = a.lines;
+  if (a.under) st.under = true;
+  if (a.ink) st.ink = a.ink;
   if (a.turn && st.set) { const port = a.turn.port ?? "A", now = st.turns.get(port); st.turns.set(port, { from: now ? at(now) : st.set.world.hub.angles()[port as "A"] ?? 0, to: a.turn.to, start: st.t, over: a.turn.over ?? 2, steady: a.turn.steady }); }
   if (a.program !== undefined && st.set) {
     st.turns.clear();
     const set = st.set, code = typeof a.program === "string" ? a.program : (set.mech?.programs ?? set.project.programs)[a.program].code;
-    st.running = st.starting = true; void runProgram(code, set.world.hub, () => undefined).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; }).catch(e => { st.starting = false; console.error("program", String(e)); });
+    st.running = st.starting = true; void runProgram(code, set.world.hub, () => undefined).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
   }
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];
@@ -277,7 +288,7 @@ function act(a: Act) {
   if (a.code !== undefined) { st.code = a.code; st.mark = []; }
   if (a.mark) st.mark = a.mark;
   if (a.reveal !== undefined) st.reveal = a.reveal;
-  if (a.look) { const k = smooth((st.t - st.lookAt) / st.lookOver); st.from = k >= 1 ? st.to : { ...st.to, zoom: lerp(st.from.zoom, st.to.zoom, k), az: lerp(st.from.az, st.to.az, k), el: lerp(st.from.el, st.to.el, k) }; st.to = { tag: a.look.tag, hole: a.look.hole, still: a.look.still, zoom: a.look.zoom ?? 1.12, az: a.look.az ?? 0, el: a.look.el ?? 0 }; st.lookAt = st.t; st.lookOver = a.look.over ?? 1.6; }
+  if (a.look) { const k = smooth((st.t - st.lookAt) / st.lookOver); st.from = k >= 1 ? st.to : { ...st.to, zoom: lerp(st.from.zoom, st.to.zoom, k), az: lerp(st.from.az, st.to.az, k), el: lerp(st.from.el, st.to.el, k) }; st.to = { tag: a.look.tag, hole: a.look.hole, still: a.look.still, zoom: a.look.zoom ?? 1.12, az: a.look.az ?? 0, el: a.look.el ?? 0 }; st.lookAt = st.t; st.lookOver = a.look.over || (a.look.over === 0 ? 1e-6 : 1.6); if (a.look.over === 0) st.from = st.to; }
   if (a.zoom !== undefined) { st.zoomFrom = { ...st.zoom }; st.zoomSel = a.zoom; st.zoomAt = st.t; }
   if (a.see !== undefined && !find(a.see)) throw new Error(`the page doesn't show ${a.see}`);
   const aim = a.click ?? a.point ?? a.drag?.sel;
@@ -294,13 +305,14 @@ function act(a: Act) {
 }
 
 const files = import.meta.glob<{ default: Video }>("./videos/*.tsx"), id = new URLSearchParams(location.search).get("v") ?? "", file = files[`./videos/${id}.tsx`];
-if (!file) throw new Error(`No video "${id}". There are: ${Object.keys(files).map(f => f.slice(9, -4)).join(" ")}`);
-const video = (await file()).default;
+if (!file && !CLIPS[id]) throw new Error(`No video "${id}". There are: ${[...Object.keys(files).map(f => f.slice(9, -4)), ...Object.keys(CLIPS)].join(" ")}`);
+const video = CLIPS[id] ?? (await file()).default;
 const reactRoot = createRoot(document.getElementById("root")!);
 const draw = () => flushSync(() => reactRoot.render(<Picture v={video} />));
 
 /** Before there is a voice: how long the words will take, roughly. */
 export function guess(v: Video): Timing {
+  if (v.silent) return { scenes: v.scenes.map(() => ({ start: 0, end: 0, sentences: [] })), seconds: 0 };
   let t = LEAD; const scenes = v.scenes.map(s => { const start = t; const sentences = s.say.split(/(?<=[.?!:])\s+/).map(text => { const from = t; t += text.length / 15.5; const o = { start: from, end: t, text }; t += 0.35; return o; }); t += 0.25; return { start, end: t, sentences }; });
   return { scenes, seconds: t };
 }
@@ -327,18 +339,20 @@ function plan(v: Video, timing: Timing) {
     }
   });
   list.sort((a, b) => a.t - b.t);
-  return { list, seconds: timing.seconds + extra + 0.6, starts, extra };
+  return { list, seconds: timing.seconds + extra + (v.silent ? 0 : 0.6), starts, extra };
 }
 
 let script: ReturnType<typeof plan>, next = 0;
 const film = {
-  video: { id: video.id, title: video.title, kicker: video.kicker, scenes: video.scenes.map(s => ({ say: s.say, hold: s.hold ?? 0 })) },
+  video: { silent: !!video.silent, poster: video.poster ?? 1.6, id: video.id, title: video.title, kicker: video.kicker, scenes: video.scenes.map(s => ({ say: s.say, hold: s.hold ?? 0 })) },
   /** Everything ready, on the first picture. Returns how long the video is, and when each scene starts. */
   async load(timing?: Timing) {
     script = plan(video, timing ?? guess(video));
     draw();
     if (video.scenes.some(s => s.acts?.some(a => a.program !== undefined))) await loadPython();
     await document.fonts.ready;
+    // a model is measured when it appears, for what touches the floor or lifts a pallet, so every shape has to be there
+    await preloadRealParts();
     await film.tick(0);
     return { seconds: script.seconds, starts: script.starts };
   },

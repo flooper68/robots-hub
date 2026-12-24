@@ -2,6 +2,7 @@
 // Usage: node scripts/videos/record.mjs [--draft] [--jobs=3] id…
 // The words are in app/src/film/videos/<id>.tsx. Each needs its voice in .videos/voice/<id>.mp3 (see scripts/videos/README.md);
 // --draft works without one, and only makes a sheet of pictures in .videos/draft/<id>.jpg.
+// The silent clips of the robots and mechanisms are in app/src/film/clips.tsx. They need no voice and get no captions.
 // Needs Chrome and ffmpeg. Writes public/videos/<id>.mp4, .jpg (the poster) and .vtt (the captions).
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -83,8 +84,8 @@ async function film(browser, id) {
   await page.addInitScript(clock);
   const open = ms => page.goto(`${address}film.html?v=${id}`).then(() => page.waitForFunction(() => window.__film, null, { timeout: ms, polling: 200 }));
   await open(20000).catch(() => open(40000)).catch(() => { throw new Error(`${id}: no film. ${problems.join(' | ')}`); }); // the first visit can fail while Vite prepares a new import
-  const video = await page.evaluate(() => window.__film.video), voice = `${work}voice/${id}.mp3`, spoken = existsSync(voice);
-  if (!spoken && !draft) throw new Error(`${id}: no voice in ${voice}`);
+  const video = await page.evaluate(() => window.__film.video), silent = video.silent, voice = `${work}voice/${id}.mp3`, spoken = !silent && existsSync(voice), every = silent ? 1 : EVERY;
+  if (!spoken && !silent && !draft) throw new Error(`${id}: no voice in ${voice}`);
   let timing;
   if (spoken) { timing = align(voice, video.scenes); if (timing.worst > 0.7) problems.push(`the voice may not match the words (${timing.worst.toFixed(2)})`); for (const s of timing.scenes) { s.start += LEAD; s.end += LEAD; for (const x of s.sentences) { x.start += LEAD; x.end += LEAD; } } timing.seconds += LEAD; }
   const { seconds, starts } = await page.evaluate(t => window.__film.load(t), timing);
@@ -101,9 +102,9 @@ async function film(browser, id) {
   let ff, done;
   if (!draft) {
     // the voice, with the scenes' extra pauses in it
-    const parts = timing.scenes.map((s, i) => { const a = i ? s.start - LEAD - 0.05 : 0, b = i < timing.scenes.length - 1 ? timing.scenes[i + 1].start - LEAD - 0.05 : timing.seconds - LEAD; return `[1:a]atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=PTS-STARTPTS,apad=pad_dur=${video.scenes[i].hold}[p${i}]`; });
+    const parts = silent ? [] : timing.scenes.map((s, i) => { const a = i ? s.start - LEAD - 0.05 : 0, b = i < timing.scenes.length - 1 ? timing.scenes[i + 1].start - LEAD - 0.05 : timing.seconds - LEAD; return `[1:a]atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=PTS-STARTPTS,apad=pad_dur=${video.scenes[i].hold}[p${i}]`; });
     const audio = `${parts.join(';')};${parts.map((_, i) => `[p${i}]`).join('')}concat=n=${parts.length}:v=0:a=1,adelay=${LEAD * 1000}:all=1,loudnorm=I=-17:TP=-2:LRA=9,aresample=44100,apad[a]`;
-    ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-i', voice, '-filter_complex', audio, '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-g', '300', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:a', 'aac', '-b:a', '72k', '-ac', '1', '-t', seconds.toFixed(3), '-movflags', '+faststart', `${work}${id}-part.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
+    ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', ...(silent ? [] : ['-i', voice, '-filter_complex', audio, '-map', '0:v', '-map', '[a]']), '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-g', '300', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', ...(silent ? [] : ['-c:a', 'aac', '-b:a', '72k', '-ac', '1']), '-t', seconds.toFixed(3), '-movflags', '+faststart', `${work}${id}-part.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
     done = new Promise((ok, no) => ff.on('close', c => (c ? no(new Error(`${id}: ffmpeg ${c}`)) : ok())));
   }
   const sheet = [];
@@ -111,18 +112,21 @@ async function film(browser, id) {
     const input = await soon(`${id} at ${(f / FPS).toFixed(1)} s`, page.evaluate(dt => window.__film.tick(dt), 1 / FPS)).catch(async e => { if (!draft) throw e; problems.push(`stopped at ${(f / FPS).toFixed(1)} s: ${e.message.split('\n')[0]}`); sheet.push(await shoot(80)); return null; });
     if (!input) { failed++; break; }
     for (const [kind, a, b] of input) { if (kind === 'move') await page.mouse.move(a, b); else if (kind === 'down') await page.mouse.down(); else if (kind === 'up') await page.mouse.up(); else if (kind === 'type') await page.keyboard.type(a); else if (kind === 'key') await page.keyboard.press(a); }
-    if (draft) { if (Math.floor(f / (EVERY * FPS)) !== Math.floor((f - 1) / (EVERY * FPS))) sheet.push(await shoot(80)); continue; }
+    if (draft) { if (Math.floor(f / (every * FPS)) !== Math.floor((f - 1) / (every * FPS))) sheet.push(await shoot(80)); continue; }
     const jpg = await shoot(93);
-    if (f === Math.round(1.6 * FPS)) { writeFileSync(`${work}${id}-poster.jpg`, jpg); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${work}${id}-poster.jpg`, '-vf', 'scale=1280:-1', '-q:v', '5', `${out}${id}.jpg`]); rmSync(`${work}${id}-poster.jpg`); }
+    if (f === Math.round((video.poster ?? 1.6) * FPS)) { writeFileSync(`${work}${id}-poster.jpg`, jpg); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${work}${id}-poster.jpg`, '-vf', 'scale=1280:-1', '-q:v', '5', `${out}${id}.jpg`]); rmSync(`${work}${id}-poster.jpg`); }
     if (!ff.stdin.write(jpg)) await new Promise(r => ff.stdin.once('drain', r));
   }
+  const { running, ended } = await page.evaluate(() => ({ running: window.__film.state.running, ended: window.__film.state.ended }));
+  if (silent && (running || ended)) console.log(`${id}: ${running ? 'the last program was still running at the end' : `the last program ended at ${ended.toFixed(1)} s`}`);
   await page.close();
   if (draft) {
     const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', `scale=640:-1,tile=4x${Math.ceil(sheet.length / 4)}`, '-frames:v', '1', '-q:v', '3', `${work}draft/${id}.jpg`], { stdio: ['pipe', 'inherit', 'inherit'] });
     p.stdin.end(Buffer.concat(sheet)); await new Promise(r => p.on('close', r));
   } else {
     ff.stdin.end(); await done; renameSync(`${work}${id}-part.mp4`, `${out}${id}.mp4`);
-    writeFileSync(`${out}${id}.vtt`, captions(timing, starts)); writeFileSync(`${work}timing/${id}.json`, JSON.stringify({ seconds, starts, timing }));
+    if (!silent) writeFileSync(`${out}${id}.vtt`, captions(timing, starts));
+    if (!silent) writeFileSync(`${work}timing/${id}.json`, JSON.stringify({ seconds, starts, timing }));
   }
   console.log(`${id}: ${seconds.toFixed(1)} s${draft ? '' : `, ${(statSync(`${out}${id}.mp4`).size / 1e6).toFixed(1)} MB`}, made in ${Math.round((Date.now() - began) / 1000)} s${problems.length ? `\n  ! ${[...new Set(problems)].join('\n  ! ')}` : ''}`);
 }

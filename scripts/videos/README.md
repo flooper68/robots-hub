@@ -1,4 +1,8 @@
-# The tutorial videos
+# The videos
+
+There are two kinds: tutorials with a voice, and [short clips without sound](#the-clips-of-the-models), one for every robot and mechanism.
+
+## The tutorials
 
 Every lesson of the course and every page of the docs has a short video. They are filmed from the app itself: its models, its physics, its programs and its screens. Nothing in them is drawn by hand, so a video can be made again when the app changes.
 
@@ -45,3 +49,22 @@ A scene has `say`, `hold`, `show` (it stays until another scene names something 
 A length between two pins is counted in steps, from hole to hole. A place, or a beam's size, is in holes. After each `focus`, check that the part the words name is the strongest thing on the picture.
 
 The picture has room for: the title at the top left, readouts at the top right, and `big` or `tryit` at the bottom, above the captions. Keep the model clear of them.
+
+## The clips of the models
+
+All of them are in `app/src/film/clips.tsx`, a few lines each. `app/MODELS.md` says what a clip has to show.
+
+| Step | Command |
+|---|---|
+| Write it | `mech("<id>", [beats])` or `robot("<id>", [beats])`. A beat has its length in seconds, one line of text, and what moves |
+| Look at it | `node scripts/videos/record.mjs --draft --jobs=1 mech-<id>` writes a picture for every second to `.videos/draft/mech-<id>.jpg` |
+| Film it | `node scripts/videos/record.mjs mech-<id>` writes the clip and its poster to `public/videos/`. It needs no voice and has no captions |
+
+- **Something moves all the time.** Match the length of a beat to its movement: the recorder says when a program ends, and a clip shouldn't stand still for more than about a second.
+- **One line at a time**, up to about 50 characters, and true of what is on the picture at that moment.
+- **The whole movement fits in the picture.** Check the ends of a swing. `look` sets the zoom, and `reads` names the numbers to show, two at most unless the numbers are the point.
+- **Name what the line is about.** A part that is black on black or half hidden needs a `label`. It goes away with its beat; `then(seconds, text)` changes the words within a beat, and the label stays.
+- **Give people time to read.** Something that is over in half a second starts about a second into the beat. `rate(0.5)` slows a program down; then the line ends with "half speed".
+- **Lines a model draws** are red, then blue. `lines: 1` keeps only the first, `ink` gives it a colour that shows on the part behind it, and `under: true` puts lines on the table under the model.
+- **Choose the still picture**: `poster` is the second of the film that says most. Without it, it is 1.6.
+- A robot's build in fast motion is added to the end by itself.
