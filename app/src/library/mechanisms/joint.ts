@@ -1,7 +1,7 @@
 import { PLASTIC as C } from "../../parts/materials";
 import type { World } from "../../sim/World";
 import { Build, Q, view, Y0, type Model } from "../build";
-import { FRAME, handA, MOTOR, motor, pointAt, r0, run, type Mechanism } from "../mech/kit";
+import { bodyOf, FRAME, handA, MOTOR, motor, pointAt, r0, run, type Mechanism } from "../mech/kit";
 
 /** The motor's axle is at hole X. Both magenta beams start ARM holes from it, one on each side. */
 const X = 3, ARM = 3;
@@ -14,7 +14,9 @@ const swing = (w: World, m: Model) => (Math.acos(Math.min(1, -along(w, m, "hinge
 const stiff = (w: World, m: Model) => (bend(w, m, "locked") > 1 ? `the beam on two pins has turned ${r0(bend(w, m, "locked"))}° on the arm` : undefined);
 const goal = (w: World, m: Model) => stiff(w, m) ?? (Math.abs(motor(w) - 360) > 5 ? `the arm stopped at ${r0(motor(w))}°, not after a whole turn` : undefined) ?? (swing(w, m) > 6 ? `the beam on one pin is still ${r0(swing(w, m))}° from hanging straight down` : undefined);
 
-const shaken = (w: World, m: Model) => stiff(w, m) ?? (swing(w, m) < 3 ? "the beam on one pin isn't swinging any more" : undefined);
+/** Hanging straight down doesn't mean still: it comes past there twice in every swing. */
+const still = (w: World, m: Model) => swing(w, m) < 3 && (w.dyn?.spin(bodyOf(w, m, "hinged")!) ?? 0) < 15;
+const shaken = (w: World, m: Model) => stiff(w, m) ?? (still(w, m) ? "the beam on one pin isn't swinging any more" : undefined);
 
 const mechanism: Mechanism = {
   id: "joint", name: "One pin or two", cat: "Linkages", engine: "dynamic",

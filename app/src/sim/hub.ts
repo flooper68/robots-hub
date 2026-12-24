@@ -21,6 +21,8 @@ interface Motor {
   target: number;
   done?: () => void;
   stalledFor: number;
+  /** Where it was when it was last blocked. */
+  stuckAt: number;
   /** Where the motor really is, when that isn't where it should be by now; and how long a move has waited for it. */
   real?: number;
   late: number;
@@ -89,7 +91,7 @@ export class SimHub {
 
   constructor(devices: HubDevices) {
     this.devices = devices;
-    for (const p of devices.motors) this.motors[p] = { angle: 0, mode: "idle", speed: 0, v: 0, acc: RAMP, dec: RAMP, target: 0, stalledFor: 0, late: 0, zero: 0 };
+    for (const p of devices.motors) this.motors[p] = { angle: 0, mode: "idle", speed: 0, v: 0, acc: RAMP, dec: RAMP, target: 0, stalledFor: 0, stuckAt: 0, late: 0, zero: 0 };
   }
 
   private m(port: Port) {
@@ -113,8 +115,10 @@ export class SimHub {
       const m = this.motors[p]; if (!m) continue;
       // stalled: the mechanism says so (physics), or it couldn't follow by more than half a degree (kinematics)
       if (reached && reached[p] !== undefined && (stalled?.[p] ? m.mode !== "idle" : Math.abs(reached[p] - m.angle) > 0.5)) {
-        m.angle = reached[p];
+        m.angle = m.stuckAt = reached[p];
         m.stalledFor += dt;
+      } else if (m.stalledFor && m.mode !== "idle" && reached?.[p] !== undefined && Math.abs(reached[p] - m.angle) > 0.01 && Math.abs(reached[p] - m.stuckAt) < 0.5) {
+        m.stalledFor += dt; // a slow order takes a few steps to be half a degree ahead again: the motor is still blocked
       } else m.stalledFor = 0;
       m.real = now && Math.abs(now[p] - m.angle) > 3 ? now[p] : undefined;
       const was = m.v, toward = (want: number) => { const by = (Math.abs(want) > Math.abs(m.v) || want * m.v < 0 ? m.acc : m.dec) * dt; m.v += Math.max(-by, Math.min(by, want - m.v)); };

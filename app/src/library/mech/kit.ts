@@ -48,7 +48,7 @@ export interface Mechanism {
 
 // --- reading a model -----------------------------------------------------------------
 export const deg = (rad: number) => (rad * 180) / Math.PI;
-const bodyOf = (w: World, m: Model, tag: string) => {
+export const bodyOf = (w: World, m: Model, tag: string) => {
   const i = m.tags[tag];
   if (i === undefined) return undefined;
   const p = m.project.placements[i];

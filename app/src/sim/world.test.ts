@@ -99,3 +99,15 @@ test("a motor that jams stays where it is, and its program goes on", async () =>
   expect(over).toBe(true);
   expect(w.hub.angles().A!).toBeGreaterThan(-60); // the pawl holds the wheel
 });
+
+test("a slow motor that is blocked gives up, whatever the length of a step", async () => {
+  const { m } = world("linkgrip"), w = new World(m.project, m.step, { solid: true });
+  for (const hz of [60, 240]) {
+    void w.hub.runForDegrees("A", -55 - w.hub.angles().A!, 700); run(w, 0.4);
+    let over = false; const from = w.hub.time;
+    void w.hub.runForDegrees("A", -25, 60).then(() => { over = true; }); // the fingers meet after about 58°
+    while (w.hub.time - from < 0.7 && !over) { w.tick(1 / hz); await Promise.resolve(); }
+    expect(over).toBe(true);
+    expect(w.hub.angles().A!).toBeGreaterThan(-60);
+  }
+});
