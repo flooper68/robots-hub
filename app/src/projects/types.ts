@@ -104,8 +104,8 @@ export interface Component {
 }
 
 /**
- * Coloured cards that somebody holds in front of a sensor. Visitors come by themselves, with the seconds counted from
- * when the program first looks at a colour sensor. Whoever uses the page can hold up a card instead.
+ * Coloured cards that somebody holds in front of a sensor, or a finger that presses one. Visitors come by themselves, with
+ * the seconds counted from when the program first looks at a colour sensor or a force sensor. Whoever uses the page can hold up a card instead.
  */
 export interface Cards {
   /** The words before the buttons, when it isn't a card: "Hold up a fly". */
@@ -114,6 +114,8 @@ export interface Cards {
   at: number;
   /** `kept`: it is gone when its time is up, and doesn't go back the way it came. */
   list: { name: string; color: string; kept?: boolean }[];
+  /** A button on the page doesn't hold the card until the next click, but only for so many seconds: a press. Visitors who press come only when the program has looked at the button within the last second. */
+  tap?: number;
   /** Visitors' cards slide in from this far away, and back out. Without it they are there at once. */
   from?: [x: number, y: number, z: number];
   /** From this second to that one, the card with this place in the list is held. */
@@ -144,6 +146,14 @@ export interface RainDef {
   perSecond: number; first: number;
 }
 
+/** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
+export interface ToastDef {
+  /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
+  at: number;
+  /** The part that carries it, by placement. */
+  on: number;
+}
+
 /** A pen that leaves a line on the floor wherever its tip goes. */
 export interface PenDef {
   /** The placement that is the pen: `pen`, scenery, its tip on the floor. */
@@ -167,6 +177,8 @@ export interface Project {
   rain?: RainDef;
   /** A pen the robot draws with. */
   pen?: PenDef;
+  /** A slice of bread that browns. */
+  toast?: ToastDef;
   /** A lever for somebody to flip. */
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */

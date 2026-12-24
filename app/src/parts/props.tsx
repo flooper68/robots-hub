@@ -1,4 +1,6 @@
 import { RoundedBox } from "@react-three/drei";
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
 import { PLASTIC, useMat } from "./materials";
 
 /** Wooden pallet, 6 deep × 14.5 wide studs, centred on x/z, deck underside 2.2 above the floor. */
@@ -46,6 +48,30 @@ export function FeltPen({ length = 17, color = PLASTIC.blue }: { length?: number
       <mesh position={[0, length - 0.25, 0]} material={ink} castShadow><cylinderGeometry args={[0.47, 0.47, 0.5, 24]} /></mesh>
     </group>
   );
+}
+
+/** The outline of a slice of bread, `x` wide and `y` high, made smaller by `rim` all round. The middle of its bottom edge is the origin. */
+function loaf(x: number, y: number, rim: number) {
+  const w = x / 2 - rim, neck = w * 0.92, top = y - rim, ear = top - y * 0.3, r = Math.min(0.5, w / 4), s = new THREE.Shape();
+  s.moveTo(-neck + r, rim).lineTo(neck - r, rim).quadraticCurveTo(neck, rim, neck, rim + r).lineTo(neck, ear)
+    .bezierCurveTo(w * 1.08, ear + (top - ear) * 0.3, w, top, w * 0.55, top).lineTo(-w * 0.55, top)
+    .bezierCurveTo(-w, top, -w * 1.08, ear + (top - ear) * 0.3, -neck, ear).lineTo(-neck, rim + r).quadraticCurveTo(-neck, rim, -neck + r, rim);
+  return s;
+}
+/** A slice of bread, upright, 0.8 holes thick, with a darker crust. */
+export function Bread({ x, y, color = "#f0dfb8" }: { x: number; y: number; color?: string }) {
+  // its own two materials: it goes through more shades than are worth keeping
+  const [crumb, crust] = useMemo(() => [0, 1].map(() => new THREE.MeshStandardMaterial({ roughness: 0.9 })), []);
+  crumb.color.set(color); crumb.emissive.set(color).multiplyScalar(0.3); crust.color.set(color).multiplyScalar(0.55).lerp(new THREE.Color("#7a4a22").multiplyScalar(0.6), 0.35);
+  const [outer, inner] = useMemo(() => [new THREE.ExtrudeGeometry(loaf(x, y, 0), { depth: 0.76, bevelEnabled: false, curveSegments: 16 }), new THREE.ExtrudeGeometry(loaf(x, y, 0.32), { depth: 0.8, bevelEnabled: false, curveSegments: 16 })], [x, y]);
+  useEffect(() => () => { for (const x of [outer, inner, crumb, crust]) x.dispose(); }, [outer, inner, crumb, crust]);
+  return <group><mesh geometry={outer} position={[0, 0, -0.38]} material={crust} castShadow receiveShadow /><mesh geometry={inner} position={[0, 0, -0.4]} material={crumb} receiveShadow /></group>;
+}
+
+/** The tip of a finger that points down, as big as a block. */
+export function Finger({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const skin = useMat(color ?? "#e8b48f", "matte"), r = x / 2;
+  return <group scale={[1, 1, z / x]}><mesh position={[0, -y / 2 + r, 0]} material={skin} castShadow><sphereGeometry args={[r, 28, 20]} /></mesh><mesh position={[0, r / 2, 0]} material={skin} castShadow><cylinderGeometry args={[r, r, y - r, 28]} /></mesh></group>;
 }
 
 /** A pane of glass, upright, centred on its origin. */

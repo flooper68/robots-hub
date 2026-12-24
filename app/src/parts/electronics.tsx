@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { cached, lathe } from "./geometry";
 import { PLASTIC, MM, useMat } from "./materials";
 import { HUB_SIZE, MOTOR, SENSOR } from "./specs";
-import { glyph } from "./font5x5";
+import { glyph, picture } from "./font5x5";
 
 const Q = Math.PI / 2;
 
@@ -70,8 +70,8 @@ export function lightAt(i: number, top: number): [x: number, z: number] {
 
 /** The lights that are on, just above the white face at this height. Their brightness is how much of the colour shows. */
 export function MatrixLights({ y }: { y: number }) {
-  const { text, pixels, top } = useContext(MatrixContext), ch = useMatrixText(text);
-  const lit = pixels ?? glyph(ch).map(on => (on ? 100 : 0));
+  const { text, pixels, top } = useContext(MatrixContext), drawn = pixels ?? picture(text), ch = useMatrixText(drawn ? "" : text);
+  const lit = drawn ?? glyph(ch).map(on => (on ? 100 : 0));
   return (
     <group>
       {lit.map((bright, i) => bright > 0 && (

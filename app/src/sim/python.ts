@@ -158,11 +158,10 @@ def _run(*coros):
 runloop.run = _run
 runloop.sleep_ms = lambda ms: _sim.sleep(ms)
 async def _until(fn, timeout=0):
-    waited = 0
+    since = _sim.now()
     while not fn():
         await _sim.sleep(10)
-        waited += 10
-        if timeout and waited >= timeout:
+        if timeout and _sim.now() - since >= timeout:
             return False
     return True
 runloop.until = _until
@@ -235,7 +234,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
     distance: (p: string) => sim.distance(P(p)),
     colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
     tilt: () => sim.tilt(), resetYaw: (a: number) => sim.resetYaw(a),
-    sleep: (ms: number) => sim.sleep(ms),
+    sleep: (ms: number) => sim.sleep(ms), now: () => sim.time * 1000,
   });
   return start(py, code, sim);
 }

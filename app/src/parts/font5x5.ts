@@ -20,3 +20,14 @@ export function glyph(ch: string): boolean[] {
   const g = F[ch.toUpperCase()] ?? (ch ? "11111 10001 10001 10001 11111" : F[" "]);
   return g.replace(/ /g, "").split("").map(b => b === "1");
 }
+
+/** The built-in pictures the simulator knows, by the name after IMAGE_. The lights are ours, close to the hub's. */
+const PICTURES: Record<string, string> = {
+  HEART: ".#.#. ##### ##### .###. ..#..", HAPPY: "..... ##.## ..... #...# .###.", SMILE: "..... .#.#. ..... #...# .###.", SAD: "..... .#.#. ..... .###. #...#",
+  YES: "..... ....# ...#. #.#.. .#...", NO: "#...# .#.#. ..#.. .#.#. #...#", ARROW_N: "..#.. .###. #.#.# ..#.. ..#..",
+};
+/** The 25 lights, 0 to 100, when a program shows a built-in picture; null for text. */
+export function picture(shown: string | undefined): number[] | null {
+  const name = shown?.startsWith("img:") ? shown.slice(4) : "", p = Object.hasOwn(PICTURES, name) ? PICTURES[name] : "";
+  return p ? [...p.replaceAll(" ", "")].map(c => (c === "#" ? 100 : 0)) : null;
+}

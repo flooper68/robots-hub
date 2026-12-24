@@ -11,6 +11,7 @@ import { Grip } from "./grip";
 import { Pen } from "./pen";
 import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
+import { Toast } from "./toast";
 
 /** Distance sensor limits, like the real one. */
 const SENSOR_MIN_MM = 50, SENSOR_MAX_MM = 2000;
@@ -64,7 +65,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => this.force(port), tilt: () => this.tilt() });
+    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => this.tilt() });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : undefined));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -75,6 +76,7 @@ export class World {
     project.placements.forEach(p => { if (p.prop && (p.part === "crate" || p.part === "pallet")) { const [x, y, z] = p.part === "crate" ? [1.5, 8, 7] : [3, 2.6, 7.25]; this.payloadBox.union(new THREE.Box3(new THREE.Vector3(-x, 0, -z), new THREE.Vector3(x, y, z)).applyMatrix4(placementMatrix(p))); } });
     if (project.rain) { const p = project.placements[project.rain.at]; this.rain = new Rain(placementMatrix(p), +p.args!.x, +p.args!.y, project.rain.perSecond, project.rain.first); }
     if (project.pen) this.pen = new Pen();
+    if (project.toast) this.toast = new Toast();
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
@@ -92,6 +94,11 @@ export class World {
     return out;
   }
 
+  /** When a program last had something going on. Between two short waits it has nothing for a moment. */
+  private worked = -1;
+  /** Whether a program is at work. */
+  private get atWork() { return this.worked >= 0 && this.hub.time - this.worked < 0.1; }
+
   // --- rain on a pane of glass --------------------------------------------------------
   /** What is on the glass. It rains while a program is at work. */
   rain: Rain | null = null;
@@ -103,7 +110,7 @@ export class World {
       const p = project.placements[i], m = this.bodyMatrix(this.mech.bodyOf.get(`${i}:main`) ?? this.mech.root).clone().multiply(placementMatrix(p));
       return [new THREE.Vector3().applyMatrix4(m), new THREE.Vector3(+(p.args?.n ?? 1) - 1, 0, 0).applyMatrix4(m)];
     });
-    rain.step(this.hub.busy ? Math.max(0, t - this.rained) : 0, blades); this.rained = t;
+    rain.step(this.atWork ? Math.max(0, t - this.rained) : 0, blades); this.rained = t;
   }
 
   // --- a pen --------------------------------------------------------------------------
@@ -117,16 +124,37 @@ export class World {
     this.pen.to(p.x, p.z);
   }
 
+  // --- a slice of bread in a toaster --------------------------------------------------
+  /** How brown it is. The toaster is on while a program is at work. */
+  toast: Toast | null = null;
+  private toasted = 0;
+  private toastMatrix() { const { mech, project } = this; return this.bodyMatrix(mech.bodyOf.get(`${project.toast!.on}:main`) ?? mech.root); }
+  private brown() {
+    if (!this.toast) return;
+    const t = this.hub.time, at = new THREE.Vector3(...this.project.placements[this.project.toast!.at].pos);
+    this.toast.step(this.atWork ? Math.max(0, t - this.toasted) : 0, at.clone().applyMatrix4(this.toastMatrix()).y - at.y); this.toasted = t;
+  }
+
   // --- cards somebody holds in front of a sensor ------------------------------------
-  /** When the program first looked at a colour sensor: the visitors' time starts there. */
+  /** When the program first looked at a colour or a force sensor: the visitors' time starts there. */
   private lookedAt: number | null = null;
+  /** When it last looked at a force sensor. A visitor who comes to press goes away again when no program has looked for a second. */
+  private looked = -1;
+  private away = new Set<number>();
+  private visitorsCome() {
+    const c = this.project.cards;
+    if (!c?.tap || this.lookedAt === null) return;
+    const t = this.hub.time - this.lookedAt;
+    c.visitors.forEach(([from], k) => { if (!this.came.has(k) && t >= from - SLIDE) { this.came.add(k); if (this.hub.time - this.looked > 1) this.away.add(k); } });
+  }
+  private came = new Set<number>();
   /** The card held by hand (its place in the list, null for none). Undefined: the visitors come by themselves. */
   private hand: number | null | undefined;
   /** Which card is held now, by its place in the list, or null. */
   cardNo(): number | null {
-    if (this.hand !== undefined) return this.hand;
+    if (this.hand !== undefined) return this.project.cards?.tap ? this.taps.find(([from, to]) => this.hub.time >= from && this.hub.time < to)?.[2] ?? null : this.hand;
     const t = this.lookedAt === null ? -1 : this.hub.time - this.lookedAt;
-    return this.project.cards?.visitors.find(([from, to]) => t >= from && t < to)?.[2] ?? null;
+    return this.project.cards?.visitors.find(([from, to], i) => !this.away.has(i) && t >= from && t < to)?.[2] ?? null;
   }
   card() { const k = this.cardNo(); return k === null ? null : this.project.cards?.list[k] ?? null; }
   /** Which card is in the picture, and how far it still is from its place: 0 is there, 1 is a whole `from` away. */
@@ -135,15 +163,24 @@ export class World {
     if (no !== null) return { no, away: 0 };
     if (!c?.from || this.lookedAt === null || this.hand !== undefined) return null;
     const t = this.hub.time - this.lookedAt;
-    for (const [from, to, k] of c.visitors) {
+    for (const [i, [from, to, k]] of c.visitors.entries()) {
+      if (this.away.has(i)) continue;
       if (t >= from - SLIDE && t < from) return { no: k, away: (from - t) / SLIDE };
       if (t >= to && t < to + SLIDE && !c.list[k].kept) return { no: k, away: (t - to) / SLIDE };
     }
     return null;
   }
-  /** Hold up a card, or none. The visitors stay away until the next start. */
-  hold(card: number | null) { this.hand = card; }
-  private noCards() { this.lookedAt = null; this.hand = undefined; }
+  /** Hold up a card, or none. The visitors stay away until the next start. With `tap` it is a press, and quick clicks are pressed one after the other. */
+  hold(card: number | null) {
+    this.hand = card;
+    const { tap } = this.project.cards ?? {}, last = this.taps[this.taps.length - 1];
+    if (!tap || card === null) return;
+    const from = last ? Math.max(this.hub.time, last[1] + 0.1) : this.hub.time;
+    this.taps.push([from, from + tap, card]);
+  }
+  /** The presses by hand: from when to when, and with which card. */
+  private taps: [from: number, to: number, card: number][] = [];
+  private noCards() { this.lookedAt = null; this.hand = undefined; this.looked = -1; this.came.clear(); this.away.clear(); this.taps = []; }
 
   // --- a lever for somebody to flip ----------------------------------------------------
   /** How long the lever was on each time, in seconds. The last one still counts while it is on. */
@@ -178,7 +215,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset();
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -189,7 +226,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset();
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -214,7 +251,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset();
+    this.pen?.reset(); this.toast?.reset(); this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -226,12 +263,15 @@ export class World {
 
   /** Advance the simulation by dt seconds. */
   tick(dt: number) {
+    if (this.hub.busy) this.worked = this.hub.time;
+    this.visitorsCome();
     if (this.dyn) {
       this.hub.tick(dt, this.reached, this.dyn.stalledPorts(), this.dyn.at());
       const loose = this.leverBefore(dt);
       this.reached = this.dyn.step(dt, this.hub.angles(), loose);
       this.leverAfter(dt, loose);
       this.copyDyn();
+      this.brown();
       this.draw();
       return;
     }
@@ -258,6 +298,7 @@ export class World {
     }
     this.updatePayload();
     this.rainOn();
+    this.brown();
     this.draw();
   }
 
@@ -275,7 +316,7 @@ export class World {
   }
 
   /** A loose prop moved by the physics (a ball) or by a hand (a block): its pose, rest → now; null when it doesn't move on its own. */
-  propMatrix(i: number) { return (i === this.project.pen?.at ? this.penMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
+  propMatrix(i: number) { return (i === this.project.pen?.at ? this.penMatrix() : i === this.project.toast?.at ? this.toastMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
 
   bodyMatrix(body: number) { return this.solver.matrix.get(body) ?? new THREE.Matrix4(); }
 

@@ -111,6 +111,11 @@ runloop.run(main())
     { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
     { s: 4, text: "Five lines, five corners: a star" },
   ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
+  robot("toaster", [
+    { s: 2.4, text: "Press the button, and the bread goes down", acts: [rate(1), run(PROJECTS.find(p => p.id === "toaster")!.programs[0].code.replace("SECONDS = 5", "SECONDS = 4"), 0)] },
+    { s: 5.2, text: "The hub counts the seconds", acts: [then(3.7, "Golden: up it comes")] },
+    { s: 4.6, text: "Too long, and it burns · 5 times as fast", acts: [again, rate(5), run(PROJECTS.find(p => p.id === "toaster")!.programs[0].code.replace("SECONDS = 5", "SECONDS = 12").replace("IMAGE_HAPPY", "IMAGE_SAD").replace("str(left)", "str(min(left, 9))"), 0), rate(1, 2.88), then(2.88, "Too long, and it burns")] },
+  ], at(1.14, [-3.2, 0.9, 0]), 7.1),
   robot("car", [
     { s: 1.8, text: "One motor steers, the other drives", acts: [run(`from hub import port, light_matrix
 import motor, runloop

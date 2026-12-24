@@ -91,6 +91,16 @@
    "motors": 3
   },
   {
+   "id": "toaster",
+   "name": "Toaster",
+   "about": "Press the button and the bread goes down. The hub counts the seconds, and the toast pops up golden, or burnt.",
+   "level": "Beginner",
+   "time": "about 25 min",
+   "parts": 40,
+   "steps": 6,
+   "motors": 1
+  },
+  {
    "id": "fish",
    "name": "Swimming fish",
    "about": "Three cranks, each a quarter turn behind the one before, send a wave from the head of a fish to its tail.",

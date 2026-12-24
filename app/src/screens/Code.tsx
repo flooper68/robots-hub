@@ -1,3 +1,4 @@
+import { picture } from "../parts/font5x5";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
@@ -430,7 +431,8 @@ function Matrix({ world }: { world: World }) {
     world.hub.listeners.add(on);
     return () => { world.hub.listeners.delete(on); };
   }, [world]);
-  if (lights) return <div className="matrix lights" role="img" aria-label="Hub light matrix, lights set one by one">{lights.map((b, i) => <i key={i} style={{ opacity: 0.12 + (0.88 * b) / 100 }} />)}</div>;
+  const drawn = picture(m), on = lights ?? drawn;
+  if (on) return <div className="matrix lights" role="img" aria-label={lights ? "Hub light matrix, lights set one by one" : `Hub light matrix, the picture ${m.slice(4)}`}>{on.map((b, i) => <i key={i} style={{ opacity: 0.12 + (0.88 * b) / 100 }} />)}</div>;
   return m ? <div className="matrix" aria-label="Hub light matrix">{m}</div> : null;
 }
 
@@ -442,7 +444,7 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
     <div className="cardbuttons" role="group" aria-label={cards.ask ?? "Hold up a card"}>
       <span>{cards.ask ?? "Hold up a card"}</span>
       {cards.list.map((c, k) => (
-        <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
+        <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k && !cards.tap ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}
     </div>
   );
