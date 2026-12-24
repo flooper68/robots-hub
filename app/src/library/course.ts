@@ -83,7 +83,7 @@ export const COURSE: Unit[] = [
   {
     id: "timing", title: "Timing", about: "Now, wait, now: mechanisms that do something at the right moment.",
     lessons: [
-      { id: "cams", title: "Cams", goal: "A cam is a turning part that pushes a lever. Its shape decides when the lever rises, how far, and for how long.", mechanisms: ["cam"], robots: [] },
+      { id: "cams", title: "Cams", goal: "A cam is a turning part that pushes a lever. Its shape decides when the lever rises, how far, and for how long.", mechanisms: ["cam"], robots: ["woodpecker"] },
       { id: "steps", title: "One step at a time", goal: "A Geneva drive makes steps out of a steady turn, and holds the wheel in between. A ratchet lets a wheel turn one way only.", mechanisms: ["geneva", "ratchet"], robots: [] },
     ],
   },

@@ -101,6 +101,27 @@ runloop.run(main())
 `, 0.2)] },
     { s: 4.7, text: "A quarter turn brings the next cabin to the bottom" },
   ], at(1.1, [0, 0, 0]), 4.9),
+  robot("woodpecker", [
+    { s: 2.5, text: "The cam pushes the bird back, and it falls forward again", label: { tag: "beam@4#1", hole: [3, 0, 0.5], text: "Cam", by: [330, -40] }, acts: [run(`from hub import port, light_matrix
+import color, color_sensor, motor, runloop
+def touching():
+    return color_sensor.color(port.A) == color.YELLOW
+def away():
+    return not touching()
+async def main():
+    light_matrix.write("0")
+    motor.run(port.E, 200)
+    for peck in range(1, 8):
+        await runloop.until(away)
+        await runloop.until(touching)
+        light_matrix.write(str(peck))
+        if peck == 2:
+            motor.run(port.E, 420)
+    motor.stop(port.E)
+runloop.run(main())
+`, 0.2)] },
+    { s: 2.8, text: "The sensor sees the yellow beak, and the hub counts", label: { tag: "colour@3", hole: [0, 0.8, 1], text: "Sensor", by: [-230, -30] } },
+  ], at(1.55, [0, 1.2, 0]), 3.0),
   robot("situp", [
     { s: 1.75, text: "One turn of the motor is one sit-up", label: { tag: "beam@5", hole: [0, 0, 0.5], text: "Goes round", by: [235, 22] }, acts: [run(`from hub import port, light_matrix
 import motor, orientation, runloop
