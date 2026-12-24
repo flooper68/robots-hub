@@ -40,6 +40,8 @@ const W_MOTOR = 40;
 const SLACK = 0.5;
 /** One unit of mass is a stud of plastic, 0.54 g; so 1 N·cm is 2.9e5 units of torque, and a motor stalls where the real one does. */
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
+/** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
+const DRAG = 1 * NCM, STICK = 0.02;
 /** How far (radians) a motor's set point may run ahead of its rotor. */
 const LEAD = 0.35;
 /** A clutch gear slips above a set torque: the real one at about 4 N·cm. */
@@ -307,8 +309,9 @@ export class Dynamics {
   /**
    * Advance by dt seconds with the motors aiming at these angles (degrees).
    * Returns where the motors actually are (a blocked motor stays short).
+   * `loose`: a port whose motor nobody drives. It stays where it is put, and whatever pushes hard enough turns it.
    */
-  step(dt: number, motors: Record<string, number>): Record<string, number> {
+  step(dt: number, motors: Record<string, number>, loose?: string): Record<string, number> {
     this.acc = Math.min(this.acc + dt, 0.1);
     // each motor is asked to turn evenly from where it was told to be a moment ago to where it is told now
     const span = Math.max(DT, Math.floor(this.acc / DT + 1e-6) * DT), pace = new Map(this.motors.map(mt => {
@@ -325,6 +328,12 @@ export class Dynamics {
         mt.set += speed * DT;
         // a held motor doesn't wind up: its set point stays within reach of where the rotor really is
         const now = this.angle(j);
+        if (loose !== undefined && j.port === loose) {
+          mt.set = Math.max(now - STICK, Math.min(now + STICK, mt.set - speed * DT));
+          const v = this.relVel(j), want = W_MOTOR * (mt.set - now);
+          mt.joint.configureMotorVelocity(SIGN * (v + Math.max(-SLACK, Math.min(SLACK, want - v))), DRAG / SLACK);
+          continue;
+        }
         mt.set = Math.max(now - LEAD, Math.min(now + LEAD, mt.set));
         // it speeds up toward where it should be with all its torque, and lets go as it gets there
         const v = this.relVel(j), want = Math.max(-top, Math.min(top, speed + W_MOTOR * (mt.set - now)));

@@ -71,6 +71,8 @@ The simulated hub keeps the angle of each motor and a clock. Each frame it moves
 
 The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in. The motion sensor reads which way the hub faces and how it leans.
 
+A motor that no program has turned yet holds its place, as if a brake were on. The lever of the useless box is the exception: a hand or the arm can turn its motor, and the friction in the motor keeps the lever where it was put. How strong that friction is in a real motor is our guess.
+
 The rain on the windscreen of the car wipers is only for looking at. Drops land while a program is at work, the same ones each time, and a wiper clears the ones it passes over. No sensor sees them.
 
 ## The parts on screen

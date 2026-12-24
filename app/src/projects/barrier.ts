@@ -43,7 +43,7 @@ export const barrierRobot = robot({
   blurb: "A red card lets one person through the turnstile, a green one opens the barrier for a lorry.",
   build: b => {
     b.step("Barrier motor", "The hub is the house between the two ways in. A motor stands upright at its left end.",
-      ["Lay the hub flat, light matrix up. Turn it so that ports B, D and F face you.", "At the left end of the hub, push a black pin into the top hole and one into the bottom hole of the column nearer to you.", "Hold a medium motor upright, its rotor low down and facing you. Press the two holes beside the rotor onto the pins."],
+      ["Lay the hub flat, light matrix up. Turn it so that ports B, D and F face you.", "At the left end of the hub, push a black pin into the top hole and one into the bottom hole of the column nearer to you.", "Hold a medium motor upright, its rotor low down and facing you. Its side has four holes around the rotor's middle. Press the two that are further from the rotor's face onto the pins."],
       { check: "The motor stands on the table and is flat against the hub.", tip: "<b>Two pins</b> lock the motor to the hub. The heavy hub keeps the tall motor from tipping over." });
     b.add("hub", [0, 2, 0], {}, "hub");
     for (const y of [0.5, 2.5]) b.pin([-5.5, y, 2], "x");

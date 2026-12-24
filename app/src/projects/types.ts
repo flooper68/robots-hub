@@ -115,6 +115,20 @@ export interface Cards {
   visitors: [from: number, to: number, card: number][];
 }
 
+/**
+ * A lever on a motor that no program drives, for somebody to flip. The program reads it from the motor's angle: 0 is off.
+ * Visitors flip it by themselves, and so can whoever uses the page. Needs `engine: "dynamic"`, so that it can be pushed back.
+ */
+export interface LeverDef {
+  port: string;
+  /** What the button says. */
+  label: string;
+  /** The angle a hand turns it to. */
+  on: number;
+  /** When a visitor flips it: first so many seconds after the program first looks at it, then so many after each time it went off. A visitor waits until the program is looking. */
+  visitors: number[];
+}
+
 /** Rain on a pane of glass, for wipers to clear. It falls while a program runs. */
 export interface RainDef {
   /** The placement that is the pane: `glass`, scenery. */
@@ -136,6 +150,8 @@ export interface Project {
   /** Where the robot starts for the program, relative to where it was built (studs). */
   start?: { x?: number; z?: number; yaw?: number };
   rain?: RainDef;
+  /** A lever for somebody to flip. */
+  lever?: LeverDef;
   /** Cards to hold in front of a sensor. */
   cards?: Cards;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */

@@ -60,7 +60,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => this.force(port), tilt: () => this.tilt() });
+    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => this.distance(port), colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => this.force(port), tilt: () => this.tilt() });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : undefined));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -117,9 +117,40 @@ export class World {
   hold(card: number | null) { this.hand = card; }
   private noCards() { this.lookedAt = null; this.hand = undefined; }
 
+  // --- a lever for somebody to flip ----------------------------------------------------
+  /** How long the lever was on each time, in seconds. The last one still counts while it is on. */
+  leverOn: number[] = [];
+  /** Whether the lever is over on its "on" side now, since when it has been so, when a program last looked, and what the hand is doing to it. */
+  private flick = { on: false, since: 0, read: -1, own: false, push: false, held: 0 };
+  /** Somebody flips the lever. The visitors stay away until the next start. */
+  flip() { this.flick.own = true; this.flick.push = true; }
+  private noLever() { this.leverOn = []; this.flick = { on: false, since: 0, read: -1, own: false, push: false, held: 0 }; }
+  /** Before a step: the visitor or the hand. Returns the port when nothing holds the lever's motor. */
+  private leverBefore(dt: number): string | undefined {
+    const l = this.project.lever, m = l && this.hub.motors[l.port as Port];
+    if (!l || !m || m.told) return undefined;
+    const f = this.flick, turn = this.leverOn.length;
+    if (f.read >= 0 && this.hub.time - f.read < 0.2 && !f.own && !f.on && !f.push && turn < l.visitors.length && this.hub.time - f.since >= l.visitors[turn]) f.push = true;
+    if (f.push) {
+      const d = l.on - m.angle, by = 300 * dt;
+      m.angle += Math.max(-by, Math.min(by, d)); f.held = 0.05;
+      if (Math.abs(d) <= by) f.push = false;
+    }
+    return (f.held -= dt) > 0 ? undefined : l.port;
+  }
+  private leverAfter(dt: number, loose: string | undefined) {
+    const l = this.project.lever, m = l && this.hub.motors[l.port as Port];
+    if (!l || !m) return;
+    const now = this.dyn!.at()[l.port] ?? 0, f = this.flick, on = now / l.on > 0.5;
+    if (loose) m.angle = now;
+    if (on && !f.on) this.leverOn.push(0);
+    if (on) this.leverOn[this.leverOn.length - 1] += dt;
+    if (on !== f.on) { f.on = on; f.since = this.hub.time; }
+  }
+
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.rained = 0; this.rain?.reset();
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset();
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -129,7 +160,7 @@ export class World {
     this.solver.update({});
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.rained = 0; this.rain?.reset();
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset();
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); return; }
     this.solver.value.clear();
@@ -165,7 +196,9 @@ export class World {
   tick(dt: number) {
     if (this.dyn) {
       this.hub.tick(dt, this.reached, this.dyn.stalledPorts(), this.dyn.at());
-      this.reached = this.dyn.step(dt, this.hub.angles());
+      const loose = this.leverBefore(dt);
+      this.reached = this.dyn.step(dt, this.hub.angles(), loose);
+      this.leverAfter(dt, loose);
       this.copyDyn();
       return;
     }
@@ -197,7 +230,7 @@ export class World {
   /** Turn a motor by hand (sliders). */
   setMotor(port: string, deg: number) {
     const m = this.hub.motors[port as Port];
-    if (m) { m.angle = deg; m.mode = "idle"; this.reached[port] = deg; } // a turn by hand isn't a stall
+    if (m) { m.angle = deg; m.mode = "idle"; this.reached[port] = deg; if (port === this.project.lever?.port) this.flick.held = 0.2; } // a turn by hand isn't a stall
   }
 
   /** Turn a motor all the way to an angle, outside of time. In small steps, so a linkage keeps to its side. True when nothing was in the way. */

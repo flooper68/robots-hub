@@ -24,6 +24,8 @@ export interface RobotDef {
   start?: Project["start"];
   /** Rain on a pane of `glass` (`tag`), and the beams that wipe it. */
   rain?: Omit<RainDef, "at" | "blades"> & { tag: string; blades: string[] };
+  /** A lever on a motor that no program drives, for somebody to flip. */
+  lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
   cards?: Omit<Cards, "at"> & { tag: string };
   camera: Project["camera"];
@@ -160,7 +162,7 @@ export function robot(def: RobotDef): Project {
     still: () => def.still?.map(tagged),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, camera: def.camera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, camera: def.camera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;
