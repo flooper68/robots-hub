@@ -66,15 +66,20 @@ export function rayShape(s: Shape, o: THREE.Vector3, d: THREE.Vector3): number {
   return best;
 }
 
-/** How far a point is inside a shape, and the way out: at right angles to the nearest side. Null outside. The top and the bottom of a box are no way out. */
-function wayOut(s: Shape, q: THREE.Vector3, up: THREE.Vector3): { deep: number; n: THREE.Vector3 } | null {
+/**
+ * How far a point that moved along `d` has gone into a shape, and the way out again, at right angles to a side. Null outside.
+ * The far side is no way out, so a thin wall holds too, nor are the top and the bottom. Out sideways, past the shape, only
+ * when that is less than half as far.
+ */
+function wayOut(s: Shape, q: THREE.Vector3, d: THREE.Vector3, up: THREE.Vector3): { deep: number; n: THREE.Vector3 } | null {
   const p = q.clone().sub(s.c);
   if (s.kind === "sphere") { const r = p.length(); return r < s.r && r > 1e-6 ? { deep: s.r - r, n: p.divideScalar(r) } : null; }
-  if (s.kind === "cyl") return null; // no scenery has one
-  let best: { deep: number; n: THREE.Vector3 } | null = null;
-  for (const k of ["x", "y", "z"] as const) {
-    const deep = s.h[k] - Math.abs(p[k]); if (deep <= 0) return null;
-    if (Math.abs(up[k]) < 0.7 && deep < (best?.deep ?? Infinity)) { best = { deep, n: v(0, 0, 0) }; best.n[k] = Math.sign(p[k]) || 1; }
+  if (s.kind === "cyl" || Math.abs(p.x) >= s.h.x || Math.abs(p.y) >= s.h.y || Math.abs(p.z) >= s.h.z) return null; // no scenery has a cylinder
+  let best: { deep: number; n: THREE.Vector3 } | null = null, least = Infinity;
+  for (const k of ["x", "y", "z"] as const) for (const side of [-1, 1]) {
+    if (Math.abs(up[k]) > 0.72 || side * d[k] > 0.3) continue;
+    const deep = s.h[k] - side * p[k], far = side * d[k] < -0.3 ? deep : 2 * deep;
+    if (far < least) { least = far; best = { deep, n: v(0, 0, 0) }; best.n[k] = side; }
   }
   return best;
 }
@@ -144,7 +149,7 @@ export class Senses {
     for (const t of this.things) {
       if (!t.prop || this.card(t.i) === null) continue;
       const inv = this.pose(t.i, t.key, true).clone().multiply(t.m).invert(), d = dir.clone().transformDirection(inv), up = v(0, 1, 0).transformDirection(inv);
-      for (const p of points) { const q = p.clone().applyMatrix4(inv); for (const s of t.shapes) { const w = wayOut(s, q, up); if (w) most = Math.max(most, -w.deep * w.n.dot(d)); } }
+      for (const p of points) { const q = p.clone().applyMatrix4(inv); for (const s of t.shapes) { const w = wayOut(s, q, d, up); if (w) most = Math.max(most, -w.deep * w.n.dot(d)); } }
     }
     return most;
   }

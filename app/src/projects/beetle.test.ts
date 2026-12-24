@@ -34,10 +34,12 @@ test("a post beside the middle is found, one that the feelers just miss is not",
 });
 
 test("a wall ahead pushes the button, a post that slides past the side of a feeler doesn't", () => {
-  const at = (pos: [number, number, number], x: number, z: number) => {
-    const block = { step: beetle.steps.length - 1, part: "block", pos, args: { x, y: 7, z }, prop: true };
+  const at = (pos: [number, number, number], x: number, z: number, turned = 0) => {
+    const block = { step: beetle.steps.length - 1, part: "block", pos, args: { x, y: 7, z }, rot: [0, 0, turned] as [number, number, number], prop: true };
     return new World({ ...beetle, placements: [...beetle.placements.filter(p => !p.prop), block] } as Project, beetle.steps.length - 2).force("D");
   };
   expect(at([16.4, 3.5, 0], 2, 40)).toBeCloseTo(2, 0); // 0.1 of a hole into both feelers' way: 2 newtons
+  for (const thick of [0.5, 1, 2]) expect(at([15.2 + thick / 2, 3.5, -5], thick, 4)).toBeGreaterThan(4); // 0.3 into one tip, also past the middle of a thin wall
+  for (const lean of [40, 45, 50]) expect(at([19, 3.5, 0], 7, 40, (lean * Math.PI) / 180)).toBeGreaterThan(1); // a slope
   for (const deep of [1, 2, 6, 20]) expect(at([14, 3.5, 9.4], deep, 2)).toBeLessThan(0.2); // 0.1 into the tip from the side
 });
