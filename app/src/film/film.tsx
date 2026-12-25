@@ -5,6 +5,7 @@ import { useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import * as THREE from "three";
+import { Graph } from "../components/Graph";
 import { Score } from "../components/Score";
 import "../styles.css";
 import "./film.css";
@@ -70,7 +71,7 @@ function spot(s: Set3D, tag: string, hole?: V3): THREE.Vector3 {
 interface View { tag?: Look["tag"]; hole?: V3; still?: boolean; zoom: number; az: number; el: number }
 const st = {
   t: 0, scene: -1, set: null as Set3D | null, mode: "" as "" | "3d" | "app" | "card", card: undefined as Scene["card"], reveal: 0,
-  labels: [] as (Label & { since: number })[], focus: null as string[] | null, big: null as React.ReactNode, tryit: null as React.ReactNode, readouts: false as boolean | string[],
+  labels: [] as (Label & { since: number })[], focus: null as string[] | null, big: null as React.ReactNode, tryit: null as React.ReactNode, readouts: false as boolean | string[], graph: undefined as Act["graph"],
   code: null as { file?: string; text: string } | null, mark: [] as number[],
   turns: new Map<string, { from: number; to: number; start: number; over: number; steady?: boolean }>(),
   from: { zoom: 1.12, az: 0, el: 0 } as View, to: { zoom: 1.12, az: 0, el: 0 } as View, lookAt: 0, lookOver: 1.6, shift: 0, lift: 0, since: 0, rate: 1, lines: Infinity, under: false, ink: "#E5484D",
@@ -163,7 +164,7 @@ function Picture({ v }: { v: Video }) {
   return (
     <div className={v.silent ? "film silent" : "film"}>
       <div className="set" style={{ visibility: st.mode === "3d" ? "visible" : "hidden" }}>
-        {s && <Stage key={s.key} camera={s.camera} resetKey={s.key} shadowSize={60}>
+        {s && <Stage key={s.key} camera={s.camera} resetKey={s.key} shadowSize={60} shadowAt={s.step === undefined ? s.project.programCamera?.target : undefined}>
           <ModelView world={s.world} highlight={false} showProps labels={false} options={{ select: members, focus: !!members }} />
           {s.mech?.trace?.slice(0, st.lines).map((t, k) => <Trace key={t.tag + k} at={() => pointAt(s.world, s.model!, t.tag, t.hole)} color={k === 0 ? st.ink : "#2569C2"} resetKey={() => s.trace} under={st.under} />)}
           <Director set={s} />
@@ -177,6 +178,7 @@ function Picture({ v }: { v: Video }) {
       </>}
       {reads.length > 0 && <dl className="reads">{reads.map(r => [<dt key={r.k}>{r.k}</dt>, <dd key={r.k + "v"} style={{ color: COLOURS[r.c] }}>{r.v}</dd>])}</dl>}
       {s && !!st.readouts && s.world.drums && <div className="strip"><Score world={s.world} /></div>}
+      {s && !!st.readouts && s.world.hub.graph && <div className="strip"><Graph world={s.world} names={st.graph} /></div>}
       {st.code && <div className="codebox"><h4>{st.code.file ?? "program.py"}</h4><pre className={st.mark.length ? "dim" : ""}>{st.code.text.trimEnd().split("\n").map((l, i) => <div key={i} className={st.mark.includes(i + 1) ? "on" : ""}>{l ? paint(l) : " "}</div>)}</pre></div>}
       {box && <div className="spot" style={{ left: box.x - 8, top: box.y - 8, width: box.w + 16, height: box.h + 16 }} />}
       {st.big && <div className="big">{st.big}</div>}
@@ -281,12 +283,14 @@ function act(a: Act) {
     const set = st.set, code = typeof a.program === "string" ? a.program : (set.mech?.programs ?? set.project.programs)[a.program].code;
     st.running = st.starting = true; void Promise.resolve(set.arrives).then(() => runProgram(code, set.world.hub, line => set.world.hub.print(line))).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
   }
+  if (a.push !== undefined) st.set?.world.pusher?.push(a.push);
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];
   if (a.focus !== undefined) st.focus = a.focus;
   if (a.big !== undefined) st.big = a.big;
   if (a.tryit !== undefined) { st.tryit = a.tryit; st.big = null; }
   if (a.readouts !== undefined) st.readouts = a.readouts;
+  if (a.graph) st.graph = a.graph;
   if (a.code !== undefined) { st.code = a.code; st.mark = []; }
   if (a.mark) st.mark = a.mark;
   if (a.reveal !== undefined) st.reveal = a.reveal;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Readout } from "../library/mechanisms";
 import type { World } from "../sim/World";
+import type { GraphNames } from "../components/Graph";
 
 /** When an action happens: at the start of these words in the scene's narration (or at the scene's start), plus some seconds. */
 interface When { on?: string; wait?: number }
@@ -10,6 +11,8 @@ export type Act = When & {
   turn?: { port?: string; to: number; over?: number; steady?: boolean };
   program?: string | number;
   reset?: true;
+  /** Push the robot, with the push at this place in its list. Nobody else pushes it then. */
+  push?: number;
   /** How fast the model's time goes: 0 stands still, 0.5 is slow motion (then say so in the text). */
   rate?: number;
   /** Draw only this many of the lines a mechanism draws. */
@@ -25,6 +28,8 @@ export type Act = When & {
   code?: { file?: string; text: string } | null; mark?: number[];
   /** The live numbers: all of them, or only those with these names. */
   readouts?: boolean | string[];
+  /** What the axes and the lines of a program's line graph are called, and how far the axes go. */
+  graph?: GraphNames;
   /** Show a model as it is after this build step. With `keep`, the camera stays where it was for the step before. */
   step?: number; keep?: true;
   /** How much of a card is shown. */

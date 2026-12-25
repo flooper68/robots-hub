@@ -29,7 +29,7 @@ export function Floor() {
     <group rotation={[-Math.PI / 2, 0, 0]} userData={{ floor: true }}>
       <mesh position={[0, 0, -0.02]} material={material} renderOrder={-3}><circleGeometry args={[RADIUS, 64]} /></mesh>
       {/* the shadow the main light throws; the soft one under the model is the stage's */}
-      <mesh receiveShadow renderOrder={-2}><planeGeometry args={[RADIUS, RADIUS]} /><shadowMaterial transparent opacity={0.1} depthWrite={false} /></mesh>
+      <mesh receiveShadow renderOrder={-2}><planeGeometry args={[2 * RADIUS, 2 * RADIUS]} /><shadowMaterial transparent opacity={0.1} depthWrite={false} /></mesh>
     </group>
   );
 }

@@ -103,7 +103,7 @@ def _run_for_degrees(port, degrees, velocity, *, stop=1, acceleration=1000, dece
     return _sim.runForDegrees(_p(port), degrees, velocity, acceleration, deceleration)
 motor.run_for_degrees = _run_for_degrees
 motor.run = lambda port, velocity, *, acceleration=1000: _sim.run(_p(port), velocity, acceleration)
-motor.stop = lambda port, *, stop=1: _sim.stop(_p(port))
+motor.stop = lambda port, *, stop=1: _sim.stop(_p(port), stop in (0, 4))
 motor.run_for_time = lambda port, duration, velocity, *, stop=1, acceleration=1000, deceleration=1000: _sim.runForTime(_p(port), duration, velocity, acceleration)
 motor.run_to_relative_position = lambda port, position, velocity, *, stop=1, acceleration=1000, deceleration=1000: _sim.runToRelativePosition(_p(port), position, velocity, acceleration, deceleration)
 def _run_to_absolute_position(port, position, velocity, *, direction=2, stop=1, acceleration=1000, deceleration=1000):
@@ -186,6 +186,28 @@ color = _module("color")
 for _i, _n in enumerate(["BLACK", "MAGENTA", "PURPLE", "BLUE", "AZURE", "TURQUOISE", "GREEN", "YELLOW", "ORANGE", "RED", "WHITE"]):
     setattr(color, _n, _i)
 color.UNKNOWN = -1
+
+# the line graph of the app
+app = _module("app")
+def _colour(c):
+    if c not in range(11):
+        raise ValueError("Use a colour like color.RED")
+    return int(c)
+async def _heights(c, of):
+    h = [float(y) for y in _sim.heights(_colour(c)).split(",") if y]
+    return of(h) if h else 0
+app.linegraph = types.SimpleNamespace(
+    plot=lambda c, x, y: _sim.plot(_colour(c), float(x), float(y)),
+    show=lambda fullscreen=False: _sim.showGraph(True),
+    hide=lambda: _sim.showGraph(False),
+    clear=lambda c: _sim.clearGraph(_colour(c)),
+    clear_all=lambda: _sim.clearGraph(),
+    get_average=lambda c: _heights(c, lambda h: sum(h) / len(h)),
+    get_last=lambda c: _heights(c, lambda h: h[-1]),
+    get_max=lambda c: _heights(c, max),
+    get_min=lambda c: _heights(c, min),
+)
+sys.modules["app.linegraph"] = app.linegraph
 `;
 
 /** Use a Python that is already running (the tests load it in Node). */
@@ -218,13 +240,13 @@ export async function runProgram(code: string, sim: SimHub, out: (line: string) 
   // fresh modules every run
   await py.runPythonAsync(`
 import sys
-for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "_sim"]:
+for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "app", "app.linegraph", "_sim"]:
     sys.modules.pop(_m, None)
 `);
   const P = (p: string) => p as Port;
   py.registerJsModule("_sim", {
     write: (t: string) => sim.write(t), clear: () => sim.clear(), light: (i: number, bright: number) => sim.light([[i, bright]]), show: (list: string) => sim.light(list.split(",").map((b, i) => [i, +b])), orient: (top: number) => sim.orient(top), top: () => sim.top, beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
-    run: (p: string, v: number, acc?: number) => sim.run(P(p), v, { acc }), stop: (p: string) => sim.stop(P(p)),
+    run: (p: string, v: number, acc?: number) => sim.run(P(p), v, { acc }), stop: (p: string, coast?: boolean) => sim.stop(P(p), coast),
     runForDegrees: (p: string, d: number, v: number, acc?: number, dec?: number) => sim.runForDegrees(P(p), d, v, { acc, dec }),
     runForTime: (p: string, ms: number, v: number, acc?: number) => sim.runForTime(P(p), ms, v, { acc }),
     runToRelativePosition: (p: string, pos: number, v: number, acc?: number, dec?: number) => sim.runToRelativePosition(P(p), pos, v, { acc, dec }),
@@ -239,6 +261,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
     distance: (p: string) => sim.distance(P(p)),
     colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
     tilt: () => sim.tilt(), resetYaw: (a: number) => sim.resetYaw(a),
+    plot: (c: number, x: number, y: number) => sim.plot(c, x, y), showGraph: (on: boolean) => sim.showGraph(on), clearGraph: (c?: number) => sim.clearGraph(c), heights: (c: number) => sim.heights(c).join(","),
     sleep: (ms: number) => sim.sleep(ms), now: () => sim.time * 1000,
   });
   return start(py, code, sim);
