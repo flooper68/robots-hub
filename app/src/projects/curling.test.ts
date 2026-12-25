@@ -1,10 +1,12 @@
 import { beforeAll, expect, test } from "bun:test";
 import { Vector3 } from "three";
 import { marks } from "../components/Graph";
-import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
+import { Dynamics, loadRapier, NCM, robotOptions } from "../sim/dynamics";
 import { runProgram, usePython } from "../sim/python";
 import { World } from "../sim/World";
 import curling, { points, PUSHES } from "./curling";
+import uselessbox from "./uselessbox";
+import walker from "./walker";
 
 const step = curling.steps.length - 1, P = curling.placements, HAND = curling.push!.hand, TURN = 3 * 5.6 * Math.PI;
 let R: Awaited<ReturnType<typeof loadRapier>>;
@@ -90,8 +92,17 @@ test("the hand fades in as it comes and out as it goes, and is there in full whi
 });
 test("somebody pushes only while a program reads the motor, and leaves it to whoever presses a button", () => {
   const alone = make(); run(alone, 4); expect(alone.pusher!.was).toEqual([]);
-  const read = make(); run(read, 20, reading(read)); expect(read.pusher!.was).toEqual(curling.push!.visitors);
+  const read = make(); run(read, 1.9, reading(read)); expect(read.shows(HAND)).toBe(false); // time to choose a push yourself
+  run(read, 20, reading(read)); expect(read.pusher!.was).toEqual(curling.push!.visitors);
   const own = make(); own.pusher!.push(1); run(own, 8, reading(own)); expect(own.pusher!.was).toEqual([1]);
+}, 30000);
+test("a push you choose counts at any moment: in place of one that is on its way, or after one that has begun", () => {
+  for (const at of [0.1, 1.5, 2.2]) { // before the visitor's hand comes, and while it does
+    const w = make(); run(w, at, reading(w)); w.pusher!.push(1); run(w, 8, reading(w));
+    expect(w.pusher!.was).toEqual([1]);
+  }
+  const w = make(); run(w, 5, () => { reading(w)(); if (w.dyn!.pushing && w.pusher!.next === 0) w.pusher!.push(2); }); run(w, 8, reading(w));
+  expect(w.pusher!.was).toEqual([0, 2]);
 }, 30000);
 test("the next push waits until the stone stands", () => {
   const w = make(); w.pusher!.push(2); run(w, 1.2);
@@ -107,8 +118,11 @@ test("starting again in the middle of a push puts the stone on the line", () => 
   expect(Math.abs(x(w))).toBeLessThan(0.1);
   expect(w.pusher!.was).toEqual([]);
   // and the visitors come again, from the first one
-  run(w, 6, reading(w)); w.resetToStart(); run(w, 3, reading(w));
+  run(w, 8, reading(w)); w.resetToStart(); run(w, 4, reading(w));
   expect(w.pusher!.was).toEqual([curling.push!.visitors[0]]);
+  // but not when no program reads the motor any more
+  w.resetToStart(); run(w, 4);
+  expect(w.pusher!.was).toEqual([]);
 });
 
 test("a motor that a program has turned holds the stone until it lets go", () => {
@@ -129,6 +143,34 @@ test("a motor takes over a rolling stone at the speed it has", () => {
   const v = w.hub.velocity("B"); expect(v).toBeGreaterThan(200);
   w.hub.run("B", v); w.frame(1 / 60);
   expect(Math.abs(w.hub.velocity("B") - v)).toBeLessThan(10);
+});
+test("a robot that doesn't ask for it keeps its motors held: the lever of the useless box", () => {
+  const P = uselessbox.placements, step = uselessbox.steps.length - 1;
+  for (const letGo of [(w: World) => w.hub.stop("C", true), (w: World) => w.hub.stopAll()]) {
+    const w = new World(uselessbox, step); w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, robotOptions(uselessbox)));
+    void w.hub.runForDegrees("C", 40, 300); run(w, 1); letGo(w); w.flip(); run(w, 2);
+    expect(Math.abs(w.hub.absolutePosition("C") - 40)).toBeLessThan(3);
+  }
+});
+test("gears are driven by their motors as before, unless the motor turns freely", () => {
+  /** How each follower was driven last, and how stiff each motor was. */
+  type Joint = { configureMotorModel(m: number): void; configureMotorVelocity(v: number, d: number): void };
+  type Inside = { followers: { joint: Joint; clutch?: unknown }[]; motors: { joint: Joint; j: { port?: string } }[] };
+  const look = (w: World) => {
+    const inside = w.dyn as unknown as Inside, models = new Map<unknown, number>(), stiff = new Map<string, number>();
+    for (const f of inside.followers) { const was = f.joint.configureMotorModel.bind(f.joint); f.joint.configureMotorModel = m => { models.set(f, m); was(m); }; }
+    for (const m of inside.motors) { const was = m.joint.configureMotorVelocity.bind(m.joint); m.joint.configureMotorVelocity = (v, d) => { stiff.set(m.j.port!, d); was(v, d); }; }
+    run(w, 0.2);
+    return { models: [...models.values()], stiff };
+  };
+  const world = (p: typeof curling) => { const last = p.steps.length - 1, w = new World(p, last); w.useDynamics(new Dynamics(R, w.mech, p.placements, i => p.placements[i].step <= last, robotOptions(p))); return w; };
+  const on = look(world(walker)).models;
+  expect(on.length).toBeGreaterThan(0);
+  expect(new Set(on)).toEqual(new Set([R.MotorModel.AccelerationBased]));
+  const stone = make(); expect(look(stone).models).toEqual([R.MotorModel.ForceBased]);
+  stone.hub.run("B", 200); expect(look(stone).models).toEqual([R.MotorModel.AccelerationBased]);
+  // 1 N·cm, reached at half a radian a second: the drag of the lever's motor hasn't changed
+  expect(look(world(uselessbox)).stiff.get("C")).toBeCloseTo(NCM / 0.5, 0);
 });
 test("a slider turns the wheels, and then they are free again", () => {
   const w = make(); run(w, 0.5);

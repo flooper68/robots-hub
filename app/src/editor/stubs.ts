@@ -88,7 +88,7 @@ def run(port: int, velocity: int, *, acceleration: int = 1000) -> None:
     """Start turning at a speed in degrees per second, until motor.stop()."""
 
 def stop(port: int, *, stop: int = 1) -> None:
-    """Stop the motor."""
+    """Stop the motor and hold it. With stop=motor.COAST, let go of it: at the curling stone the wheels can turn it then."""
 
 async def run_for_time(port: int, duration: int, velocity: int, *, stop: int = 1, acceleration: int = 1000, deceleration: int = 1000) -> int:
     """Turn for a time in milliseconds at a speed in degrees per second. Use with await."""
@@ -159,6 +159,37 @@ async def sleep_ms(duration: int) -> None:
 
 async def until(function, timeout: int = 0) -> bool:
     """Wait until a function returns True (or the timeout in ms runs out). Use with await."""
+`,
+  "app/__init__.py": `"""The hub's app on the screen: its line graph."""
+from . import linegraph as linegraph
+`,
+  "app/linegraph.py": `"""The line graph of the hub's app."""
+def show(fullscreen: bool) -> None:
+    """Show the graph."""
+
+def hide() -> None:
+    """Hide the graph."""
+
+def plot(color: int, x: float, y: float) -> None:
+    """Put a point on the line of this colour, and join it to the last one: linegraph.plot(color.RED, seconds, speed)."""
+
+def clear(color: int) -> None:
+    """Rub out the line of this colour."""
+
+def clear_all() -> None:
+    """Rub out every line."""
+
+async def get_max(color: int) -> float:
+    """The greatest height on the line of this colour. Use with await."""
+
+async def get_min(color: int) -> float:
+    """The smallest height on the line of this colour. Use with await."""
+
+async def get_last(color: int) -> float:
+    """The height of the last point on the line of this colour. Use with await."""
+
+async def get_average(color: int) -> float:
+    """The average height of the points on the line of this colour. Use with await."""
 `,
   "color.py": `"""Colour names."""
 BLACK: int = 0

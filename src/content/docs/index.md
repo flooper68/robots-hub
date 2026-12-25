@@ -43,7 +43,7 @@ The robots, in the order of the course:
 | [Turtle](/app/#/robot/turtle) | 7 | 55 | 2 | none | 30 min |
 | [Rickshaw](/app/#/robot/rickshaw) | 11 | 71 | 1 | none | 45 min |
 | [Windmill](/app/#/robot/windmill) | 7 | 21 | 1 | none | 20 min |
-| [Curling stone](/app/#/robot/curling) | 7 | 48 | 1 | none | 35 min |
+| [Curling stone](/app/#/robot/curling) | 8 | 48 | 1 | none | 35 min |
 | [Turning grill](/app/#/robot/grill) | 7 | 42 | 1 | none | 25 min |
 | [Forklift](/app/#/robot/forklift) | 17 | 99 | 3 | distance | 75 min |
 | [Sliding door](/app/#/robot/door) | 10 | 74 | 1 | distance | 40 min |

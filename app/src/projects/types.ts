@@ -205,6 +205,8 @@ export interface PushDef {
   by: { name: string; color: string; speed: number }[];
   /** What visitors do, one push after the other, by its place in the list. Each time they wait until the robot has stood still for `wait` seconds while a program reads the motor. */
   visitors: number[]; wait: number;
+  /** Before the first of them they wait this long, so that whoever uses the page can choose a push instead. */
+  first: number;
 }
 
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */

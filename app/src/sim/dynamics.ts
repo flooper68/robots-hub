@@ -42,7 +42,7 @@ const SLACK = 0.5;
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
 const DRAG = 1 * NCM, STICK = 0.02;
-/** Slower than this (rad/s) a motor that nobody drives drags less. With more, a cart that has stopped would rock to and fro on its tyres. */
+/** Slower than this (rad/s) a motor turned by its own gears drags less. With more, a cart that has stopped would rock to and fro on its tyres. */
 const CREEP = 0.2;
 /** Slower than this (rad/s) a rubbing pin rubs less. */
 const GLIDE = 0.2;
@@ -371,8 +371,8 @@ export class Dynamics {
         if (loose.includes(j.port ?? "")) {
           mt.set = Math.max(now - STICK, Math.min(now + STICK, mt.set - speed * DT));
           // the motor's drag, felt where the push comes in: at a gear that turns three times as fast it is a third
-          const r = f ? f.k : 1, v = this.relVel(f ? f.j : j) / r, want = W_MOTOR * (mt.set - now);
-          (f ?? mt).joint.configureMotorVelocity(SIGN * r * (v + Math.max(-CREEP, Math.min(CREEP, want - v))), DRAG / CREEP / (r * r));
+          const r = f ? f.k : 1, slack = f ? CREEP : SLACK, v = this.relVel(f ? f.j : j) / r, want = W_MOTOR * (mt.set - now);
+          (f ?? mt).joint.configureMotorVelocity(SIGN * r * (v + Math.max(-slack, Math.min(slack, want - v))), DRAG / slack / (r * r));
           if (f) mt.joint.configureMotorVelocity(SIGN * (v + (now - this.angle(j)) * KP), MOTOR_GAIN);
           continue;
         }

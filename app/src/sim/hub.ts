@@ -37,6 +37,8 @@ interface Timer { at: number; done: () => void }
 export interface HubDevices {
   /** Called when a program asks where a motor is. */
   read?: (port: Port) => void;
+  /** Whether this motor turns freely once a program lets go of it. The others hold their place then. */
+  coasts?: (port: Port) => boolean;
   /** Ports with a motor plugged in. */
   motors: Port[];
   /** The fastest a port's motor turns, in degrees per second. */
@@ -152,7 +154,7 @@ export class SimHub {
   /** Already turning, it goes on from the speed it has. */
   run(port: Port, velocity: number, r: Ramp = {}) { const m = this.m(port); this.finish(m); m.told = true; m.stalledFor = 0; m.mode = "run"; m.speed = this.limit(port, velocity); m.acc = m.dec = ramp(r.acc); }
   /** `coast`: let go of it, so that it can roll on. */
-  stop(port: Port, coast = false) { const m = this.m(port); this.finish(m); if (coast) m.told = false; else m.v = 0; }
+  stop(port: Port, coast = false) { const m = this.m(port); this.finish(m); if (coast && this.devices.coasts?.(port)) m.told = false; else m.v = 0; }
   runForDegrees(port: Port, degrees: number, velocity = DEFAULT_SPEED, r: Ramp = {}) {
     const m = this.m(port);
     const from = m.angle;
@@ -284,8 +286,8 @@ export class SimHub {
   }
 
   stopAll() {
-    // when a program ends, the hub lets go of its motors
-    for (const p of PORTS) { const m = this.motors[p]; if (m) { this.finish(m); m.told = false; } }
+    // when a program ends, the hub lets go of the motors that may turn freely
+    for (const p of PORTS) { const m = this.motors[p]; if (m) { this.finish(m); if (this.devices.coasts?.(p)) m.told = false; } }
     this.timers = [];
   }
   reset() {

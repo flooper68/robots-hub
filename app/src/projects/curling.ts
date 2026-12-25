@@ -80,13 +80,18 @@ export const curling = robot({
       { check: "The legs on this side stand just like the ones on the other side. The big gear turns between the motor and the beam." });
     hubPins(-1); b.beam(15, [-7, Y, -3], [0, 0, 0], PLASTIC.black, "left"); beamPins(-1); legs(-1);
 
-    b.step("Wheels", "Two axles with four wheels. The back axle turns the motor, through the gears.",
+    b.step("Axles", "Two long axles. The back one turns the motor, through the gears.",
       ["Hold the stone with its lights up. The end with the gear is the back.", "Hold the smallest gear, with 12 teeth, against the back of the big one, so that their teeth mesh. Push an Axle 12 through the last hole of one long beam, through the small gear and through the last hole of the other beam.",
-        "Push the other Axle 12 through the first holes of both beams, at the front.", "Slide a grey bush onto each end of both axles, up to the beam, and a yellow half bush after it.", "Push a 56 mm wheel onto each end, up to the half bush. The axle now ends level with the black middle of the wheel, and there is a small gap between the tyre and the azure leg."],
-      { mechanism: "gears", check: "Spin the wheels. No tyre touches a leg. Then put the stone on the table and give it a push: it rolls on and gradually slows down. When you roll it by hand, the big gear turns.", tip: "<b>Three to one.</b> The wheels turn three times while the motor turns once. So the motor brakes the stone only a third as much as it would on the axle itself." });
+        "Push the other Axle 12 through the first holes of both beams, at the front.", "Slide a grey bush onto each end of both axles, up to the beam, and a yellow half bush after it."],
+      { mechanism: "gears", check: "Turn the back axle by hand: the big gear turns the other way, three times slower. The same length of axle sticks out on both sides.", tip: "<b>Three to one.</b> The axle turns three times while the motor turns once. So the motor brakes the stone only a third as much as it would on the axle itself." });
     b.axle(12, [-AXLE, Y, 0]).add("gear", [-AXLE, Y, -2], { args: { teeth: 12 } }, "smallGear");
     b.axle(12, [AXLE, Y, 0]);
-    for (const s of SIDES) for (const x of [-AXLE, AXLE]) b.bush([x, Y, 4 * s]).add("halfBush", [x, Y, 4.75 * s]).add("wheel", [x, Y, 5.5 * s], { args: { d: 56, w: 14 } }, s > 0 ? (x > 0 ? "wheel" : "backWheel") : undefined);
+    for (const s of SIDES) for (const x of [-AXLE, AXLE]) b.bush([x, Y, 4 * s]).add("halfBush", [x, Y, 4.75 * s]);
+
+    b.step("Wheels", "One on each end of the axles.",
+      ["Push a 56 mm wheel onto each end, up to the half bush. The axle now ends level with the black middle of the wheel, and there is a small gap between the tyre and the azure leg."],
+      { check: "Spin the wheels. No tyre touches a leg. Then put the stone on the table and give it a push: it rolls on and gradually slows down. When you roll it by hand, the big gear turns." });
+    for (const s of SIDES) for (const x of [-AXLE, AXLE]) b.add("wheel", [x, Y, 5.5 * s], { args: { d: 56, w: 14 } }, s > 0 ? (x > 0 ? "wheel" : "backWheel") : undefined);
 
     b.step("Push bar", "A frame at the back, for your hand.",
       ["The back end of the hub has two columns of holes. Push a black pin into the lowest hole and the third one from below, in both columns.", "Take a black frame 5×7 and hold it upright, a short side at the bottom. On each of its long sides, press the two lowest holes onto the pins, the corner included."],
@@ -100,16 +105,16 @@ export const curling = robot({
     b.add("tape", [0, 0, 0], { args: { x: 0.8, z: 22, color: PLASTIC.black }, prop: true });
   },
   coasts: ["B"],
-  push: { ask: "Push", hand: "hand", port: "B", by: PUSHES, visitors: [0, 3, 2], wait: 0.4 },
+  push: { ask: "Push", hand: "hand", port: "B", by: PUSHES, visitors: [0, 3, 2], wait: 0.4, first: 2 },
   camera: { pos: [17, 24, 38], target: [0, 5, 0] },
-  programCamera: { pos: [24, 62, 98], target: [30, 2, 0] },
-  done: "Every part is in. Tuck the cable in so that it touches neither the wheels nor the gears. Then find a smooth floor. Lay a strip of tape as the start line. Draw a target on paper, with rings 5, 10 and 15 cm from its middle, and lay it so that the middle is 40 cm from the line. Before a push, put the stone so that the line is halfway between its front and back axles. Wait until the program has shown the result, then lift the stone and carry it back without turning its wheels: the motor counts every turn. On a rough floor or a carpet your stone stops sooner than the one on screen. If your stones always stop too soon, lay the target nearer and make TARGET in the programs smaller. If they always roll too far, lay it further away and make TARGET bigger.",
+  programCamera: { pos: [141, 72, 55], target: [37, 0, -2] },
+  done: "Every part is in. Tuck the cable in so that it touches neither the wheels nor the gears. Then find a smooth floor. Lay a strip of tape as the start line. Draw a target on two sheets of paper taped together: a red circle out to 5 cm from the middle, a white ring to 10 cm and a blue one to 15 cm. Tape it down flat, so that its middle is 40 cm from the line. Before a push, put the stone so that the line is halfway between its front and back axles. Wait until the program has shown the result, then lift the stone and carry it back without turning its wheels: the motor counts every turn. On a rough floor or a carpet your stone stops sooner than the one on screen. If your stones always stop too soon, lay the target nearer and make TARGET in the programs smaller. If they always roll too far, lay it further away and make TARGET bigger.",
   controls: [{ port: "B", label: "Motor B", min: -360, max: 360, from: "Wheels" }],
   demos: [
     { caption: "The motor turns once, and the wheels turn three times: the stone rolls about 53 cm. In the first three programs it is the other way round: the wheels turn the motor.", code: "await motor.run_for_degrees(port.B, 360, 360)\nawait runloop.sleep_ms(800)\nawait motor.run_for_degrees(port.B, -360, 360)", from: "Wheels" },
   ],
   components: [
-    { name: "Hub", group: "Stone", job: "Most of the weight. Its lights show how far the stone rolled.", tags: ["hub"] },
+    { name: "Hub", group: "Stone", job: "About half of the weight. Its lights show how far the stone rolled.", tags: ["hub"] },
     { name: "Motor", group: "Stone", port: "B", job: "Measures how far the wheels have turned and how fast. Its drag is what slows the stone down.", tags: ["motor"] },
     { name: "Gears", group: "Stone", job: "12 teeth on the axle, 36 on the motor. The motor turns once for three turns of the wheels.", tags: ["smallGear", "bigGear"] },
     { name: "Wheels", group: "Stone", job: "One turn takes the stone 17.6 cm further.", steps: ["Wheels"] },
@@ -136,7 +141,7 @@ runloop.run(main())
     },
     {
       title: "The speed curve", goal: "The line graph shows how fast the stone went, from each push until it stopped.",
-      desc: "Many times a second the program puts a point on the graph: to the right the seconds, upwards the speed. Look at the lines after the peak. They all fall about equally steeply, because the drag takes away the same bit of speed each second. After the hand lets go, a stone that is twice as fast rolls for twice as long, and on average it is twice as fast. So it gets about four times as far, and it has four times as much energy. The first program shows a bit more than that, because it also counts the 5 cm of the push.",
+      desc: "Many times a second the program puts a point on the graph: to the right the seconds, upwards the speed. Look at the lines after the peak. They all fall about equally steeply, because the drag takes away the same bit of speed each second. After the hand lets go, a stone that is twice as fast rolls for twice as long, and on average it is twice as fast. So it gets about four times as far, and it has four times as much energy. The lights in the first program count the 5 cm of the push too. So there, twice the speed gives less than four times the number: 15 and 40, for example.",
       ideas: ["graph", "list", "while"],
       uses: [{ sig: "linegraph.plot(line, x, y)", desc: "a point on the line of this colour, in the graph of the app" }, { sig: "time.ticks_diff(now, start)", desc: "how many milliseconds have gone by" }, { sig: "KG * top * top / 20", desc: "the energy in millijoules: half the mass times the speed times the speed, with cm turned into m. Weigh your stone and change KG" }],
       code: `from app import linegraph
@@ -179,7 +184,7 @@ runloop.run(main())
     },
     {
       title: "Points in the target", goal: "Three pushes, and points for how near the stone stops to the middle: 3 on red, 2 on white, 1 on blue. The lights show the sum.",
-      desc: "The middle of the target is 40 cm from the line. The program works out how far off the stone is and gives points for it. Play it yourself: press Run, then choose three pushes with the buttons under the picture. What is the most you can get?",
+      desc: "The middle of the target is 40 cm from the line. The program works out how far off the stone is and gives points for it. Play it yourself: press Run, then choose a push with the buttons under the picture. Nobody else pushes after that, so the next two are yours as well. If you haven't chosen within about 2 seconds, somebody else begins. What is the most you can get?",
       ideas: ["if", "list", "function"],
       uses: [{ sig: "abs(cm - TARGET)", desc: "how far off the middle, too short or too far" }, { sig: "scores.append(points)", desc: "put the points at the end of the list" }, { sig: "sum(scores)", desc: "all the points together" }],
       code: `${PRE}TARGET = 40           # cm from the line to the middle

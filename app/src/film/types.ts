@@ -11,6 +11,8 @@ export type Act = When & {
   turn?: { port?: string; to: number; over?: number; steady?: boolean };
   program?: string | number;
   reset?: true;
+  /** Push the robot, with the push at this place in its list. Nobody else pushes it then. */
+  push?: number;
   /** How fast the model's time goes: 0 stands still, 0.5 is slow motion (then say so in the text). */
   rate?: number;
   /** Draw only this many of the lines a mechanism draws. */

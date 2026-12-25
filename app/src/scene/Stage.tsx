@@ -66,6 +66,8 @@ function HighlightPulse() {
 function Sun({ x, z, far }: { x: number; z: number; far: number }) {
   const sun = useRef<THREE.DirectionalLight>(null);
   useEffect(() => { const t = sun.current!.target; t.position.set(x, 0, z); t.updateMatrixWorld(); }, [x, z]);
+  // three reads the edges of the area only once, when it first draws the shadows
+  useEffect(() => sun.current!.shadow.camera.updateProjectionMatrix(), [far]);
   return (
     <directionalLight
       ref={sun}

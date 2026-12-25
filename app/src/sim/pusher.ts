@@ -25,6 +25,8 @@ export class Pusher {
   rolled: number[] = [];
   /** The push that is on its way: from the moment somebody wants it until the hand lets go. */
   next: number | null = null;
+  /** A push that was chosen while the hand was pushing: its turn comes after that one. */
+  private after: number | null = null;
   private own = false;
   private visits = 0;
   private rest = 0;
@@ -32,10 +34,10 @@ export class Pusher {
   private home: THREE.Matrix4 | null = null;
   constructor(private readonly def: NonNullable<Project["push"]>) {}
 
-  reset() { this.was = []; this.rolled = []; this.next = null; this.own = false; this.visits = 0; this.rest = 0; this.act = null; this.home = null; }
+  reset() { this.was = []; this.rolled = []; this.next = this.after = null; this.own = false; this.visits = 0; this.rest = 0; this.act = null; this.home = null; }
 
-  /** Push like this as soon as the robot stands still. Visitors stay away until the next start. */
-  push(k: number) { if (this.act && this.act.does !== "leave") return; this.own = true; this.next = k; }
+  /** Push like this as soon as the robot stands still, also in place of a push whose hand is still on its way. Visitors stay away until the next start. */
+  push(k: number) { this.own = true; if (this.act?.does === "push") this.after = k; else this.next = k; }
 
   /** Where the hand is, from where it was built. Null while nobody is there. `robot` is where the robot is now. */
   hand(robot: THREE.Matrix4): THREE.Matrix4 | null {
@@ -60,7 +62,7 @@ export class Pusher {
     if (!a || a.does === "leave") {
       const still = free && dyn.pace(body) < STILL;
       this.rest = still && reading ? this.rest + dt : 0;
-      if (this.next === null && !this.own && !a && this.rest >= this.def.wait && this.visits < this.def.visitors.length) this.next = this.def.visitors[this.visits++];
+      if (this.next === null && !this.own && !a && this.rest >= (this.visits ? this.def.wait : this.def.first) && this.visits < this.def.visitors.length) this.next = this.def.visitors[this.visits++];
       if (a && (a.t += dt) >= LEAVE) this.act = null;
       if (this.next !== null && still && !this.act) go("come");
       return;
@@ -79,7 +81,7 @@ export class Pusher {
       const top = this.def.by[this.next!].speed / 0.8, long = (2 * ALONG) / top; // evenly faster, from nothing to top
       if (a.t < long) { dyn.pushing = { body, v: new THREE.Vector3(1, 0, 0).transformDirection(robot).setY(0).setLength((top * a.t) / long) }; return; }
       dyn.pushing = null;
-      this.was.push(this.next!); this.next = null; go("leave");
+      this.was.push(this.next!); this.next = this.after; this.after = null; go("leave");
     }
   }
 }
