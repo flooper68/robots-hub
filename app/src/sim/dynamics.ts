@@ -434,11 +434,11 @@ export class Dynamics {
   }
   /** Where the middle of a loose prop is. */
   propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
-  /** A hand holds a loose prop at this place, as it was put into the scene. It passes through everything until the hand lets go. */
-  hold(i: number, at: THREE.Vector3) {
+  /** A hand holds a loose prop at this place, turned by `turn` from how it was put into the scene. It passes through everything until the hand lets go. */
+  hold(i: number, at: THREE.Vector3, turn: THREE.Quaternion) {
     const { body, q } = this.props.get(i)!;
     if (body.isDynamic()) { body.setBodyType(this.kinds.KinematicPositionBased, true); body.collider(0).setCollisionGroups(0); }
-    body.setTranslation(at, true); body.setRotation(q, true);
+    body.setTranslation(at, true); body.setRotation(turn.clone().multiply(q), true);
   }
   letGo(i: number) {
     const { body } = this.props.get(i)!;

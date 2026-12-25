@@ -21,15 +21,18 @@ const UP: V3 = [0, 1, 0], DOWN: V3 = [0, -1, 0], RIGHT: V3 = [1, 0, 0], LEFT: V3
 const THICK = 0.92;
 const BLOCKS = ["block1", "block2", "block3", "block4", "block5"];
 
-/** Where the middle of every block is, seen from the middle of the tray's floor: to the right, up, towards you. */
+/** Where the middle of every block is, seen from the middle of the tray's floor (to the right, up, towards you), and whether it lies flat. */
 const onTray = (w: World, m: Model) => {
   const T = w.bodyMatrix(bodyOf(w, m, "tray")!).clone().invert();
-  return BLOCKS.map(t => { const i = m.tags[t]; return new THREE.Vector3(...m.project.placements[i].pos).applyMatrix4(w.propMatrix(i) ?? new THREE.Matrix4()).applyMatrix4(T).sub(new THREE.Vector3(0, FLOOR, 0)); });
+  return BLOCKS.map(t => {
+    const i = m.tags[t], M = T.clone().multiply(w.propMatrix(i) ?? new THREE.Matrix4());
+    return { at: new THREE.Vector3(...m.project.placements[i].pos).applyMatrix4(M).sub(new THREE.Vector3(0, FLOOR, 0)), flat: Math.abs(M.elements[5]) > 0.97 };
+  });
 };
 /** The tower on the tray, from the bottom up: how far to the right of the tray's middle each block lies. It ends at the first level that has no block lying flat. */
 const tower = (w: World, m: Model) => {
-  const at = onTray(w, m), out: number[] = [];
-  for (let k = 0; k < at.length; k++) { const b = at.find(p => Math.abs(p.y - (k + 0.5) * THICK) < 0.3 && Math.abs(p.x) < 4); if (!b) break; out.push(b.x); }
+  const blocks = onTray(w, m), out: number[] = [];
+  for (let k = 0; k < blocks.length; k++) { const b = blocks.find(({ at: p, flat }) => flat && Math.abs(p.y - (k + 0.5) * THICK) < 0.3 && Math.abs(p.x) < 4); if (!b) break; out.push(b.at.x); }
   return out;
 };
 

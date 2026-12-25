@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "bun:test";
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
 import { Dynamics, loadRapier } from "../sim/dynamics";
 import { World } from "../sim/World";
 import stacker from "./stacker";
@@ -8,9 +8,9 @@ const step = stacker.steps.length - 1, P = stacker.placements, FAST = { acc: 100
 let R: Awaited<ReturnType<typeof loadRapier>>;
 beforeAll(async () => { R = await loadRapier(); });
 
-const start = (x = 0) => {
+const start = (x = 0, yaw = 0) => {
   const w = new World(stacker, step, { atStart: true });
-  w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, { freeRoot: true, start: { x } }));
+  w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, { freeRoot: true, start: { x, yaw } }));
   return w;
 };
 const run = (w: World, seconds: number, hz = 60) => { for (const end = w.hub.time + seconds; w.hub.time < end - 1e-6;) w.frame(1 / hz); };
@@ -46,6 +46,25 @@ test("the hand finds the fingers when the robot stands somewhere else", () => {
   const w = start(4);
   fingers(w, 35); wait(w, 2);
   expect(place(w, 1).x).toBeCloseTo(4, 1);
+  const t = start(0, Math.PI / 6), way = (M: { elements: number[] }) => Math.atan2(-M.elements[2], M.elements[0]);
+  fingers(t, 35); wait(t, 2);
+  expect(way(t.bodyMatrix(t.mech.root))).toBeCloseTo(Math.PI / 6, 1);
+  expect(way(t.propMatrix(stacker.loader!.blocks[1])!)).toBeCloseTo(Math.PI / 6, 1); // it has turned the block too
+});
+
+test("a finger that has gone once round is closed", () => {
+  const w = start();
+  fingers(w, 35); wait(w, 2);
+  void w.hub.runToRelativePosition("C", 360, 1000, FAST); void w.hub.runToRelativePosition("E", 0, 200, FAST); wait(w, 1.5);
+  expect(w.loader!.given).toBe(2);
+});
+
+test("only blocks that lie flat count as levels", () => {
+  const w = start(), [a, b] = stacker.loader!.blocks, tray = new Vector3(0, 5, 0), put = (i: number, y: number, tilt: number) => w.dyn!.hold(i, tray.clone().setY(y), new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), tilt));
+  put(a, 5.46, 0); put(b, 6.4, 0); w.frame(1 / 240);
+  expect(read(w, "Tower of blocks")).toBe("2 blocks");
+  put(b, 6.45, Math.PI / 2); w.frame(1 / 240);     // on its edge
+  expect(read(w, "Tower of blocks")).toBe("1 block");
 });
 
 test("nobody comes when no program is at work, and everything goes back at a new start", () => {
