@@ -201,9 +201,10 @@ export class Dynamics {
       if (!p.prop || (p.part !== "ball" && !block)) return; // scenery is there whatever the build step
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]))), a = p.args ?? {};
       const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(q).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5));
-      // A flat block that comes down a little askew has to be felt before it touches. When it is only stopped at the touch, one edge
-      // goes in first and the block is pushed out sideways, by up to a hole.
-      if (flat) body.setSoftCcdPrediction(1); else body.enableCcd(true);
+      body.enableCcd(true);
+      // A block falls up to a quarter of a hole in one step. Without this it is already inside the tray when the contact is found, one edge
+      // deeper than the other, and it is pushed out sideways by up to a hole.
+      if (flat) body.setSoftCcdPrediction(1);
       const shape = flat ? R.ColliderDesc.cuboid(1.45, 1.45, 0.46).setDensity(grams(p) * GRAM / (8 * 1.45 * 1.45 * 0.46)) : block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
       W.createCollider(shape.setFriction(p.part === "ball" ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });

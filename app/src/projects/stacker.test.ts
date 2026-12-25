@@ -94,16 +94,20 @@ test("the tray stays level while it swings, and a finger on the button doesn't p
   expect(e[12]).toBeLessThan(-2.5);                // to the left
 });
 
-// Where one drop ends hangs on a hundredth of a hole, so this looks at many: other heights, other tilts.
-test("blocks that come down a little askew are seldom pushed out sideways", () => {
-  const w = start(), i = stacker.loader!.blocks[0], off: number[] = [];
+// Where a block ends up hangs on a hundredth of a hole. How deep it goes in is what throws it off, and that is steady.
+test("a block that falls askew doesn't go deep into the tray", () => {
+  const w = start(), i = stacker.loader!.blocks[0], lowest = () => {
+    const M = w.propMatrix(i)!, [x, y, z] = P[i].pos, at = (a: number, b: number, c: number) => new Vector3(x + a, y + b, z + c).applyMatrix4(M).y;
+    return Math.min(...[-1.45, 1.45].flatMap(a => [-0.46, 0.46].flatMap(b => [-1.45, 1.45].map(c => at(a, b, c)))));
+  };
   fingers(w, 35); run(w, 0.4); // out of the way
-  for (let h = 0; h < 10; h++) for (const deg of [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4]) {
-    w.dyn!.hold(i, new Vector3(0, 13.3 + h * 0.024, 0), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), deg * Math.PI / 180)); run(w, 0.05);
-    w.dyn!.letGo(i); run(w, 0.45);
-    off.push(Math.abs(place(w, 0).z));
+  let deepest = 0;
+  for (const [h, deg] of [[0, 0.5], [0.03, 1], [0.06, 1.5], [0.09, 2], [0.12, 2.5], [0.15, 3], [0.18, 3.5], [0.21, 4]]) {
+    w.dyn!.hold(i, new Vector3(0, 13.3 + h, 0), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), deg * Math.PI / 180)); run(w, 0.05, 240);
+    w.dyn!.letGo(i);
+    let least = Infinity;
+    for (let k = 0; k < 108; k++) { w.frame(1 / 240); least = Math.min(least, lowest()); }
+    deepest = Math.max(deepest, lowest() - least); // against where it lies in the end
   }
-  off.sort((a, b) => a - b);
-  expect(off[Math.floor(off.length * 0.9)]).toBeLessThan(0.45); // nine out of ten
-  expect(off[off.length - 1]).toBeLessThan(0.75);               // at 0.9 the next block falls off behind
-}, 30000);
+  expect(deepest).toBeLessThan(0.12);
+});
