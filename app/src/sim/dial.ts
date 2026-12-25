@@ -37,6 +37,12 @@ export class Dial {
   private unread = -1;
   private at = { no: 0, for: 0, told: true, seen: false };
   private open = false;
+  /** Whether a hand or a slider turned the dial last, and not the motor. */
+  private hand = true;
+  /** Seconds a program at work has left the dial where it was at the start, or -1 once it has moved. */
+  private start = 0;
+  /** A program at work left the dial at its first 0 for as long as a number needs, and looked at it. */
+  zero = false;
   constructor(private readonly def: DialDef) {}
 
   /** Which number it points at, or null between two. */
@@ -47,7 +53,7 @@ export class Dial {
   /** Turn it to this number, after those already chosen. The visitors stay away until the next start. */
   to(no: number) { if (!this.own) { this.own = true; this.want = []; } if (this.want[this.want.length - 1] !== no) this.want.push(no); }
 
-  /** One step. `angle` is where the motor is, `work` whether a program is at work, `read` whether it looks at the motor, `driven` whether it turns it. Returns the motor's new angle and speed. */
+  /** One step. `angle` is where the motor is, `work` whether a program is at work or about to start, `read` whether it looks at the motor, `driven` whether it is turning it. Returns the motor's new angle and speed. */
   step(dt: number, time: number, angle: number, work: boolean, read: boolean, driven: boolean, door: number): { angle: number; v: number } {
     const { def } = this, step = 360 / def.numbers;
     this.rest = read ? this.rest + dt : 0;
@@ -56,26 +62,28 @@ export class Dial {
     if (!this.own && !this.want.length && this.rest >= (this.visits ? def.wait : def.first) && this.visits < def.visitors.length) this.want = [def.visitors[this.visits++]];
     let v = 0;
     this.hold -= dt;
-    if (driven) { this.v = 0; this.moving = false; this.want = []; }
+    if (driven) { this.v = 0; this.moving = false; this.hand = false; this.rest = 0; this.hold = def.wait; } // what somebody chose waits until the motor has stopped
     else if (this.want.length && (this.moving || (this.hold <= 0 && (!work || this.rest >= LOOKS)))) {
-      this.moving = true;
+      this.moving = this.hand = true;
       // the short way round, and slower towards the end
       const turns = (this.want[0] * step - angle) / 360, d = (turns - Math.round(turns)) * 360, most = Math.min(SPEED, Math.sqrt(2 * RAMP * Math.abs(d)));
       this.v = Math.min(this.v + RAMP * dt, most);
       this.rest = 0;
-      if (Math.abs(d) <= Math.max(0.05, this.v * dt)) { angle += d; this.v = 0; this.moving = false; this.want.shift(); this.hold = this.own ? def.wait : 0; }
+      if (Math.abs(d) <= Math.max(0.05, this.v * dt)) { angle += d; this.v = 0; this.moving = false; this.want.shift(); this.hold = def.wait; }
       else { v = Math.sign(d) * this.v; angle += v * dt; }
     }
     const no = this.number(angle);
     if (no !== null && no === this.at.no) {
-      this.at.for += dt; this.at.seen ||= !work || read || driven;
-      if (!this.at.told && this.at.for >= STOOD) { this.at.told = true; if (this.at.seen) this.was.push({ no, at: time - this.at.for, hand: !driven }); }
+      this.at.for += dt; this.at.seen ||= !work || read || !this.hand;
+      if (!this.at.told && this.at.seen && this.at.for >= STOOD) { this.at.told = true; this.was.push({ no, at: time - this.at.for, hand: this.hand }); }
     } else this.at = { no: no ?? -1, for: 0, told: no === null, seen: false };
+    if (no !== 0 || this.was.length) this.start = -1;
+    else if (this.start >= 0 && work) { this.start += dt; this.zero ||= read && this.start >= STOOD; }
     const open = door / def.door.open > 0.8;
     if (open && !this.open) this.opened.push(this.was.length);
     this.open = open ? true : door / def.door.open > 0.1 && this.open;
     return { angle, v };
   }
 
-  reset() { this.was = []; this.away = []; this.unread = -1; this.opened = []; this.want = []; this.own = false; this.visits = 0; this.rest = 0; this.v = 0; this.hold = 0; this.moving = false; this.at = { no: 0, for: 0, told: true, seen: false }; this.open = false; }
+  reset() { this.was = []; this.away = []; this.unread = -1; this.opened = []; this.want = []; this.own = false; this.visits = 0; this.rest = 0; this.v = 0; this.hold = 0; this.moving = false; this.at = { no: 0, for: 0, told: true, seen: false }; this.open = false; this.hand = true; this.start = 0; this.zero = false; }
 }

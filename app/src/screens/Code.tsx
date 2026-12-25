@@ -161,7 +161,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   async function run() {
     if (running) return;
     cancelled.current = false;
-    world.resetToStart();
+    world.resetToStart(); world.starting = true;
     stats.current = { maxLift: 0, carried: false };
     setRows([]); setErrLine(null);
     world.hub.onEvent = describe;
@@ -175,6 +175,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
       handle.current = await runProgram(code, world.hub, line => add(line, "out"), !!program.mistakes);
       await handle.current.done;
       if (cancelled.current) return;
+      world.starting = false;
       const g = check();
       if (!g) { add("Program finished", "ok"); setStatus("finished"); if (program.type === "Sandbox") setProgStatus("done"); return; }
       add("Program finished", "ok");
@@ -183,6 +184,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
       if (g.ok) setProgStatus("done");
     } catch (e) {
       if (cancelled.current) return;
+      world.starting = false;
       const msg = String((e as Error).message ?? e);
       add(msg, "bad");
       const help = hintFor(msg);
@@ -195,7 +197,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   }
   function stop() {
     if (!running) return;
-    cancelled.current = true; handle.current?.stop();
+    cancelled.current = true; handle.current?.stop(); world.starting = false;
     add("Stopped. Reset the world to start again from the beginning.", "bad");
     setStatus("stopped");
   }

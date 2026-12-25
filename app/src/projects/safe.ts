@@ -18,7 +18,7 @@ const C = PLASTIC, UP: V3 = [0, 1, 0], HUB = 15, HINGE = 6, FRONT = 5, BOLT = -6
 const door = (w: World) => -(w.hub.angles().B ?? 0), bolt = (w: World) => w.hub.angles().A ?? 0;
 const opened = (w: World) => w.dial?.opened ?? [], dialled = (w: World) => w.dial?.was ?? [];
 /** The door has opened, and now it is shut and the bolt is in front of it. */
-const locked = (w: World) => (!opened(w).length ? "The door hasn't opened all the way." : door(w) > 2 ? `The door is still ${r0(door(w))}° open.` : bolt(w) > 2 ? "The bolt isn't in front of the door." : undefined);
+const locked = (w: World) => (!opened(w).length ? "The door hasn't opened all the way." : door(w) > 5 ? `The door is still ${r0(door(w))}° open.` : bolt(w) > 2 ? "The bolt isn't in front of the door." : undefined);
 /** It has opened after a whole number of codes, each with three numbers. Before that at least `wrong` were refused. */
 const code = (w: World, wrong: number) => {
   const n = opened(w)[0] ?? 0;
@@ -46,7 +46,7 @@ async def dialled():       # wait for the next number
     while time.ticks_diff(time.ticks_ms(), start) < 1000:
         if number() != now:
             now = number()
-            light_matrix.write(now)
+            light_matrix.write(str(now))
             start = time.ticks_ms()
         await runloop.sleep_ms(50)
     return now
@@ -151,8 +151,8 @@ export const safe = robot({
     b.add("block", [DIAL[0], DIAL[1], DIAL[2] + 0.04], { args: { x: 6.5, y: 6.5, z: 0.02, shape: "numbers", n: 10, hole: 1.6 }, prop: true }, "numbers");
     b.add("block", [0, 7, 0], { args: { x: 5.6, y: 4, z: 3.6, shape: "chest" }, prop: true }, "chest");
   },
-  solid: ["door", "bolt"],
-  dial: { ask: "Turn the dial to", port: "C", numbers: 10, visitors: [1, 2, 3, 5, 0, 8, 9, 8, 7, 4, 1, 6], wait: 1.6, first: 2, door: { port: "B", open: -90 } },
+  solid: ["door", "bolt", "columnL", "columnR"],
+  dial: { ask: "Turn the dial to", port: "C", numbers: 10, visitors: [8, 5, 3, 5, 8, 3, 2, 0, 7, 4, 1, 6, 9], wait: 1.6, first: 2, door: { port: "B", open: -90 } },
   camera: { pos: [-11, 18, 43], target: [-1, 8.5, 2] },
   done: "Every part is in. Tuck the cables in behind the columns, away from the door and the dial. Now make the ring of numbers. Cut a circle 5.2 cm across out of white card, and a hole 2.6 cm across in its middle. Write the numbers 0 to 9 close to its outer edge, about 5 mm high, clockwise and evenly spread, with 0 at the top. Cut the ring open in one place, slip it behind the dial with its hole round the rotor, and tape it to the motor. If it touches the door or the bolt, trim it. Then turn the dial by hand, once all the way round, and stop at a few numbers. Before each run, turn the dial back to 0, close the door and put the bolt in front of it. The floor is open in the middle, so lay a piece of card on it before you put your treasure in. The back and the sides are open too. This safe shows how a lock works, but it won't stop a real thief.",
   controls: [{ port: "C", label: "Dial, motor C", min: 0, max: 324, from: "Dial" }, { port: "A", label: "Bolt, motor A", min: 0, max: 90, from: "Base plate and bolt" }],
@@ -176,7 +176,7 @@ export const safe = robot({
   programs: [
     {
       title: "One number", goal: "A wrong number leaves the door shut. The right one opens it, and then it locks again.",
-      desc: "The program turns the angle of the dial into a number from 0 to 9. A number counts when the dial has stood still for a second. On screen somebody turns the dial for you. You can also do it yourself: press Run, and within two seconds choose a number under the picture. Then change CODE.",
+      desc: "The program turns the angle of the dial into a number from 0 to 9. A number counts when the dial has stood still for a second. On screen somebody turns the dial for you. You can also do it yourself: press Run, and within two seconds choose a number under the picture. The hand on the screen rests about a second and a half at each number, so a safe that waits longer than that never gets one. Then change CODE.",
       ideas: ["function", "while", "if"],
       uses: [{ sig: "motor.absolute_position(DIAL)", desc: "the angle of the motor from its zero, also when a hand has turned it" }, { sig: "round(angle / 36) % 10", desc: "how many steps of 36° that is, as a number from 0 to 9" }, { sig: "motor.run_for_degrees(DOOR, -90, 150)", desc: "a quarter of a turn, anticlockwise seen from above" }],
       code: `${PRE}CODE = 3
@@ -189,10 +189,10 @@ ${SHOW}`,
     },
     {
       title: "Three numbers", goal: "The door opens only when three right numbers come one after the other, and then it locks again.",
-      desc: "One number is quickly guessed: there are only ten. With three numbers in the right order there are 10 × 10 × 10 = 1000 codes. The safe says nothing until all three are in. If it buzzed at each wrong number, a thief could find them one by one, with at most 10 tries for each: 30 instead of 1000. A number counts only after the dial has moved. To dial the same number twice, or a 0 at the start, turn the dial away and straight back. The hand on the screen can't do that, so choose a code without them there.",
+      desc: "One number is quickly guessed: there are only ten. With three numbers in the right order there are 10 × 10 × 10 = 1000 codes. Somebody dials 8, 5, 3 first: the right numbers, but in the wrong order. The safe says nothing until all three are in. If it buzzed at each wrong number, a thief could find them one by one, with at most 10 tries for each: 30 instead of 1000. A number counts only after the dial has moved. To dial the same number twice, or a 0 at the start, turn the dial away and straight back. The hand on the screen can't do that, so choose a code without them there. If you join in after somebody has dialled a number, that number counts too.",
       ideas: ["list", "for", "=="],
       uses: [{ sig: "numbers.append(await dialled())", desc: "wait for a number and put it at the end of the list" }, { sig: "await three() != CODE", desc: "two lists are equal when they have the same numbers in the same order" }],
-      code: `${PRE}CODE = [5, 0, 8]
+      code: `${PRE}CODE = [5, 8, 3]
 ${NUMBER}${DIALLED}${THREE}${OPEN}${CLOSE}
 async def main():
     while await three() != CODE:
@@ -217,7 +217,7 @@ async def main():
         wrong += 1
         if wrong % 3 == 0:
             for left in range(pause, 0, -1):
-                light_matrix.write(left)
+                light_matrix.write(str(left))
                 await runloop.sleep_ms(1000)
             pause = pause * 2
             light_matrix.clear()
@@ -249,7 +249,7 @@ async def main():
         await motor.run_for_degrees(DIAL, 36, 300)
         await runloop.sleep_ms(600)       # let it stand
         tries += 1
-        light_matrix.write(tries)
+        light_matrix.write(str(tries))
         if number() == secret:
             break
     seconds = time.ticks_diff(time.ticks_ms(), start) / 1000
@@ -261,10 +261,12 @@ async def main():
 runloop.run(main())
 `,
       check: w => {
-        const n = dialled(w).length;
+        const n = dialled(w).length, twice = dialled(w).find((x, i, all) => all.findIndex(y => y.no === x.no) < i), shown = w.hub.matrix;
         if (door(w) < 80) return "The door isn't open.";
+        if (twice) return `The dial stood still at ${twice.no} twice. A number that was wrong once needs no second try.`;
+        if (w.dial?.zero && shown === String(n + 1) && !dialled(w).some(x => x.hand)) return undefined; // it tried the 0 where the dial starts as well
         if (!n || dialled(w).some(x => x.hand)) return n ? "A hand turned the dial. The motor has to do it." : "The dial didn't stand still at any number for a quarter of a second.";
-        return w.hub.matrix !== String(n) ? `The lights show ${w.hub.matrix || "nothing"}, but the dial stood still at ${n} number${n === 1 ? "" : "s"} for a quarter of a second.` : undefined;
+        return shown !== String(n) ? `The lights show ${shown || "nothing"}, but the dial stood still at ${n} number${n === 1 ? "" : "s"} for a quarter of a second.` : undefined;
       },
     },
   ],
