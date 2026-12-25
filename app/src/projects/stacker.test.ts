@@ -93,3 +93,21 @@ test("the tray stays level while it swings, and a finger on the button doesn't p
   expect(Math.abs(w.bodyMatrix(w.mech.root).elements[1])).toBeLessThan(0.01);
   expect(e[12]).toBeLessThan(-2.5);                // to the left
 });
+
+// Where a block ends up hangs on a hundredth of a hole. How deep it goes in is what throws it off, and that is steady.
+test("a block that falls askew doesn't go deep into the tray", () => {
+  const w = start(), i = stacker.loader!.blocks[0], lowest = () => {
+    const M = w.propMatrix(i)!, [x, y, z] = P[i].pos, at = (a: number, b: number, c: number) => new Vector3(x + a, y + b, z + c).applyMatrix4(M).y;
+    return Math.min(...[-1.45, 1.45].flatMap(a => [-0.46, 0.46].flatMap(b => [-1.45, 1.45].map(c => at(a, b, c)))));
+  };
+  fingers(w, 35); run(w, 0.4); // out of the way
+  let deepest = 0;
+  for (const [h, deg] of [[0, 0.5], [0.03, 1], [0.06, 1.5], [0.09, 2], [0.12, 2.5], [0.15, 3], [0.18, 3.5], [0.21, 4]]) {
+    w.dyn!.hold(i, new Vector3(0, 13.3 + h, 0), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), deg * Math.PI / 180)); run(w, 0.05, 240);
+    w.dyn!.letGo(i);
+    let least = Infinity;
+    for (let k = 0; k < 108; k++) { w.frame(1 / 240); least = Math.min(least, lowest()); }
+    deepest = Math.max(deepest, lowest() - least); // against where it lies in the end
+  }
+  expect(deepest).toBeLessThan(0.12);
+});
