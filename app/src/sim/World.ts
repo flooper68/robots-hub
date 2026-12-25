@@ -13,6 +13,7 @@ import { Pen } from "./pen";
 import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
 import { Loader } from "./loader";
+import { Pan } from "./pan";
 import { AWAY, Drums } from "./drums";
 import { Toast } from "./toast";
 
@@ -68,7 +69,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => this.tilt() });
+    this.hub = new SimHub({ motors, read: port => { const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => { this.leaned = this.hub.time; return this.tilt(); } });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? undefined : null));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -82,6 +83,7 @@ export class World {
     if (project.toast) this.toast = new Toast();
     if (project.drums) this.drums = new Drums(project.drums.length);
     if (project.loader) this.loader = new Loader(project.loader);
+    if (project.pan) this.pan = new Pan(project.pan);
     if (project.passers) this.passers = new Passers(project.passers);
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
@@ -132,6 +134,17 @@ export class World {
 
   /** Somebody who puts in the next block. */
   loader: Loader | null = null;
+
+  /** Somebody who puts things on the pan of a scale. */
+  pan: Pan | null = null;
+  /** When a program last read how the hub leans. */
+  private leaned = -1;
+  private weigh(dt: number) {
+    const { pan, dyn } = this;
+    if (!pan || !dyn) return;
+    const body = this.mech.bodyOf.get(`${this.project.pan!.on}:main`) ?? this.mech.root;
+    pan.step(dt, this.atWork && this.leaned >= 0, dyn.at(), dyn, dyn.matrix.get(body)!, dyn.spin(body));
+  }
 
   // --- sticks and drums -----------------------------------------------------------------
   /** Which drum was knocked on, and when. */
@@ -270,7 +283,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -281,7 +294,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -306,7 +319,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -335,6 +348,7 @@ export class World {
       this.reached = this.dyn.step(dt, this.hub.angles(), loose);
       this.leverAfter(dt, loose);
       this.loader?.step(dt, this.dyn.at(), this.atWork, this.dyn, this.dyn.matrix.get(this.mech.root));
+      this.weigh(dt);
       this.copyDyn();
       this.brown();
       this.knock();

@@ -322,6 +322,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
+              {project.pan && <PanButtons world={world} pan={project.pan} />}
             </div>
           </div>
           <div className="outpanel">
@@ -451,6 +452,18 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
       {cards.list.map((c, k) => (
         <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k && !cards.tap ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}
+    </div>
+  );
+}
+
+/** Put something on the pan of a scale, and take it off again. */
+function PanButtons({ world, pan }: { world: World; pan: NonNullable<Project["pan"]> }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { const t = setInterval(() => setNow(world.pan?.chosen ?? null), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label={pan.ask}>
+      <span>{pan.ask}</span>
+      {pan.things.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pan?.put(now === k ? null : k)}><i style={{ background: c.color }} />{c.name}</button>)}
     </div>
   );
 }

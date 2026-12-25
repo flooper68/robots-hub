@@ -42,6 +42,8 @@ export default nodder;
 - `drums` counts the knocks of a stick on a drum: each one makes a sound and a ring, and the program page draws them as a strip of dots. `drummer.ts` has an example.
 - `toast` makes a slice of bread brown while a part that carries it is down. `toaster.ts` has an example.
 - `loader` lets somebody put the next loose block between two fingers when a program has opened them. It works with `engine: "dynamic"`. `stacker.ts` has an example.
+- `pan` lets somebody put loose blocks on the pan of a scale, one at a time, and take them off again. It works with `engine: "dynamic"`. `scale.ts` has an example.
+- `rubs` names a pin that rubs as it turns, so that something that swings on it comes to rest. All other hinges turn almost without friction.
 - `lever` lets somebody flip a lever that stands on a motor. The program reads the motor's angle, and another part can push the lever back. `uselessbox.ts` has an example.
 - `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example. A card can have a picture of a rock, a sheet of paper or scissors on the side that faces you, as in `rps.ts`. With a finger in place of the card, it presses a force sensor, as in `toaster.ts`.
 

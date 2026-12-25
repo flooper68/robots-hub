@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PasserDef, PassersDef, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -30,6 +30,10 @@ export interface RobotDef {
   toast?: { tag: string; on: string };
   /** Somebody who puts the next loose block (`tags`, in this order) at `place` when a program has opened the fingers on the motors in `closed`. They come from `from` away, and let go when every one of those motors is between its two angles. */
   loader?: { tags: string[]; first?: number; place: V3; from: V3; closed: Record<string, [number, number]> };
+  /** Somebody who puts things on the pan of a scale. `on`: the tag of the pan. Each thing is a loose `block` with a `tag`. */
+  pan?: Omit<PanDef, "on" | "things"> & { on: string; things: { tag: string; name: string; color: string }[] };
+  /** Pins that rub as they turn: the tag of one pin of the hinge, and how hard it rubs in N·cm. Other hinges turn without friction. */
+  rubs?: Record<string, number>;
   /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
   drums?: (Omit<DrumDef, "on" | "by"> & { on: string; by: string })[];
   /** A lever on a motor that no program drives, for somebody to flip. */
@@ -178,6 +182,8 @@ export function robot(def: RobotDef): Project {
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
+    pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
+    rubs: () => def.rubs && Object.entries(def.rubs).map(([t, by]): [number, number] => [tagged(t), by]),
     drums: () => def.drums?.map(d => ({ ...d, on: tagged(d.on), by: tagged(d.by) })),
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
     free: () => def.free?.map(tagged),

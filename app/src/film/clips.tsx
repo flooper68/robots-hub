@@ -147,6 +147,13 @@ runloop.run(main())
     { s: 4.9, text: "The lights draw the tower · 2 times as fast", acts: [rate(2), then(3.6, "Four blocks, and the tower stands")] },
     { s: 6, text: "The robot plays alone: a leaning tower · 4 times as fast", acts: [again, rate(4), run(3, 0)] },
   ], at(1.08, [0, 0, 0]), 9.8, w => [{ k: "Tower", v: PROJECTS.find(p => p.id === "stacker")!.readouts!(w).find(r => r.label === "Tower of blocks")!.value, c: "out" }]),
+  robot("scale", [
+    { s: 2.7, text: "Empty: the arm swings out until the hub is level", label: { tag: "smoothPin@6", text: "The hub hangs here", by: [330, 60] }, acts: [{ readouts: true }, rate(1), run(1, 0), { wait: 2.1, unlabel: true }] },
+    { s: 2.1, text: "Now somebody puts a block on the tray" },
+    { s: 4.2, text: "The block pulls the tray down", acts: [then(1, "The arm swings the other way until the hub is level"), then(2.4, "It turned back by 20 degrees: that is 8 grams")] },
+    { s: 3, text: "The same with a heavier block · 2 times as fast", acts: [rate(2)] },
+    { s: 1.35, text: "The arm turned 54 degrees: that is 22 grams", acts: [rate(1)] },
+  ], at(1, [0, 0.8, 0]), 7.6, w => [{ k: "Arm", v: PROJECTS.find(p => p.id === "scale")!.readouts!(w).find(r => r.label === "Arm")!.value, c: "in" }, { k: "Lights show", v: w.hub.matrix || "nothing", c: "out" }]),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop

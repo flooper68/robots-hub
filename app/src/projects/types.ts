@@ -181,6 +181,18 @@ export interface LoaderDef {
   closed: Record<string, [number, number]>;
 }
 
+/** Somebody who puts things on the pan of a scale, one at a time, and takes them off again. Needs `engine: "dynamic"`. */
+export interface PanDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** The part that is the pan, by placement, and where the middle of a thing goes, as built. */
+  on: number; place: V3;
+  /** The things: loose blocks of scenery. */
+  things: { at: number; name: string; color: string }[];
+  /** What visitors bring, one after the other, by its place in the list. Each time they wait until the scale has been at rest for `wait` seconds. */
+  visitors: number[]; wait: number;
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -231,6 +243,10 @@ export interface Project {
   /** A slice of bread that browns. */
   toast?: ToastDef;
   loader?: LoaderDef;
+  /** Things to weigh. */
+  pan?: PanDef;
+  /** Pins that rub as they turn, by placement, and how hard in N·cm. All other hinges turn without friction. */
+  rubs?: [pin: number, by: number][];
   /** What the sticks knock on. */
   drums?: DrumDef[];
   /** A lever for somebody to flip. */
