@@ -125,6 +125,11 @@ test("the checks go by what somebody chose", () => {
   ride(none, [3]); for (const check of [whereWaiting, onRequest]) expect(check(none)).toContain("Everybody stays at home");
 });
 
+test("a choice counts at once until the bus has moved, however long it has stood there", () => {
+  const w = make(), r = w.riders!; run(w, 1); r.nextFrom(2); run(w, 0.1);
+  expect(r.later).toBe(false); expect(r.pose(2)).not.toBeNull(); serve(w, 0, 4); expect(r.aboard).toEqual([0, 1, 2]);
+});
+
 test("a choice made during the ride counts from the next start, for the passengers and for the checks", () => {
   for (const [stops, check] of [[[0, 1, 2, 3], every], [[0, 3], whereWaiting], [[0, 2, 3], onRequest]] as const) {
     const w = make(), r = w.riders!; ride(w, stops.slice(0, 1)); expect(r.later).toBe(false);
@@ -146,7 +151,7 @@ test("on request the door may stay shut at a last stop that nobody needs", () =>
 });
 
 test("after a new start the button is pressed again, and whoever turned back at the door gets a seat like the others", () => {
-  const w = make(), r = w.riders!; ride(w, [0, 2]); expect(r.asked).toEqual([2]); w.resetToStart(); expect(r.asked).toEqual([]); ride(w, [0, 2]); expect(r.asked).toEqual([2]);
+  const w = make(), r = w.riders!; ride(w, [0, 2]); expect(r.asked).toEqual([2]); w.resetToStart(); expect(r.asked).toEqual([]); expect(r.stood).toEqual([]); ride(w, [0, 2]); expect(r.asked).toEqual([2]);
   // all three turned back at the door because it shut, and there is still a seat for all three
   const b = make(), q = b.riders!; q.nextFrom(2); drive(b, at(0)); door(b, 70); run(b, 0.95); expect(q.was).toEqual([]); door(b, 0); run(b, 1); expect(q.waiting(0)).toEqual([0, 1, 2]);
   door(b, 70); run(b, 4); expect(q.aboard).toEqual([0, 1, 2]); expect(new Set(q.aboard.map(k => q.pose(k)!.at.x.toFixed(1))).size).toBe(3);
