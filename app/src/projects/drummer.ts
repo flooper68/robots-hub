@@ -37,10 +37,12 @@ UP = 30
 DOWN = -4                              # 4 degrees below level
 
 def right(angle):
-    return motor.run_to_absolute_position(port.A, angle, 1000, acceleration=10000, deceleration=10000)
+    return motor.run_to_absolute_position(port.A, angle, 1000,
+        acceleration=10000, deceleration=10000)
 
 def left(angle):                       # this motor looks the other way
-    return motor.run_to_absolute_position(port.E, -angle, 1000, acceleration=10000, deceleration=10000)
+    return motor.run_to_absolute_position(port.E, -angle, 1000,
+        acceleration=10000, deceleration=10000)
 
 `;
 const BAR = `COUNT = 250                            # milliseconds
