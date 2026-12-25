@@ -28,6 +28,8 @@ export interface RobotDef {
   pen?: { tag: string; on: string; width?: number };
   /** A slice of `toast` (`tag`) that the part tagged `on` carries, and that browns while it is down. */
   toast?: { tag: string; on: string };
+  /** Somebody who puts the next loose block (`tags`, in this order) at `place` when a program has opened the fingers on the motors in `closed`. They come from `from` away, and let go when every one of those motors is between its two angles. */
+  loader?: { tags: string[]; first?: number; place: V3; from: V3; closed: Record<string, [number, number]> };
   /** A lever on a motor that no program drives, for somebody to flip. */
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
@@ -173,6 +175,7 @@ export function robot(def: RobotDef): Project {
     passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
+    loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),

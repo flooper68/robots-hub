@@ -171,6 +171,16 @@
    "motors": 1
   },
   {
+   "id": "stacker",
+   "name": "Stacking game",
+   "about": "A tray swings to and fro. Press the button at the right moment, and the block lands on the tower.",
+   "level": "Beginner+",
+   "time": "about 45 min",
+   "parts": 58,
+   "steps": 8,
+   "motors": 3
+  },
+  {
    "id": "woodpecker",
    "name": "Woodpecker",
    "about": "A motor pushes the bird back, and its own weight brings the beak down. A sensor counts the pecks.",

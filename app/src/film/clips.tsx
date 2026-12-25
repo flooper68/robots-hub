@@ -115,6 +115,11 @@ runloop.run(main())
     { s: 5.6, text: "Small nudges in step make the ship swing higher", label: { tag: "lbeam@4", hole: [0, 3, 5.8], text: "The motor nudges here", by: [-270, 20] }, acts: [{ readouts: true }, run(0, 0.2), { wait: 2.2, unlabel: true }] },
     { s: 4.2, text: "The same nudges, but too fast: the ship hardly swings", label: { tag: "lbeam@4", hole: [0, 3, 5.8], text: "The motor nudges here", by: [-270, 20] }, acts: [again, run(1, 0.2), { wait: 2.2, unlabel: true }] },
   ], at(1.04, [0, -0.2, 0]), 4.75, w => [{ k: "Swings up to", v: PROJECTS.find(p => p.id === "pirateship")!.readouts!(w).find(r => r.label === "Swings up to")!.value, c: "out" }]),
+  robot("stacker", [
+    { s: 6.2, text: "Press at the right moment, and the block lands on the tray", acts: [{ readouts: true }, rate(1), run(PROJECTS.find(p => p.id === "stacker")!.programs[1].code.replace("[4, 3, 2, 1, 0]", "[4, 3, 2, 1]"), 0), then(2.7, "A hand puts in the next block"), then(4.7, "Press again at the right moment")] },
+    { s: 4.9, text: "The lights draw the tower · 2 times as fast", acts: [rate(2), then(3.6, "Four blocks, and the tower stands")] },
+    { s: 6, text: "The robot plays alone: a leaning tower · 4 times as fast", acts: [again, rate(4), run(3, 0)] },
+  ], at(1.08, [0, 0, 0]), 9.8, w => [{ k: "Tower", v: PROJECTS.find(p => p.id === "stacker")!.readouts!(w).find(r => r.label === "Tower of blocks")!.value, c: "out" }]),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop
