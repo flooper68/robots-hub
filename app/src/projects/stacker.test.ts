@@ -1,0 +1,76 @@
+import { beforeAll, expect, test } from "bun:test";
+import { Vector3 } from "three";
+import { Dynamics, loadRapier } from "../sim/dynamics";
+import { World } from "../sim/World";
+import stacker from "./stacker";
+
+const step = stacker.steps.length - 1, P = stacker.placements, FAST = { acc: 10000, dec: 10000 };
+let R: Awaited<ReturnType<typeof loadRapier>>;
+beforeAll(async () => { R = await loadRapier(); });
+
+const start = (x = 0) => {
+  const w = new World(stacker, step, { atStart: true });
+  w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, { freeRoot: true, start: { x } }));
+  return w;
+};
+const run = (w: World, seconds: number, hz = 60) => { for (const end = w.hub.time + seconds; w.hub.time < end - 1e-6;) w.frame(1 / hz); };
+const fingers = (w: World, to: number, v = 1000) => { void w.hub.runToRelativePosition("C", to, v, FAST); void w.hub.runToRelativePosition("E", -to, v, FAST); };
+/** A program that only waits: somebody is there while it runs. */
+const wait = (w: World, seconds: number, hz?: number) => { void w.hub.sleep(seconds * 1000); run(w, seconds, hz); };
+const read = (w: World, label: string) => stacker.readouts!(w).find(r => r.label === label)!.value;
+/** How high the middle of block k is. */
+const place = (w: World, k: number) => { const i = stacker.loader!.blocks[k]; return new Vector3(...P[i].pos).applyMatrix4(w.propMatrix(i)!); }, height = (w: World, k: number) => place(w, k).y;
+
+test("the fingers hold the first block until they open", () => {
+  const w = start(), y = stacker.loader!.place[1];
+  wait(w, 2);
+  expect(Math.abs(height(w, 0) - y)).toBeLessThan(0.2);
+  fingers(w, 35); wait(w, 0.4);
+  expect(read(w, "Tower of blocks")).toBe("1 block");
+});
+
+test("a hand puts the next block in, and lets go when both fingers are closed", () => {
+  for (const hz of [30, 144]) {
+    const w = start(), y = stacker.loader!.place[1];
+    fingers(w, 35); wait(w, 2, hz);
+    expect(Math.abs(height(w, 1) - y)).toBeLessThan(0.1); // held in its place, with nothing under it
+    void w.hub.runToRelativePosition("C", 0, 200, FAST); wait(w, 1, hz);
+    expect(w.loader!.given).toBe(1);               // one finger is not enough
+    void w.hub.runToRelativePosition("E", 0, 200, FAST); wait(w, 1, hz);
+    expect(w.loader!.given).toBe(2);
+    expect(Math.abs(height(w, 1) - y)).toBeLessThan(0.2);
+  }
+});
+
+test("the hand finds the fingers when the robot stands somewhere else", () => {
+  const w = start(4);
+  fingers(w, 35); wait(w, 2);
+  expect(place(w, 1).x).toBeCloseTo(4, 1);
+});
+
+test("nobody comes when no program is at work, and everything goes back at a new start", () => {
+  const w = start(), pile = height(w, 1);
+  fingers(w, 35); run(w, 3);                                     // the program has ended
+  expect(height(w, 1)).toBeCloseTo(pile, 1);
+  wait(w, 1);                                      // the block is in the hand now
+  expect(height(w, 1)).toBeGreaterThan(pile + 2);
+  run(w, 1.5);                                     // this one has ended too: the hand puts it back
+  expect(height(w, 1)).toBeCloseTo(pile, 1);
+  expect(w.loader!.given).toBe(1);
+  wait(w, 1);
+  w.resetToBuilt(); run(w, 0.5);
+  expect(w.loader!.given).toBe(1);
+  expect(height(w, 1)).toBeCloseTo(pile, 1);
+  expect(Math.abs(height(w, 0) - stacker.loader!.place[1])).toBeLessThan(0.2);
+});
+
+test("the tray stays level while it swings, and a finger on the button doesn't push the robot", () => {
+  const w = start(), tray = w.mech.bodyOf.get(`${P.findIndex(p => p.part === "frame" && p.args?.l === 7)}:main`)!;
+  void w.hub.runToRelativePosition("A", 20, 100, FAST); w.hold(0); run(w, 0.15);
+  expect(w.force("B")).toBeGreaterThan(1);
+  run(w, 1);
+  const e = w.bodyMatrix(tray).elements;
+  expect(Math.abs(e[1])).toBeLessThan(0.03);       // its x axis points along the floor
+  expect(Math.abs(w.bodyMatrix(w.mech.root).elements[1])).toBeLessThan(0.01);
+  expect(e[12]).toBeLessThan(-2.5);                // to the left
+});

@@ -17,6 +17,7 @@ import r_toaster from "./toaster";
 import r_fish from "./fish";
 import r_wipers from "./wipers";
 import r_situp from "./situp";
+import r_stacker from "./stacker";
 import r_woodpecker from "./woodpecker";
 import r_alarm from "./alarm";
 import r_rover from "./rover";
@@ -31,4 +32,4 @@ import r_car from "./car";
 import r_walker from "./walker";
 import r_arm from "./arm";
 
-export const PROJECTS: Project[] = [r_weatherdial, r_bigwheel, r_pirateship, r_uselessbox, r_gate, r_motorbike, r_buggy, r_turtle, r_rickshaw, r_windmill, r_grill, r_forklift, r_door, r_toaster, r_fish, r_wipers, r_situp, r_woodpecker, r_alarm, r_rover, r_beetle, r_rps, r_linefollower, r_frog, r_grabber, r_barrier, r_sorterbot, r_car, r_walker, r_arm];
+export const PROJECTS: Project[] = [r_weatherdial, r_bigwheel, r_pirateship, r_uselessbox, r_gate, r_motorbike, r_buggy, r_turtle, r_rickshaw, r_windmill, r_grill, r_forklift, r_door, r_toaster, r_fish, r_wipers, r_situp, r_stacker, r_woodpecker, r_alarm, r_rover, r_beetle, r_rps, r_linefollower, r_frog, r_grabber, r_barrier, r_sorterbot, r_car, r_walker, r_arm];

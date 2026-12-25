@@ -169,6 +169,18 @@ export interface PassersDef {
   visits: [after: number, who: number][];
 }
 
+/** Somebody who gives the machine the next block, once a program has opened the fingers that hold it. */
+export interface LoaderDef {
+  /** The placements that are the blocks, loose scenery, in the order in which they are given. */
+  blocks: number[];
+  /** How many of them are in their place at the start. */
+  first: number;
+  /** Where the middle of a block goes, and how far from there the hand comes in. */
+  place: V3; from: V3;
+  /** The motors of the fingers, and between which angles each is closed. */
+  closed: Record<string, [number, number]>;
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -202,6 +214,7 @@ export interface Project {
   pen?: PenDef;
   /** A slice of bread that browns. */
   toast?: ToastDef;
+  loader?: LoaderDef;
   /** A lever for somebody to flip. */
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */

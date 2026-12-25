@@ -82,6 +82,8 @@ The cat and the hand at the [burglar alarm](/app/#/robot/alarm) follow a fixed p
 
 The bread in the [toaster](/app/#/robot/toaster) browns while a program is at work and the slice is down. It is golden after 3 seconds, dark after 7 and burnt after 10. Real bread takes a few minutes. We made those numbers up, and there is no heat in the simulator. A visitor's finger presses the button, unless you press it yourself on the page.
 
+At the [stacking game](/app/#/robot/stacker) a hand has to put in the next block, so somebody in the simulation does that. They come when a program has opened both fingers, and let go when the fingers have closed. Until then the block passes through everything. After that it falls, slides and tips over like any loose thing. The blocks are plain boxes with the weight of the real part, so they have no holes that could catch on each other.
+
 ## The parts on screen
 
 Shapes come from the LDraw library and are only for looking at and for measuring sizes. Movement uses the connectors. A shape that looks slightly off does not change how the robot moves. Whose shapes they are is on the [credits page](/credits/).

@@ -12,6 +12,7 @@ import { Passers } from "./passers";
 import { Pen } from "./pen";
 import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
+import { Loader } from "./loader";
 import { Toast } from "./toast";
 
 /** Distance sensor limits, like the real one. */
@@ -78,6 +79,7 @@ export class World {
     if (project.rain) { const p = project.placements[project.rain.at]; this.rain = new Rain(placementMatrix(p), +p.args!.x, +p.args!.y, project.rain.perSecond, project.rain.first); }
     if (project.pen) this.pen = new Pen();
     if (project.toast) this.toast = new Toast();
+    if (project.loader) this.loader = new Loader(project.loader);
     if (project.passers) this.passers = new Passers(project.passers);
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
@@ -125,6 +127,9 @@ export class World {
     const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix());
     this.pen.to(p.x, p.z);
   }
+
+  /** Somebody who puts in the next block. */
+  loader: Loader | null = null;
 
   // --- a slice of bread in a toaster --------------------------------------------------
   /** How brown it is. The toaster is on while a program is at work. */
@@ -248,7 +253,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.loader?.reset(); this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -259,7 +264,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.loader?.reset(); this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -284,7 +289,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.loader?.reset(); this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -312,6 +317,7 @@ export class World {
       const loose = this.leverBefore(dt);
       this.reached = this.dyn.step(dt, this.hub.angles(), loose);
       this.leverAfter(dt, loose);
+      this.loader?.step(dt, this.dyn.at(), this.atWork, this.dyn, this.dyn.matrix.get(this.mech.root));
       this.copyDyn();
       this.brown();
       this.draw();

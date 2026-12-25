@@ -125,16 +125,17 @@ export class Dynamics {
     W.integrationParameters.normalizedPredictionDistance = 0.002;
     W.integrationParameters.contact_natural_frequency = 240;
     this.world = W;
+    this.kinds = R.RigidBodyType;
     // two things that touch rub with the average of their two numbers: a tyre on the floor 0.9, hard plastic on plastic 0.3,
     // plastic on the floor a little under a half
     const RUBBER = 1.2, FLOOR = 0.6, PLASTIC = opts.friction ?? 0.3;
 
     // the floor, and any scenery
     W.createCollider(R.ColliderDesc.cuboid(400, 0.5, 400).setTranslation(0, -0.5, 0).setFriction(FLOOR).setCollisionGroups(groups(G_FLOOR, 0xffff)));
-    // scenery blocks in the model (ramps, walls) are fixed obstacles
+    // scenery blocks in the model (ramps, walls) are fixed obstacles, but not what somebody holds: a finger on a button, a card
     const scenery = [...(opts.scenery ?? [])];
     placements.forEach((p, i) => {
-      if (p.part !== "block" || p.args?.loose || (!p.prop && !include(i))) return;
+      if (p.part !== "block" || p.args?.loose || p.args?.shape || (!p.prop && !include(i))) return;
       const a = p.args ?? {};
       scenery.push({ c: p.pos, h: [+a.x / 2, +a.y / 2, +a.z / 2], rot: p.rot });
     });
@@ -196,12 +197,12 @@ export class Dynamics {
     }
     // loose things in the scene (a ball): real bodies, where the scene puts them
     placements.forEach((p, i) => {
-      const block = p.part === "block" && p.args?.loose;
+      const flat = p.part === "block3" && p.args?.loose, block = flat || (p.part === "block" && p.args?.loose);
       if (!p.prop || (p.part !== "ball" && !block)) return; // scenery is there whatever the build step
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]))), a = p.args ?? {};
       const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(q).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5));
       body.enableCcd(true);
-      const shape = block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
+      const shape = flat ? R.ColliderDesc.cuboid(1.45, 1.45, 0.46).setDensity(grams(p) * GRAM / (8 * 1.45 * 1.45 * 0.46)) : block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
       W.createCollider(shape.setFriction(p.part === "ball" ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
     });
@@ -397,7 +398,8 @@ export class Dynamics {
       body.setTranslation({ x: 0, y: 0, z: 0 }, true); body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
-    for (const { body, rest, q } of this.props.values()) {
+    for (const [i, { body, rest, q }] of this.props) {
+      this.letGo(i);
       body.setTranslation(rest, true); body.setRotation(q, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
@@ -430,6 +432,21 @@ export class Dynamics {
     return new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion(r.x, r.y, r.z, r.w), new THREE.Vector3(1, 1, 1))
       .multiply(new THREE.Matrix4().compose(p.rest, p.q, new THREE.Vector3(1, 1, 1)).invert());
   }
+  /** Where the middle of a loose prop is. */
+  propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
+  /** A hand holds a loose prop at this place, as it was put into the scene. It passes through everything until the hand lets go. */
+  hold(i: number, at: THREE.Vector3) {
+    const { body, q } = this.props.get(i)!;
+    if (body.isDynamic()) { body.setBodyType(this.kinds.KinematicPositionBased, true); body.collider(0).setCollisionGroups(0); }
+    body.setTranslation(at, true); body.setRotation(q, true);
+  }
+  letGo(i: number) {
+    const { body } = this.props.get(i)!;
+    if (body.isDynamic()) return;
+    body.setBodyType(this.kinds.Dynamic, true); body.collider(0).setCollisionGroups(groups(1 << 15, 0xffff));
+    body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+  private kinds!: R["RigidBodyType"];
   /** How far the robot's root has moved along the floor from its start (studs). */
   travelled(root: number) {
     const b = this.bodies.get(root);
