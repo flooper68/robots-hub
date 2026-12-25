@@ -294,6 +294,11 @@ export class World {
     for (const j of this.mech.joints) this.solver.value.set(j.child, d.angle(j));
   }
 
+  /** Advance by one picture of dt seconds, in steps of at most 1/240 s: the page and the checks both do it this way. */
+  frame(dt: number) {
+    const n = Math.max(1, Math.ceil(dt * 240 - 1e-6));
+    for (let i = 0; i < n; i++) this.tick(dt / n);
+  }
   /** Advance the simulation by dt seconds. */
   tick(dt: number) {
     if (this.hub.busy) this.worked = this.hub.time;

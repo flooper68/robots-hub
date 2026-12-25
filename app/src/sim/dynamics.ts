@@ -105,7 +105,7 @@ function volume(d: RAPIER_NS.ColliderDesc) {
 export class Dynamics {
   readonly world: RAPIER_NS.World;
   private bodies = new Map<number, RAPIER_NS.RigidBody>();
-  private motors: { j: TreeJoint; joint: RAPIER_NS.UnitImpulseJoint; set: number; can: { hold: number; stall: number; fastest: number }; stalled: boolean; since: number; from: number; dir: number }[] = [];
+  private motors: { j: TreeJoint; joint: RAPIER_NS.UnitImpulseJoint; set: number; told: number; can: { hold: number; stall: number; fastest: number }; stalled: boolean; since: number; from: number; dir: number }[] = [];
   private clock = 0;
   /** Ports whose motor is jammed right now. */
   stalledPorts() { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, m.stalled])); }
@@ -232,7 +232,7 @@ export class Dynamics {
       jointOf.set(j.child, joint);
       if (j.type === "motor") {
         joint.configureMotorModel(R.MotorModel.ForceBased);
-        this.motors.push({ j, joint, set: 0, can: MOTORS[[...(mech.members.get(j.child) ?? []), ...(mech.members.get(j.parent) ?? [])].map(i => placements[i]).find(p => p.part in MOTORS && (!j.port || p.args?.port === j.port))?.part ?? "motorL"], stalled: false, since: 0, from: 0, dir: 0 });
+        this.motors.push({ j, joint, set: 0, told: 0, can: MOTORS[[...(mech.members.get(j.child) ?? []), ...(mech.members.get(j.parent) ?? [])].map(i => placements[i]).find(p => p.part in MOTORS && (!j.port || p.args?.port === j.port))?.part ?? "motorL"], stalled: false, since: 0, from: 0, dir: 0 });
       }
     }
     for (const l of mech.loops) add(l.type, l.a, l.b, l.p, l.dir);
@@ -323,9 +323,10 @@ export class Dynamics {
   step(dt: number, motors: Record<string, number>, loose?: string): Record<string, number> {
     this.acc = Math.min(this.acc + dt, 0.1);
     // each motor is asked to turn evenly from where it was told to be a moment ago to where it is told now
-    const span = Math.max(DT, Math.floor(this.acc / DT + 1e-6) * DT), pace = new Map(this.motors.map(mt => {
-      const top = THREE.MathUtils.degToRad(mt.can.fastest), target = -THREE.MathUtils.degToRad(motors[mt.j.port ?? ""] ?? 0) * mt.j.sign;
-      return [mt, Math.max(-top, Math.min(top, (target - mt.set) / span))];
+    const orders = new Map(this.motors.map(mt => {
+      const to = -THREE.MathUtils.degToRad(motors[mt.j.port ?? ""] ?? 0) * mt.j.sign, from = dt > 0 ? mt.told : to;
+      mt.told = to;
+      return [mt, { to, speed: dt > 0 ? (to - from) / dt : 0 }];
     }));
     while (this.acc >= DT) {
       this.acc -= DT;
@@ -333,7 +334,9 @@ export class Dynamics {
       // can turn. Being a force (not a constraint), a jam holds it, like a real stalled motor.
       for (const mt of this.motors) {
         const { j } = mt;
-        const top = THREE.MathUtils.degToRad(mt.can.fastest), speed = pace.get(mt)!;
+        const top = THREE.MathUtils.degToRad(mt.can.fastest), order = orders.get(mt)!;
+        // where the order is at this very step: a frame is seldom a whole number of steps, and its rest comes with the next one
+        const speed = Math.max(-top, Math.min(top, (order.to - order.speed * this.acc - mt.set) / DT));
         mt.set += speed * DT;
         // a held motor doesn't wind up: its set point stays within reach of where the rotor really is
         const now = this.angle(j);
@@ -383,7 +386,7 @@ export class Dynamics {
       if (progress > 3) { mt.since = this.clock; mt.from = at; } // moving: not jammed
       if (mt.stalled) mt.stalled = lag > 0.05 && progress < 3 && Math.sign(want - at) === mt.dir; // told to go the other way: free again
       else mt.stalled = lag > 4 && this.clock - mt.since > 0.25;
-      if (mt.stalled) { reached[j.port] = at; mt.set = this.angle(j); } // it forgets how far it was wound up, or it would kick back
+      if (mt.stalled) { reached[j.port] = at; mt.set = mt.told = this.angle(j); } // it forgets how far it was wound up, or it would kick back
     });
     return reached;
   }
@@ -399,7 +402,7 @@ export class Dynamics {
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
     this.unwrap.clear(); this.acc = 0;
-    this.motors.forEach(mt => { mt.set = 0; mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
+    this.motors.forEach(mt => { mt.set = mt.told = 0; mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
     this.readPoses();
     this.settle();
     this.followers.forEach(f => { f.slip = 0; });
@@ -441,6 +444,9 @@ export class Dynamics {
     for (let t = 0; t < seconds; t += 1 / 60) this.step(1 / 60, ports);
     this.motors.forEach(mt => { mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
   }
+
+  /** How fast a body turns, in degrees a second. */
+  spin(body: number) { const v = this.bodies.get(body)?.angvel(); return v ? THREE.MathUtils.radToDeg(Math.hypot(v.x, v.y, v.z)) : 0; }
 
   /** Where the motors really are, in degrees. */
   at(): Record<string, number> { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, -THREE.MathUtils.radToDeg(this.angle(m.j)) * m.j.sign])); }

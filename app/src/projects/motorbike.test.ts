@@ -17,6 +17,13 @@ const make = () => {
   w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, { freeRoot: true }));
   return w;
 };
+/** How many centimetres two turns of the rear wheel take it when a picture lasts so many seconds. */
+const ride = (picture: () => number) => {
+  const w = make();
+  void w.hub.runForDegrees("B", 720, 500);
+  while (w.hub.time < 3) w.frame(picture());
+  return w.bodyMatrix(w.mech.root).elements[12] * 0.8;
+};
 const run = (w: World, seconds: number) => { for (let i = 0; i < Math.round(seconds * 60); i++) w.tick(1 / 60); };
 const lean = (w: World) => Math.abs(w.hub.tilt()[2]) / 10;
 
@@ -61,3 +68,10 @@ test("twice as fast it gets further, but doesn't stay up longer", async () => {
   expect(Math.abs(fast.ms - slow.ms)).toBeLessThan(80);
   expect(fast.cm).toBeGreaterThan(slow.cm * 1.5);
 }, LIMIT);
+
+test("it rides as far as its wheel rolls, on a slow screen and on a fast one", () => {
+  const turns = 2 * Math.PI * 5.6;
+  for (const hz of [30, 60, 144]) expect(ride(() => 1 / hz)).toBeCloseTo(turns, 0);
+  let k = 0; // every picture lasts a different time
+  expect(ride(() => 0.005 + 0.004 * (k++ % 7))).toBeCloseTo(turns, 0);
+});

@@ -18,7 +18,7 @@ export async function runHeadless(w: World, code: string, read: () => string, li
   let next = 0, woke = w.hub.woke, asked = w.hub.asked;
   while (!finished && w.hub.time - t0 < limit) {
     if (w.hub.time - t0 >= next) { samples.push({ t: next, v: read() }); next += every; }
-    w.tick(1 / 60);
+    w.frame(1 / 60);
     // Python only has something to do when what it waits for has happened. The simulation stands still until it
     // waits for the next thing, or has had plenty of turns (one of two motors done): the same run every time,
     // however busy the computer is.

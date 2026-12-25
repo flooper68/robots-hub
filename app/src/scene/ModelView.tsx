@@ -328,8 +328,7 @@ export function WorldTicker({ world, running = true, speed = 1 }: { world: World
     if (!running) return;
     // Python only runs between frames, so never jump far ahead of it: at most
     // 1/30 s of simulated time per frame (real time at 30+ fps, slow motion below).
-    const step = Math.min(dt, 1 / 30) * speed, n = Math.ceil(step / (1 / 240));
-    for (let i = 0; i < n; i++) world.tick(step / n);
+    world.frame(Math.min(dt, 1 / 30) * speed);
   });
   return null;
 }
