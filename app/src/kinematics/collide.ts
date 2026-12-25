@@ -134,7 +134,8 @@ export class Collider {
   /** Pins that sit in or against the other part as built: that isn't a collision later either. */
   private touching = new Set<string>();
 
-  constructor(mech: Mechanism, placements: Placement[], include: (i: number) => boolean) {
+  /** `meant`: pairs of placements that are there to knock on each other. */
+  constructor(mech: Mechanism, placements: Placement[], include: (i: number) => boolean, private meant: [number, number][] = []) {
     for (const [key, body] of mech.bodyOf) {
       const [si, sub] = key.split(":"), i = +si;
       const p = placements[i];
@@ -169,7 +170,7 @@ export class Collider {
     const q = new THREE.Vector3(), r = new THREE.Vector3(), M = new THREE.Matrix4();
     for (let x = 0; x < this.parts.length; x++) for (let y = x + 1; y < this.parts.length; y++) {
       const A = this.parts[x], B = this.parts[y];
-      if (A.body === B.body) continue;
+      if (A.body === B.body || this.meant.some(([a, b]) => (a === A.i && b === B.i) || (a === B.i && b === A.i))) continue;
       if (centres[x].distanceTo(centres[y]) > A.radius + B.radius) continue;
       const lines = this.lines.get(`${A.body}:${B.body}`) ?? [];
       // meshing teeth interleave

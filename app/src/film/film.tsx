@@ -5,6 +5,7 @@ import { useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import * as THREE from "three";
+import { Score } from "../components/Score";
 import "../styles.css";
 import "./film.css";
 import { mechanismById, type Mechanism } from "../library/mechanisms";
@@ -175,6 +176,7 @@ function Picture({ v }: { v: Video }) {
         {st.labels.map((l, i) => { const p = project(spot(s, l.tag, l.hole)); if (!p) return null; const [dx, dy] = l.by ?? [110, -90]; return <span key={i} className="tag" style={{ left: Math.min(W - 130, Math.max(130, p.x + dx)), top: Math.min(H - 110, Math.max(100, p.y + dy)), opacity: smooth((st.t - l.since) / 0.35) }}>{l.text}</span>; })}
       </>}
       {reads.length > 0 && <dl className="reads">{reads.map(r => [<dt key={r.k}>{r.k}</dt>, <dd key={r.k + "v"} style={{ color: COLOURS[r.c] }}>{r.v}</dd>])}</dl>}
+      {s && !!st.readouts && s.world.drums && <div className="strip"><Score world={s.world} /></div>}
       {st.code && <div className="codebox"><h4>{st.code.file ?? "program.py"}</h4><pre className={st.mark.length ? "dim" : ""}>{st.code.text.trimEnd().split("\n").map((l, i) => <div key={i} className={st.mark.includes(i + 1) ? "on" : ""}>{l ? paint(l) : " "}</div>)}</pre></div>}
       {box && <div className="spot" style={{ left: box.x - 8, top: box.y - 8, width: box.w + 16, height: box.h + 16 }} />}
       {st.big && <div className="big">{st.big}</div>}

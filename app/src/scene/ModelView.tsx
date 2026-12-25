@@ -129,6 +129,21 @@ function Drawing({ world, color, width }: { world: World; color: string; width: 
   return <><instancedMesh ref={strips} args={[STRIP, ink, PIECES]} frustumCulled={false} /><instancedMesh ref={spots} args={[SPOT, ink, PIECES]} frustumCulled={false} /></>;
 }
 
+/** A ring that spreads from where a stick has knocked. */
+const RING = new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), SPREAD = 0.35;
+function Knock({ world, drum }: { world: World; drum: number }) {
+  const mesh = useRef<THREE.Mesh>(null), { at, color } = world.project.drums![drum];
+  const ink = useMemo(() => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, toneMapped: false }), [color]);
+  useEffect(() => () => ink.dispose(), [ink]);
+  useFrame(() => {
+    const m = mesh.current, last = world.drums?.knocks.filter(k => k.drum === drum).pop(), k = last ? (world.hub.time - last.t) / SPREAD : 1;
+    if (!m) return;
+    m.visible = k >= 0 && k < 1;
+    m.scale.setScalar(0.6 + 2.6 * k); ink.opacity = 0.9 * (1 - k);
+  });
+  return <mesh ref={mesh} geometry={RING} material={ink} position={[at[0], at[1] + 0.08, at[2]]} visible={false} />;
+}
+
 /** The card somebody holds in front of a sensor, in its colour and with its picture, while it is there. */
 function HeldCard({ world, p, index }: { world: World; p: Placement; index: number }) {
   const [no, setNo] = useState<number | null>(null);
@@ -302,6 +317,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}
+      {showProps && project.drums?.map((d, i) => <Knock key={d.name} world={world} drum={i} />)}
       {showProps && project.pen && <Drawing world={world} color={String(project.placements[project.pen.at].args?.color ?? PLASTIC.blue)} width={project.pen.width} />}
       {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (
         <group ref={payloadRef} matrixAutoUpdate={false} userData={{ body: "payload" }}>

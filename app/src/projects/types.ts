@@ -189,6 +189,22 @@ export interface ToastDef {
   on: number;
 }
 
+/** Something that a stick knocks on. */
+export interface DrumDef {
+  name: string;
+  /** Its colour in the strip that shows the knocks. */
+  color: string;
+  /** What is knocked on, by placement. */
+  on: number;
+  /** The stick, by placement, and the middle of its tip, from the stick's own origin. */
+  by: number;
+  tip: V3;
+  /** Where the stick meets it, as built. */
+  at: V3;
+  /** How high it sounds, in hertz. */
+  tone: number;
+}
+
 /** A pen that leaves a line on the floor wherever its tip goes. */
 export interface PenDef {
   /** The placement that is the pen: `pen`, scenery, its tip on the floor. */
@@ -215,6 +231,8 @@ export interface Project {
   /** A slice of bread that browns. */
   toast?: ToastDef;
   loader?: LoaderDef;
+  /** What the sticks knock on. */
+  drums?: DrumDef[];
   /** A lever for somebody to flip. */
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */

@@ -261,6 +261,17 @@ export class SimHub {
     return this.sleep(ms);
   }
 
+  /** The sound of a stick on a drum: a tone that drops and fades. */
+  knock(freq: number) {
+    try {
+      this.audio ||= new AudioContext();
+      const now = this.audio.currentTime, o = this.audio.createOscillator(), g = this.audio.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(freq * 1.6, now); o.frequency.exponentialRampToValueAtTime(freq, now + 0.03);
+      g.gain.setValueAtTime(0.25, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      o.connect(g).connect(this.audio.destination); o.start(now); o.stop(now + 0.17);
+    } catch { /* no audio */ }
+  }
+
   stopAll() {
     for (const p of PORTS) if (this.motors[p]) this.finish(this.motors[p]!);
     this.timers = [];

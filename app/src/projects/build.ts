@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, MechanicDemo, MotorControl, PasserDef, PassersDef, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PasserDef, PassersDef, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -30,6 +30,8 @@ export interface RobotDef {
   toast?: { tag: string; on: string };
   /** Somebody who puts the next loose block (`tags`, in this order) at `place` when a program has opened the fingers on the motors in `closed`. They come from `from` away, and let go when every one of those motors is between its two angles. */
   loader?: { tags: string[]; first?: number; place: V3; from: V3; closed: Record<string, [number, number]> };
+  /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
+  drums?: (Omit<DrumDef, "on" | "by"> & { on: string; by: string })[];
   /** A lever on a motor that no program drives, for somebody to flip. */
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
@@ -176,6 +178,7 @@ export function robot(def: RobotDef): Project {
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
+    drums: () => def.drums?.map(d => ({ ...d, on: tagged(d.on), by: tagged(d.by) })),
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),

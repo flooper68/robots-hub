@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
 import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
+import { LiveScore } from "../components/Score";
 import type { ProgramDef, Project, V3 } from "../projects/types";
 import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
@@ -317,6 +318,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <Clock world={world} idle={status === "ready"} />
             <Matrix world={world} />
             <div className="handson">
+              {project.drums && <LiveScore world={world} />}
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
