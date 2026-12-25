@@ -32,11 +32,11 @@ export const delivered = (w: World) => {
     if (off.stop !== to) return `${name(who)} wanted to get off at stop ${to + 1}, and got off at stop ${off.stop + 1}.`;
   }
 };
-/** Has the bus opened its door at these stops and at no others? `why`: what is wrong with one too many. */
+/** Has the bus opened its door at the stops `at`, and driven past all others? It may stand at the last one. `why`: what is wrong with one too many. */
 const halted = (w: World, at: number[], why: string) => {
-  const { halts } = w.riders!, missed = at.find(s => !halts.includes(s)), extra = halts.find(s => !at.includes(s));
+  const { halts, stood } = w.riders!, missed = at.find(s => !halts.includes(s)), extra = stood.find(s => s !== LAST && !at.includes(s));
   if (missed !== undefined) return `The bus hasn't stood at stop ${missed + 1} with its door open.`;
-  if (extra !== undefined) return `The bus opened its door at stop ${extra + 1}, where ${why}.`;
+  if (extra !== undefined) return `The bus stopped at stop ${extra + 1}, where ${why}.`;
 };
 export const every = (w: World) => halted(w, STOPS.map((_, i) => i), "") ?? delivered(w);
 /** Has it stopped where somebody waited, and driven past the other stops? */
@@ -45,7 +45,7 @@ export const whereWaiting = (w: World) => {
   return all.length ? halted(w, [...new Set([...all.map(t => t.from), LAST])], "nobody waited") : AT_HOME;
 };
 /** Has everybody got where they wanted to, without a stop that nobody needed? */
-export const onRequest = (w: World) => delivered(w) ?? halted(w, [...new Set([...travelling(w).flatMap(t => [t.from, t.to]), LAST])], "nobody wanted to get on or off");
+export const onRequest = (w: World) => delivered(w) ?? halted(w, [...new Set(travelling(w).flatMap(t => [t.from, t.to]))], "nobody wanted to get on or off");
 
 const pre = (...sensors: string[]) => `from hub import light_matrix, port${sensors.includes("force_sensor") ? ", sound" : ""}
 import color, color_sensor, ${sensors.map(s => `${s}, `).join("")}motor, runloop

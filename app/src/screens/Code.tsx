@@ -507,10 +507,11 @@ function TileButtons({ world, tiles }: { world: World; tiles: NonNullable<Projec
 
 /** Who waits at which stop, and where they want to get off. */
 function RiderButtons({ world, riders }: { world: World; riders: NonNullable<Project["riders"]> }) {
-  const [, draw] = useState(0), r = world.riders!, change = (what: () => void) => { what(); draw(n => n + 1); };
+  const [, draw] = useState(0), r = world.riders!, change = (what: () => void) => { what(); setLater(r.later); draw(n => n + 1); }, [later, setLater] = useState(r.later);
+  useEffect(() => { const t = setInterval(() => setLater(r.later), 200); return () => clearInterval(t); }, [r]);
   return (
-    <div className="cardbuttons riders" role="group" aria-label={riders.ask}>
-      <span>{riders.ask}</span>
+    <div className={"cardbuttons riders" + (later ? " later" : "")} role="group" aria-label={riders.ask}>
+      <span role="status">{later ? "From the next run" : riders.ask}</span>
       {riders.list.map((p, i) => {
         const { from, to } = r.trips[i];
         return (

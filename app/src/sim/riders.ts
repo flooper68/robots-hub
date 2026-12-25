@@ -24,10 +24,13 @@ export class Riders {
   trips: Trip[];
   /** Who has gone in or out through the door, and at which stop, in order. */
   was: { who: number; what: "on" | "off"; stop: number }[] = [];
-  /** The stops where the vehicle has stood with its door open, in order. */
+  /** The stops where the vehicle has stood, in order, and those where its door was open too. */
+  stood: number[] = [];
   halts: number[] = [];
   /** The stops the button was pressed for. */
   asked: number[] = [];
+  /** What everybody wanted when the vehicle first moved. That counts for the whole ride. */
+  private plan: Trip[] | null = null;
   private all: Rider[] = [];
   private last: V3 | null = null;
   private still = 0;
@@ -38,7 +41,7 @@ export class Riders {
 
   /** A program starts again: everybody is back at their stop, and keeps their wishes. */
   reset() {
-    this.was = []; this.halts = []; this.asked = []; this.last = null; this.still = 0; this.since = AFTER; this.body.identity();
+    this.was = []; this.stood = []; this.halts = []; this.asked = []; this.plan = null; this.last = null; this.still = 0; this.since = AFTER; this.body.identity();
     this.all = this.def.list.map(() => ({ trip: null, place: "stop", seat: -1, out: -1, walk: null, yaw: Math.PI / 2 }));
   }
   /** Another place to get on: the next stop, and after the last but one they stay at home. */
@@ -53,8 +56,10 @@ export class Riders {
   back() { this.trips = this.def.list.map(p => ({ ...p.trip })); }
   get changed() { return this.trips.some((t, i) => t.from !== this.def.list[i].trip.from || t.to !== this.def.list[i].trip.to); }
 
-  /** What somebody wants on this ride: once they have set off to get on, a new choice counts from the next start. */
-  trip(who: number): Trip { return this.all[who].trip ?? this.trips[who]; }
+  /** What somebody wants on this ride: once the vehicle has moved, or they have set off to get on, a new choice counts from the next start. */
+  trip(who: number): Trip { return this.all[who].trip ?? (this.plan ?? this.trips)[who]; }
+  /** Has somebody chosen something that counts only from the next start? */
+  get later() { return this.trips.some((t, i) => { const now = this.trip(i); return t.from !== now.from || (t.from !== null && t.to !== now.to); }); }
   /** Who is on board now. */
   get aboard() { return this.all.flatMap((r, i) => ((r.place === "seat") !== !!r.walk?.through ? [i] : [])); }
   /** Who still waits at a stop. */
@@ -88,8 +93,10 @@ export class Riders {
   step(dt: number, body: THREE.Matrix4, door: number) {
     const { stops } = this.def, at = new THREE.Vector3(...this.def.door.at).applyMatrix4(body), now: V3 = [at.x, at.y, at.z];
     this.still = this.last && Math.hypot(now[0] - this.last[0], now[2] - this.last[2]) < 1e-4 ? this.still + dt : 0;
+    if (this.last && this.still === 0) this.plan ??= this.trips.map(t => ({ ...t }));
     this.last = now; this.body.copy(body); this.since += dt;
-    const here = stops.findIndex(s => Math.abs(at.x - s[0]) <= ALONG && Math.abs(at.z - s[2]) <= ACROSS), open = this.still >= STILL && door >= this.def.door.open ? here : -1;
+    const here = stops.findIndex(s => Math.abs(at.x - s[0]) <= ALONG && Math.abs(at.z - s[2]) <= ACROSS), stands = this.still >= STILL ? here : -1, open = door >= this.def.door.open ? stands : -1;
+    if (stands >= 0 && this.stood[this.stood.length - 1] !== stands) this.stood.push(stands);
     if (open >= 0 && this.halts[this.halts.length - 1] !== open) this.halts.push(open);
     if (open >= 0) this.useDoor(open);
     // the button: whoever wants to get off at the next stop, once the vehicle is on its way there
@@ -115,7 +122,7 @@ export class Riders {
     if (what === "press") { r.walk = { what, way: [from, ...seats[r.seat].toButton.map(inside)], gone: 0, sure: 0, stop, hold: PRESS }; return; }
     const s = this.def.stops[stop], step: Step = { at: [s[0], s[1], door.step], inside: false };
     if (what === "on") {
-      r.trip = { ...this.trips[who] };
+      r.trip = { ...this.trip(who) };
       const taken = this.all.flatMap(o => (o.seat >= 0 && o.place !== "out" ? [o.seat] : [])); r.seat = seats.findIndex((_, i) => !taken.includes(i));
       r.walk = { what, way: [from, step, inside(aisle), inside(seats[r.seat].at)], gone: 0, sure: 2, stop, hold: 0 };
     } else {

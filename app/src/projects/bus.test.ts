@@ -19,7 +19,7 @@ test("passengers get on when the bus stands at their stop with its door open, an
   const w = make(), r = w.riders!;
   expect(r.waiting(0)).toEqual([0, 1]);
   drive(w, at(0)); run(w, 1); expect(what(w)).toEqual([]); // the door is shut
-  door(w, 40); run(w, 1); expect(what(w)).toEqual([]); // and half open is not open
+  door(w, 40); run(w, 3); expect(what(w)).toEqual([]); expect(w.riders!.halts).toEqual([]); expect(w.riders!.stood).toEqual([0]); // and half open is not open
   door(w, 70); run(w, 2.5); expect(what(w)).toEqual(["0 on 1", "1 on 1"]); expect(r.aboard).toEqual([0, 1]); expect(r.waiting(0)).toEqual([]);
   const far = make(); drive(far, at(0, -4)); door(far, 70); run(far, 3); expect(what(far)).toEqual([]); expect(far.riders!.halts).toEqual([]); // 3 cm short of the stop
   const passes = make(); door(passes, 70); drive(passes, at(1)); expect(what(passes)).toEqual([]); // it never stood there
@@ -110,8 +110,8 @@ test("who is through the door stays on that side when the bus leaves at once", (
 test("the checks look at where the bus stood and who got off where", () => {
   const all = ride(make(), [0, 1, 2, 3]), asked = ride(make(), [0, 2, 3]), seen = ride(make(), [0, 3]);
   expect(every(all)).toBeUndefined(); expect(every(asked)).toBe("The bus hasn't stood at stop 2 with its door open."); expect(every(seen)).toContain("stop 2");
-  expect(whereWaiting(seen)).toBeUndefined(); expect(whereWaiting(asked)).toBe("The bus opened its door at stop 3, where nobody waited."); expect(whereWaiting(all)).toContain("stop 2");
-  expect(onRequest(asked)).toBeUndefined(); expect(onRequest(all)).toBe("The bus opened its door at stop 2, where nobody wanted to get on or off."); expect(onRequest(seen)).toContain("The red passenger wanted");
+  expect(whereWaiting(seen)).toBeUndefined(); expect(whereWaiting(asked)).toBe("The bus stopped at stop 3, where nobody waited."); expect(whereWaiting(all)).toContain("stop 2");
+  expect(onRequest(asked)).toBeUndefined(); expect(onRequest(all)).toBe("The bus stopped at stop 2, where nobody wanted to get on or off."); expect(onRequest(seen)).toContain("The red passenger wanted");
   // it drove just as far, but didn't stop anywhere, or didn't get to the end
   const past = make(); drive(past, at(3)); for (const check of [every, whereWaiting, onRequest]) expect(check(past)).toBeDefined();
   const short = ride(make(), [0, 2]); expect(whereWaiting(short)).toBeDefined(); expect(onRequest(short)).toBe("The green passenger is still on the bus.");
@@ -123,4 +123,38 @@ test("the checks go by what somebody chose", () => {
   expect(whereWaiting(ride(w, [1, 2, 3]))).toBeUndefined(); expect(onRequest(w)).toBeUndefined(); expect(every(w)).toContain("stop 1");
   const none = make(); for (const k of [0, 1]) while (none.riders!.trips[k].from !== null) none.riders!.nextFrom(k);
   ride(none, [3]); for (const check of [whereWaiting, onRequest]) expect(check(none)).toContain("Everybody stays at home");
+});
+
+test("a choice made during the ride counts from the next start, for the passengers and for the checks", () => {
+  for (const [stops, check] of [[[0, 1, 2, 3], every], [[0, 3], whereWaiting], [[0, 2, 3], onRequest]] as const) {
+    const w = make(), r = w.riders!; ride(w, stops.slice(0, 1)); expect(r.later).toBe(false);
+    r.nextFrom(2); expect(r.later).toBe(true); expect(r.pose(2)).toBeNull(); // violet, from home to stop 1
+    ride(w, stops.slice(1)); expect(check(w)).toBeUndefined();
+    w.resetToStart(); expect(r.later).toBe(false); expect(r.pose(2)).not.toBeNull(); expect(r.trip(2).from).toBe(0);
+  }
+});
+
+test("the bus may not stand at a stop that nobody needs, even with its door shut", () => {
+  const stands = (w: World, stop: number) => { drive(w, at(stop)); run(w, 0.5); return w; };
+  const seen = make(); ride(seen, [0]); stands(seen, 1); ride(seen, [3]); expect(whereWaiting(seen)).toBe("The bus stopped at stop 2, where nobody waited.");
+  const asked = make(); ride(asked, [0]); stands(asked, 1); ride(asked, [2, 3]); expect(onRequest(asked)).toBe("The bus stopped at stop 2, where nobody wanted to get on or off.");
+});
+
+test("on request the door may stay shut at a last stop that nobody needs", () => {
+  const w = make(), r = w.riders!; for (const k of [0, 1]) while (r.trips[k].to !== 1) r.nextTo(k);
+  ride(w, [0, 1]); drive(w, at(3)); run(w, 0.5); expect(onRequest(w)).toBeUndefined(); expect(whereWaiting(w)).toBe("The bus hasn't stood at stop 4 with its door open.");
+});
+
+test("after a new start the button is pressed again, and whoever turned back at the door gets a seat like the others", () => {
+  const w = make(), r = w.riders!; ride(w, [0, 2]); expect(r.asked).toEqual([2]); w.resetToStart(); expect(r.asked).toEqual([]); ride(w, [0, 2]); expect(r.asked).toEqual([2]);
+  // all three turned back at the door because it shut, and there is still a seat for all three
+  const b = make(), q = b.riders!; q.nextFrom(2); drive(b, at(0)); door(b, 70); run(b, 0.95); expect(q.was).toEqual([]); door(b, 0); run(b, 1); expect(q.waiting(0)).toEqual([0, 1, 2]);
+  door(b, 70); run(b, 4); expect(q.aboard).toEqual([0, 1, 2]); expect(new Set(q.aboard.map(k => q.pose(k)!.at.x.toFixed(1))).size).toBe(3);
+});
+
+test("\"every stop\" also asks whether everybody got off, and those who wait stand clear of each other", () => {
+  const w = make(), r = w.riders!; for (let k = 0; k < 2; k++) r.nextFrom(2); // violet waits at stop 2
+  serve(w, 0); serve(w, 1, 0.3); serve(w, 2); serve(w, 3); expect(r.halts).toEqual([0, 1, 2, 3]); expect(every(w)).toBe("The violet passenger still waits at stop 2.");
+  const all = make(), a = all.riders!; a.nextFrom(2); const p = [0, 1, 2].map(i => a.pose(i)!.at);
+  for (const [i, j] of [[0, 1], [1, 2]]) expect(p[i].distanceTo(p[j])).toBeGreaterThan(2.2);
 });
