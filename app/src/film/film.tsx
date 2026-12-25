@@ -164,7 +164,7 @@ function Picture({ v }: { v: Video }) {
   return (
     <div className={v.silent ? "film silent" : "film"}>
       <div className="set" style={{ visibility: st.mode === "3d" ? "visible" : "hidden" }}>
-        {s && <Stage key={s.key} camera={s.camera} resetKey={s.key} shadowSize={60} shadowAt={s.step === undefined ? s.project.programCamera?.target : undefined}>
+        {s && <Stage key={s.key} camera={s.camera} resetKey={s.key} shadowSize={60} shadowAt={s.step === undefined ? s.project.programCamera?.middle ?? s.project.programCamera?.target : undefined}>
           <ModelView world={s.world} highlight={false} showProps labels={false} options={{ select: members, focus: !!members }} />
           {s.mech?.trace?.slice(0, st.lines).map((t, k) => <Trace key={t.tag + k} at={() => pointAt(s.world, s.model!, t.tag, t.hole)} color={k === 0 ? st.ink : "#2569C2"} resetKey={() => s.trace} under={st.under} />)}
           <Director set={s} />

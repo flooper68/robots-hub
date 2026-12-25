@@ -118,6 +118,22 @@ export interface Component {
   match: (p: Placement, index: number) => boolean;
 }
 
+/** Coloured tiles on the floor in rows and columns. On the program page somebody can press each place to lay another colour there. */
+export interface TilesDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** The colours to choose from. */
+  kinds: { name: string; color: string }[];
+  /** How many places are in one row. */
+  across: number;
+  /** The point of the robot, as it was built, that has to come to the middle of a tile to stand on it. */
+  point: V3;
+  /** The `tape` at each place (its placement), row by row, the farthest row first. */
+  at: number[];
+  /** Which kind lies at each place at first, or null for none. */
+  lie: (number | null)[];
+}
+
 /**
  * Coloured cards that somebody holds in front of a sensor, or a finger that presses one. Visitors come by themselves, with
  * the seconds counted from when the program first looks at a colour sensor or a force sensor. Whoever uses the page can hold up a card instead.
@@ -288,6 +304,8 @@ export interface Project {
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */
   cards?: Cards;
+  /** Coloured tiles on the floor that visitors can change. */
+  tiles?: TilesDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
@@ -300,7 +318,7 @@ export interface Project {
   labels?: { step: number; text: string; pos: V3; kind?: "port" }[];
   camera: { pos: V3; target: V3 };
   /** The camera of the program page, when a robot goes far: all of the place it drives in. */
-  programCamera?: { pos: V3; target: V3 };
+  programCamera?: { pos: V3; target: V3; /** The middle of the place it drives over, where things cast a shadow. Without it, that is the target. */ middle?: V3 };
   /** What the finished-build screen says. */
   done?: string;
   programs: ProgramDef[];

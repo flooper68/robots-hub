@@ -86,13 +86,13 @@ function wayOut(s: Shape, q: THREE.Vector3, d: THREE.Vector3, up: THREE.Vector3)
 
 export class Senses {
   private things: Thing[] = [];
-  private tapes: { p: Placement; inv: THREE.Matrix4; colour: string }[] = [];
-  /** `pose` moves a part from where it was built to where it is now. `card`: the colour of a card held just now, null when that card is not there, undefined for anything else. */
+  private tapes: { p: Placement; i: number; inv: THREE.Matrix4; colour: string }[] = [];
+  /** `pose` moves a part from where it was built to where it is now. `card`: the colour of a card held just now, null when that card is not there, undefined for anything else. A tile on the floor is like a card. */
   constructor(placements: Placement[], include: (i: number) => boolean, private pose: (i: number, sub: string, prop: boolean) => THREE.Matrix4, private card: (i: number) => string | null | undefined = () => undefined) {
     placements.forEach((p, i) => {
       if (!include(i) && !p.prop) return;
       const m = placementMatrix(p);
-      if (p.part === "tape") { this.tapes.push({ p, inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black) }); return; }
+      if (p.part === "tape") { this.tapes.push({ p, i, inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black) }); return; }
       if (p.part === "cable" || p.part === "belt") return;
       const subs = p.part === "motorL" || p.part === "motorM" ? ["housing", "rotor"] : p.part === "turntable" ? ["base", "top"] : ["main"];
       for (const sub of subs) { const shapes = p.prop ? propShapes(p) : shapesOf(p, sub === "main" ? undefined : sub); if (shapes.length) this.things.push({ i, key: sub, m, prop: !!p.prop, shapes, colour: colourOf(p) }); }
@@ -116,11 +116,12 @@ export class Senses {
   /** The colour of the floor at a point: the tape laid last wins. */
   floorAt(x: number, z: number) {
     for (let k = this.tapes.length - 1; k >= 0; k--) {
-      const { p, inv, colour } = this.tapes[k], a = p.args ?? {}, q = v(x, 0, z).applyMatrix4(inv);
+      const { p, i, inv, colour } = this.tapes[k], a = p.args ?? {}, laid = this.card(i), q = v(x, 0, z).applyMatrix4(inv);
+      if (laid === null) continue;
       if (a.r) {
         const w = +(a.w ?? 2), t = ((Math.atan2(-q.z, q.x) * 180) / Math.PI + 720) % 360, from = +(a.from ?? 0), to = +(a.to ?? 360);
-        if (Math.abs(Math.hypot(q.x, q.z) - +a.r) <= w / 2 && ((t - from + 720) % 360) <= to - from) return colour;
-      } else if (Math.abs(q.x) <= +(a.x ?? 2) / 2 && Math.abs(q.z) <= +(a.z ?? 2) / 2) return colour;
+        if (Math.abs(Math.hypot(q.x, q.z) - +a.r) <= w / 2 && ((t - from + 720) % 360) <= to - from) return laid ?? colour;
+      } else if (Math.abs(q.x) <= +(a.x ?? 2) / 2 && Math.abs(q.z) <= +(a.z ?? 2) / 2) return laid ?? colour;
     }
     return FLOOR;
   }

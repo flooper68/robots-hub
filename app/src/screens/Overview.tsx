@@ -84,7 +84,7 @@ export function Overview() {
         <Split id="overview" initial={400} min={320} max={620}>
           <section style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0 }} aria-label={`${project.name} running ${showcase.title}`}>
             <div className="viewport">
-              <Stage camera={wide ?? programCamera()} resetKey={`overview:${project.id}${wide ? ":wide" : ""}`} shadowAt={wide?.target}>
+              <Stage camera={wide ?? programCamera()} resetKey={`overview:${project.id}${wide ? ":wide" : ""}`} shadowAt={wide?.middle ?? wide?.target}>
                 <ModelView world={world} showProps highlight={false} labels={false} />
                 <WorldTicker world={world} />
               </Stage>

@@ -35,6 +35,8 @@ const turn = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at,
 const steady = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at, turn: { port, to, over, steady: true } });
 const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
+/** The treasure hunter's whole maze, from behind the robot: its right is on the right. */
+const MAZE: Look = { zoom: 0.43, hole: [36, -7, 5], still: true, el: 18, az: -129, over: 0 };
 /** The delivery cart's road from the side, with the blue door across. */
 const ROAD: Look = { zoom: 0.46, hole: [36, -3, -6], still: true, el: 22, az: -56, over: 0 };
 /** The delivery cart's broken program with its first `n` mistakes mended, without the ring at the end. While it can't turn it stops there, before it backs up. */
@@ -285,6 +287,11 @@ runloop.run(main())
     { s: 3.2, text: "So a wave runs along it, from head to tail" },
     { s: 2.2, text: "Faster, and it is in a hurry" },
   ], at(1.38, [0, 0, -0.4]), 4.6),
+  robot("treasure", [
+    { s: 5, text: "The sensor in front sees a green tile", acts: [rate(0), rate(1, 0.6), run(0, 0), rate(0, 1.95), { wait: 1.95, label: { tag: "beam@9", text: "Explorer", by: [150, -60] }, big: "Green means right: the explorer looks there" }, rate(1, 3.1), { wait: 3.1, unlabel: true }, then(3.9, "Then the robot turns")] },
+    { s: 6.45, text: "Green right, blue left, yellow straight · 3 times as fast", acts: [again, { look: MAZE }, { readouts: true }, rate(3), run(0, 0), rate(1, 4.7), { wait: 4.7, big: "Red: a treasure", look: { zoom: 0.95, hole: [0, 1, 0], over: 0 } }] },
+    { s: 7.2, text: "New rules: green left, blue right · 3 times as fast", acts: [again, { look: MAZE }, rate(3), run(PROJECTS.find(p => p.id === "treasure")!.programs[0].code.replace("GREEN: RIGHT", "GREEN: LEFT").replace("BLUE: LEFT", "BLUE: RIGHT"), 0), rate(1, 5.45), { wait: 5.45, big: "Same tiles, another treasure", look: { zoom: 0.95, hole: [0, 1, 0], az: -90, over: 0 } }] },
+  ], at(0.9, [9, -2.5, 0], { still: true }), 7.2, w => [{ k: "Stands on", v: PROJECTS.find(p => p.id === "treasure")!.readouts!(w)[0].value, c: "ink" }]),
   robot("frog", [
     { s: 1.5, text: "One motor and two gears open both jaws", acts: [run(`from hub import port, light_matrix
 import color, color_sensor, motor, runloop

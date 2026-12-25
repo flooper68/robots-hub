@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -44,6 +44,8 @@ export interface RobotDef {
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
   cards?: Omit<Cards, "at"> & { tag: string };
+  /** Coloured tiles on the floor, that somebody can change. `tags`: the `tape` at each place, row by row, the farthest row first. */
+  tiles?: Omit<TilesDef, "at"> & { tags: string[] };
   /** Somebody who comes past: `tag` is the `block` of scenery, `takes` the tag of what they carry off. */
   passers?: Omit<PassersDef, "list"> & { list: (Omit<PasserDef, "at" | "takes"> & { tag: string; takes?: string })[] };
   camera: Project["camera"];
@@ -112,7 +114,7 @@ export class Robot extends Build {
     for (const s of sides) { this.axle(5, [-4, y, s * 7.9]); this.add("wheel", [-4, y, s * 9.425], { args: { d: wheel, w: 14 } }, s < 0 ? "wheelA" : "wheelB"); }
     if (!front) return y;
     this.step("Front wheels", "Two small wheels that turn freely keep the front up.",
-      [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
+      [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, in the second and the fourth hole from the front, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
         `From the inside, push the long end of a smooth long pin through the front hole of the beam and the leg's corner hole, up to the ring. Hang a ${wheel === 56 ? "yellow Beam 3" : "magenta Beam 5"} on its short end: a second leg.`,
         "Slide a small wheel onto an Axle 6 between two half bushes, at one end.", "Push the axle through the bottom holes of both legs from outside, and put a bush on its inner end.", "Do the same on the other side."],
       { check: "All four wheels touch the table, and the small ones spin freely without sliding out.", tip: "<b>Free wheels</b> sit on axles in round holes, so they spin by themselves as the robot rolls. Two legs hold the axle in two places, so it can't lean. When it turns on the spot they have to skid a little: that is why they are small and narrow." });
@@ -182,6 +184,7 @@ export function robot(def: RobotDef): Project {
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
     cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, tap: def.cards.tap, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
+    tiles: () => { if (!def.tiles) return undefined; const { tags, ...t } = def.tiles; return { ...t, at: tags.map(tagged) }; },
     passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
