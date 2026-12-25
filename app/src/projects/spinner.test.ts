@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
-import { sample, shapesOf } from "../kinematics/collide";
+import { inside, sample, shapesOf } from "../kinematics/collide";
 import { placementMatrix } from "../kinematics/assemble";
 import { overlap, solid } from "../plans/snap";
 import { World } from "../sim/World";
+import { insideBy } from "../verify/strict";
 import spinner, { drawing, five, late, never } from "./spinner";
 
 const make = () => new World(spinner, spinner.steps.length - 1, { atStart: true });
@@ -94,6 +95,35 @@ test("speeds that don't fit together never draw the same line twice", () => {
   expect(never(draw(3, 17))).toBe("The card has turned 3 times, not 8 times.");
 });
 
+/** Motors that start and change speed one after the other: [when, port, speed]. */
+const plan = (end: number, ...list: [number, "A" | "E", number][]) => {
+  const w = make();
+  for (let i = 0; i < end * 60; i++) { for (const [at, port, speed] of list) if (i === Math.round(at * 60)) w.hub.run(port, speed); w.tick(1 / 60); }
+  return w;
+};
+
+test("five loops count only when the pen draws them round the card while it turns", () => {
+  const spread = "The loops don't lie all round the card. The pen has to draw them evenly while the card turns.";
+  for (const first of ["A", "E"] as const) {
+    const w = make(), other = first === "A" ? "E" : "A", go = (p: "A" | "E") => void w.hub.runForDegrees(p, p === "A" ? 1800 : 360, p === "A" ? 300 : 60);
+    go(first); wait(w, 8); go(other); wait(w, 8);
+    expect(drawing(w)).toMatchObject({ turns: 1, loops: 5 }); expect(five(w)).toBe(spread);
+  }
+  for (const speed of [60, 600]) { const w = make(); void w.hub.runForDegrees("E", 360, 60); void w.hub.runForDegrees("A", 1800, speed); wait(w, 32); expect(five(w)).toBe(spread); }
+});
+
+test("a repeated line is found wherever it is, also when the card stands still or the pen goes back", () => {
+  const still = "The line went over itself while the card stood still or turned back.", one = "After 1 turn of the card the line went over itself.";
+  expect(never(plan(37.2, [0, "A", 450], [5, "E", 90]))).toBe(still); // the same oval several times, then loops
+  expect(never(plan(32.5, [0, "E", 90], [2.5, "A", 450]))).toBe(one); // the pen starts late
+  expect(never(plan(32.5, [0, "E", 90], [0, "A", 505], [8, "A", 450]))).toBe(one); // it goes over itself from the third turn on
+  expect(never(plan(15, [0, "E", 1000], [0, "A", 200]))).not.toBeUndefined();
+  const back = make(); // the same way back
+  for (const way of [1, -1]) { for (const [port, v] of [["E", 90], ["A", 505]] as const) back.hub.run(port, way * v, { acc: 3 * v, dec: 3 * v }); wait(back, 5); }
+  expect(drawing(back).again).toBe(0);
+  for (const loops of [12, 14]) { const w = make(); void w.hub.runForDegrees("E", 720, 150); void w.hub.runForDegrees("A", 360 * loops, 75 * loops); wait(w, 8); expect(late(w)).toBe(one); }
+});
+
 test("the pen holder stays clear of the post, all the way round", () => {
   const w = make(), P = spinner.placements, post = P.findIndex(p => p.part === "frame" && p.pos[1] > 5), [x, , z] = P[post].pos;
   // the holder's lower beams are level with the top of the post
@@ -112,6 +142,9 @@ test("a big wheel goes down onto a rotor, which is narrower than its tyre, and n
   for (const d of [56, 88]) {
     const motor = solid({ part: "motorM", args: { port: "A" } }, new THREE.Matrix4())!, at = (z: number) => overlap(solid({ part: "wheel", args: { d, w: 14 } }, new THREE.Matrix4().makeTranslation(0, 0, z))!, motor);
     expect(at(1.5)).toBe(false); expect(at(1.2)).toBe(true);
+    // both ways to ask agree: beside the middle, inside the tyre there is room, and in the tyre there isn't
+    const tyre = shapesOf({ part: "wheel", args: { d, w: 14 }, pos: [0, 0, 0], step: 0 }), has = (x: number) => { const p = new THREE.Vector3(x, 0, 0.7); return [tyre.some(s => inside(s, p)), tyre.some(s => insideBy(s, p, 0.08))]; };
+    expect(has(1)).toEqual([false, false]); expect(has(d / 16 - 0.3)).toEqual([true, true]);
     // the tyre is as wide as ever: a beam beside the rotor is in its way
     const beam = solid({ part: "beam", args: { n: 15 } }, new THREE.Matrix4().makeTranslation(-7, 0, 0.5))!;
     expect(overlap(solid({ part: "wheel", args: { d, w: 14 } }, new THREE.Matrix4().makeTranslation(0, 0, 1.5))!, beam)).toBe(true);

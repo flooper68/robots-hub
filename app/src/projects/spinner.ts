@@ -1,3 +1,4 @@
+import type * as THREE from "three";
 import { meet, type Model } from "../library/build";
 import { orient } from "../library/orient";
 import { PLASTIC as C } from "../parts/materials";
@@ -19,46 +20,63 @@ const UP = orient([1, 0, 0], [0, 0, -1]), DOWN = orient([1, 0, 0], [0, 0, 1]);
 /** How high the card and the arm's middle are. */
 const PAPER = 6.385, ARM = 8.5;
 
+/** Two pieces of line this long (holes), about half a loop, lie on each other when no place of the one is further than `NEAR` from the other. */
+const PIECE = 12, NEAR = 0.15;
 /**
- * What has come of it: how often the wheel has turned the card, how many loops there are, how far the end is from the
- * start, and after how many turns of the card the line went over itself.
+ * What has come of it: how often the wheel has turned the card, how many loops there are and the widest space between two
+ * of them round the card (degrees), how far the end is from the start, and after how many turns the line first went over itself.
  */
 export const drawing = (w: World) => {
   const P = w.pen!.points.map(p => p.clone().set(p.x - CARD[0], p.y - CARD[1])), n = P.length, turns = Math.round(Math.abs(w.hub.angles().E ?? 0) / 36) / 10;
-  if (n < 3) return { turns, loops: 0, gap: 0, again: [] as number[] };
-  const far = P.map(p => p.length()), mid = (Math.min(...far) + Math.max(...far)) / 2, round = [0], long = [0], again = new Set<number>();
-  for (let i = 1; i < n; i++) { round.push(round[i - 1] + Math.atan2(P[i - 1].cross(P[i]), P[i - 1].dot(P[i])) / (2 * Math.PI)); long.push(long[i - 1] + P[i].distanceTo(P[i - 1])); }
-  /** The place so far along the line. */
-  const place = (s: number) => { const i = long.findIndex(l => l >= s); return i > 0 ? P[i - 1].clone().lerp(P[i], (s - long[i - 1]) / (long[i] - long[i - 1])) : P[i < 0 ? n - 1 : 0]; };
-  // a piece of the line is followed from a third of a turn on, when both motors have their speed: does it lie on the same
-  // place a whole number of turns later? Two lines can cross or touch, so all of a stretch as long as a loop has to
-  const at = round.findIndex(r => Math.abs(r) > 0.33), stretch = [0, 3, 6, 9, 12].map(d => place(long[at] + d));
-  for (let i = at + 1; at > 0 && i < n && long[i] + 12 <= long[n - 1]; i++) {
-    const on = Math.abs(round[i] - round[at]), k = Math.round(on);
-    if (!k || Math.abs(on - k) > 0.1) continue;
-    const d = P[i].clone().sub(P[i - 1]), t = Math.min(1, Math.max(0, P[at].clone().sub(P[i - 1]).dot(d) / d.lengthSq())), from = long[i - 1] + t * (long[i] - long[i - 1]);
-    if (stretch.every((p, m) => p.distanceTo(place(from + 3 * m)) < 0.15)) again.add(k);
-  }
-  return { turns, loops: far.filter((r, i) => i && far[i - 1] < mid && r >= mid).length, gap: P[0].distanceTo(P[n - 1]), again: [...again] };
+  if (n < 3) return { turns, loops: 0, space: 360, gap: 0, again: undefined as number | undefined };
+  const far = P.map(p => p.length()), mid = (Math.min(...far) + Math.max(...far)) / 2, out = P.filter((_, i) => i && far[i - 1] < mid && far[i] >= mid);
+  const ways = out.map(p => (Math.atan2(p.y, p.x) * 180) / Math.PI).sort((a, b) => a - b), space = Math.max(...ways.map((a, i) => (i ? a - ways[i - 1] : a + 360 - ways[ways.length - 1])));
+  return { turns, loops: out.length, space: out.length ? space : 360, gap: P[0].distanceTo(P[n - 1]), again: over(P) };
 };
+/** The first piece of the line that lies on a later one, drawn the same way or back: how many turns are between them. Lines that only cross or touch don't count. */
+function over(P: THREE.Vector2[]): number | undefined {
+  // places at equal distances along the line, and how far round the card's middle the pen has gone by then
+  const STEP = 0.25, L: THREE.Vector2[] = [P[0]], round = [0];
+  for (let i = 1, rest = STEP; i < P.length; i++) {
+    const d = P[i].distanceTo(P[i - 1]);
+    for (; rest <= d; rest += STEP) { const q = P[i - 1].clone().lerp(P[i], rest / d), o = L[L.length - 1]; round.push(round[round.length - 1] + Math.atan2(o.cross(q), o.dot(q)) / (2 * Math.PI)); L.push(q); }
+    rest -= d;
+  }
+  const size = PIECE / STEP, at = (k: number) => { const i = Math.min(L.length - 2, Math.floor(k)); return L[i].clone().lerp(L[i + 1], k - i); };
+  let first: number | undefined;
+  for (let a = 0; a + size < L.length; a += size / 2) for (let b = a + size / 2; b < L.length; b++) {
+    if (Math.abs(L[b].x - L[a].x) > 0.3 || Math.abs(L[b].y - L[a].y) > 0.3) continue;
+    for (const way of [1, -1]) {
+      if (way < 0 ? b - size < a + size : b + size >= L.length - 1) continue;
+      const ahead = L[Math.min(L.length - 1, b + 1)].clone().sub(L[b - 1]), from = b + L[a].clone().sub(L[b]).dot(ahead.normalize()) / STEP;
+      let on = true;
+      for (let k = 0; on && k <= size; k += 4) on = at(from + way * k).distanceTo(L[a + k]) < NEAR;
+      if (on) first = Math.min(first ?? 99, Math.round(Math.abs(round[b] - round[a])));
+    }
+  }
+  return first;
+}
+const overSays = (k: number) => (k ? `After ${k} turn${k === 1 ? "" : "s"} of the card the line went over itself.` : "The line went over itself while the card stood still or turned back.");
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 /** Is it a closed line with five loops, drawn in one turn of the card? */
 export const five = (w: World) => {
   const d = drawing(w);
   if (d.turns !== 1) return `The card has turned ${times(d.turns)}, not once.`;
-  return d.gap > 0.3 ? "The end of the line doesn't meet its start." : d.loops !== 5 ? `It has drawn ${d.loops} loop${d.loops === 1 ? "" : "s"}, not 5.` : undefined;
+  if (d.gap > 0.3) return "The end of the line doesn't meet its start.";
+  if (d.loops !== 5) return `It has drawn ${d.loops} loop${d.loops === 1 ? "" : "s"}, not 5.`;
+  return d.again !== undefined || d.space > 120 ? "The loops don't lie all round the card. The pen has to draw them evenly while the card turns." : undefined;
 };
 /** Does the line close, and only after more than one turn of the card? */
 export const late = (w: World) => {
   const d = drawing(w);
   if (d.turns < 1.5) return `The card has turned ${times(d.turns)}. Let it turn more often.`;
   if (d.gap > 0.3) return "The end of the line doesn't meet its start.";
-  return d.again.length ? `After ${d.again[0]} turn${d.again[0] === 1 ? "" : "s"} of the card the line went over itself.` : undefined;
+  return d.again !== undefined ? overSays(d.again) : undefined;
 };
 /** Has the card turned eight times without the line coming back to where it began? */
 export const never = (w: World) => {
   const d = drawing(w);
-  if (d.again.length) return `After ${d.again[0]} turn${d.again[0] === 1 ? "" : "s"} of the card the line went over itself.`;
+  if (d.again !== undefined) return overSays(d.again);
   return d.turns < 8 ? `The card has turned ${times(d.turns)}, not 8 times.` : undefined;
 };
 
@@ -72,7 +90,7 @@ const TURN = `
 def turn(which, degrees, speed):
     # each motor takes 1/3 second to speed up, so the two stay in step
     return motor.run_for_degrees(which, degrees, speed,
-                                 acceleration=3 * speed, deceleration=3 * speed)
+                                 acceleration=3 * abs(speed), deceleration=3 * abs(speed))
 
 `;
 
@@ -178,7 +196,7 @@ export const spinner = robot({
   },
   programs: [
     {
-      title: "Five loops", goal: "Draw five loops while the card turns once, and end where the line began.",
+      title: "Five loops", goal: "Draw five loops all round the card while it turns once, and end where the line began.",
       desc: "The pen has five times as far to turn as the card, and it turns five times as fast, so both arrive together. Try another number of loops. Then put a minus in front of 360, so that the card turns the other way: the loops become a star.",
       ideas: ["two motors at once", "function", "times as fast"],
       uses: [{ sig: "motor.run_for_degrees(port, degrees, speed)", desc: "without await the program goes straight on to the next line, so the other motor starts at the same moment" }],
@@ -218,13 +236,15 @@ runloop.run(main())
       code: `${PRE}PEN_SPEED = 505
 CARD_SPEED = 90
 
+def turned():
+    return abs(motor.relative_position(CARD))     # either way round
+
 async def main():
     motor.reset_relative_position(CARD, 0)
-    motor.run(CARD, CARD_SPEED, acceleration=3 * CARD_SPEED)
-    motor.run(PEN, PEN_SPEED, acceleration=3 * PEN_SPEED)
-    while motor.relative_position(CARD) < 8 * 360:
-        done = motor.relative_position(CARD) // 360
-        light_matrix.write(str(done + 1))     # which turn it is
+    motor.run(CARD, CARD_SPEED, acceleration=3 * abs(CARD_SPEED))
+    motor.run(PEN, PEN_SPEED, acceleration=3 * abs(PEN_SPEED))
+    while turned() < 8 * 360:
+        light_matrix.write(str(turned() // 360 + 1))     # which turn it is
         await runloop.sleep_ms(20)
     motor.stop(CARD)
     motor.stop(PEN)
