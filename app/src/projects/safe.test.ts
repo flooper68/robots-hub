@@ -123,5 +123,6 @@ test("the thief: the motor turns the dial, and the lights show how often", () =>
   expect(check(3, steal(0, "0"))).toContain("didn't stand still");
   expect(check(3, steal(11, "11"))).toContain("1 twice");
   const zero = make(); run(zero, 0.05, looks(zero)); expect(numbers(zero)).toEqual([]); for (let k = 0; k < 2; k++) move(zero, "C", 36, 1.3); zero.hub.write("3"); open(zero); expect(check(3, zero)).toBeUndefined();
+  const round = make(); for (let k = 0; k < 10; k++) move(round, "C", 36, 1.3); run(round, 0.1, looks(round)); round.hub.write("11"); open(round); expect(check(3, round)).toContain("10 numbers"); // back at 0 isn't the 0 at the start
   const hand = make(); dial(hand, 1, 2); hand.hub.write("2"); open(hand); expect(check(3, hand)).toContain("A hand");
 });
