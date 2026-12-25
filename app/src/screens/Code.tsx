@@ -98,6 +98,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   const [rows, setRows] = useState<Row[]>([]);
   const [speed, setSpeed] = useStore<"1" | "2">("simSpeed", "1");
   const [tab, setTab] = useState<"tune" | "ref" | "hints">(program.mistakes ? "hints" : "tune");
+  const [hints, setHints] = useState<number[]>(() => program.mistakes?.map(() => 0) ?? []); // how much of each is open
   const [out, setOut] = useState<"console" | "ports">("console");
   const [sel, setSel] = useState<{ line: number; start: number } | null>(null);
   const [showTune, setShowTune] = useStore("code:showTune", true);
@@ -124,6 +125,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
       }
       case "drove": {
         const a = Math.abs(e.degrees);
+        if (Math.abs(e.steering) >= 100 && program.mistakes) return add(`The two wheels turned ${a}° in opposite directions`); // whether the robot turned is for the reader to see
         if (Math.abs(e.steering) >= 100) return add(`Spun ${e.steering > 0 ? "right" : "left"} on the spot (${a}° of wheel turn)`);
         return add(`Drove ${a}° ${e.degrees >= 0 ? "forward" : "backward"} (${(a / 360).toFixed(1)} wheel turns, about ${((a / 360) * WHEEL_CM).toFixed(0)} cm)`);
       }
@@ -170,7 +172,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
       if (cancelled.current) return;
       setStatus("running");
       setProgStatus(s => (s === "done" ? s : "progress"));
-      handle.current = await runProgram(code, world.hub, line => add(line, "out"));
+      handle.current = await runProgram(code, world.hub, line => add(line, "out"), !!program.mistakes);
       await handle.current.done;
       if (cancelled.current) return;
       const g = check();
@@ -273,7 +275,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               {program.mistakes && <button role="tab" aria-selected={tab === "hints"} onClick={() => setTab("hints")}>Hints</button>}
               <button className="hide" onClick={() => setShowTune(false)} aria-label="Hide the tune panel" title="Hide"><Icon name="down" size={14} /></button>
             </div>
-            {tab === "hints" && program.mistakes ? <Hints mistakes={program.mistakes} /> : tab === "tune" ? (
+            {tab === "hints" && program.mistakes ? <Hints mistakes={program.mistakes} open={hints} setOpen={setHints} /> : tab === "tune" ? (
               tune && selTok ? (
                 <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
@@ -349,20 +351,22 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
 
 const COUNT = ["no", "one", "two", "three", "four", "five"];
 /** What to look at in a program that is broken on purpose: for each mistake what goes wrong, where to look, and what belongs there. */
-function Hints({ mistakes }: { mistakes: Mistake[] }) {
-  const [open, setOpen] = useState<number[]>(() => mistakes.map(() => 0));
-  const show = (k: number) => setOpen(o => o.map((n, j) => (j === k ? n + 1 : n)));
+function Hints({ mistakes, open, setOpen }: { mistakes: Mistake[]; open: number[]; setOpen: (open: number[]) => void }) {
+  const show = (k: number, item: HTMLElement | null) => {
+    setOpen(open.map((n, j) => (j === k ? n + 1 : n)));
+    if (open[k] === 2) item?.focus(); // the button goes with the last press
+  };
   return (
     <div className="hints">
       <p>This program has {COUNT[mistakes.length] ?? mistakes.length} mistake{mistakes.length > 1 ? "s" : ""}. Run it first and watch. Mend what goes wrong first, then run it again.</p>
       <ol>
         {mistakes.map((m, k) => (
-          <li key={k}>
+          <li key={k} tabIndex={-1} aria-live="polite">
             <b>Mistake {k + 1}</b>
             {open[k] > 0 && <span>{m.see}</span>}
             {open[k] > 1 && <span>{m.look}</span>}
             {open[k] > 2 && <><span className="mend"><code>{m.wrong.trim()}</code> → <code>{m.right.trim()}</code></span><span>{m.why}</span></>}
-            {open[k] < 3 && <button className="linkbtn" onClick={() => show(k)}>{["Show what goes wrong", "Show where to look", "Show the answer"][open[k]]}</button>}
+            {open[k] < 3 && <button className="linkbtn" onClick={e => show(k, e.currentTarget.closest("li"))}>{["Show what goes wrong", "Show where to look", "Show the answer"][open[k]]}</button>}
           </li>
         ))}
       </ol>

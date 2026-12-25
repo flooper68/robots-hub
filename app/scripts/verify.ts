@@ -70,7 +70,7 @@ for (const n of names) {
     w.useDynamics(null);
     if (python) for (const pr of mech?.programs ?? project.programs) {
       const pw = make(!dynamic); if (mech) pw.resetToBuilt(); else pw.resetToStart();
-      const r = await runHeadless(pw, pr.code, () => read(pw), 60);
+      const r = await runHeadless(pw, pr.code, () => read(pw), 60, "mistakes" in pr && !!pr.mistakes);
       out.push(`Program "${pr.title}": ${r.error ? "FAILED" : r.finished ? `${r.seconds.toFixed(1)} s` : "still running after 60 s"}`);
       if (r.error) findings.push({ rule: "program", level: "error", text: `"${pr.title}" fails: ${r.error}`, parts: [] });
       const goal = "check" in pr ? (pr as { check?: (w: World, m: Model) => string | undefined }).check : undefined, missed = goal && r.finished && goal(pw, model!), broken = "mistakes" in pr && !!pr.mistakes;

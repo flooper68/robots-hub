@@ -49,6 +49,17 @@ test("a check says what went wrong, in the order in which a trip goes wrong", ()
   put(30, 10, -90); expect(say()).toBeUndefined();
 });
 
+test("the program that Play runs brings the parcel to the red door", async () => {
+  expect(await drive(red.code, red.check!)).toBeUndefined();
+}, 60000);
+
+test("Python doesn't give the missing await away, and still tells it in other programs", async () => {
+  const said = async (silent: boolean) => (await runHeadless(make(), broken.code, () => "", 60, silent)).printed.join(" ");
+  expect(await said(true)).toBe("");
+  expect(await said(false)).toContain("never awaited");
+  expect(await said(true)).toBe("");
+}, 60000);
+
 test("each of the three mistakes keeps the parcel from the blue door, and the mended program brings it there", async () => {
   const run = (code: string) => drive(code, broken.check!), said = await tryMistakes(broken, run);
   expect(said.map(s => s.bad)).toEqual([false, false, false, false]);

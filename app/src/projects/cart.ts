@@ -79,7 +79,7 @@ export const cart = robot({
     b.step("Steering motor", "The large motor fits exactly inside a frame.",
       ["Hold the large motor so that the turning part, the rotor, faces down.",
         "Put a magenta frame 7×11 round it from below. The edge of the frame is level with the underside of the motor, and only the rotor looks out.",
-        "Each long side of the frame has five holes. Push a long pin through the first and the last one, long end first, up to the ring. The pins go into the motor."],
+        "The outside of each long side of the frame has five holes. Push a long pin through the first and the last one, long end first, up to the ring. The pins go into the motor."],
       { check: "Four pins stick out by one hole each. The frame doesn't move on the motor.", tip: "<b>From below.</b> In the next steps many parts go on from below. Turn the model over for that, whenever you like." });
     b.add("motorL", [BACK, 5, 0], { rot: orient([-1, 0, 0], [0, 0, -1]), args: { port: "C" } }, "steering");
     b.add("frame", [BACK + 3, 5.5, 0], { rot: UPR, args: { l: 11, w: 7 } }, "backFrame");
@@ -104,18 +104,12 @@ export const cart = robot({
       b.add("motorM", [FRONT, 3.5, 3.5 * s], { rot: out(s), args: { port: s < 0 ? "A" : "B" } }, s < 0 ? "motorA" : "motorB");
     }
 
-    b.step("Front wheels", "These two pull the cart.",
-      ["Push a grey Axle 5 into the cross hole in the middle of each medium motor's rotor, until one and a half holes of it stick out.",
-        "Slide a yellow half bush onto each axle, and then a big wheel."],
-      { mechanism: "wheel", check: "The tyres don't touch the frame or the beams. The end of each axle is level with the middle of its wheel." });
-    for (const s of SIDES) b.axle(5, [FRONT, 3.5, 3.5 * s]).add("halfBush", [FRONT, 3.5, 4.75 * s]).add("wheel", [FRONT, 3.5, TRACK / 2 * s], { args: { d: 56, w: 14 } }, s < 0 ? "wheelA" : "wheelB");
-
     b.step("Fork", "Two legs under the large motor, which turn with its rotor.",
-      ["Turn the large motor's rotor until the two marks on it are in line. This is its zero.",
+      ["Turn the large motor's rotor until the mark on it is in line with the one on the motor. This is its zero.",
         "Four round holes go round the middle of the rotor. Push a black pin into the two that lie to the sides of the cart.",
-        "Press a magenta block 3×3 flat onto them, from below. The two sides with holes face the sides of the cart.",
+        "Press a magenta connector block 3×3 flat onto them, from below. The two sides with holes face the sides of the cart.",
         "Push 2 black pins into each of these two sides.",
-        "Press a black T-beam onto each pair, with the outer holes of its three in a row. The long part points down."],
+        "Press a black T-beam onto each pair, with the two outer holes of its row of three. Its stem points down: these are the two legs."],
       { check: "Turn the fork once all the way round. It touches nothing." });
     for (const z of [-1, 1]) b.pin([BACK, 4, z], "y");
     b.add("block3", [BACK, 3.5, 0], { rot: UPR }, "fork");
@@ -123,14 +117,14 @@ export const cart = robot({
 
     b.step("Back wheels", "Two small wheels that turn freely.",
       ["Push the round end of a smooth axle-pin into the lowest hole of each leg, from outside.", "Press a small wheel onto each."],
-      { check: "Give each small wheel a push: it spins on.", tip: "<b>No motor turns them.</b> The large motor only decides which way they point." });
+      { check: "Give each small wheel a push: it turns freely and doesn't rub on its leg.", tip: "<b>No motor turns them.</b> The large motor only decides which way they point." });
     for (const s of SIDES) b.add("smoothAxlePin", [BACK, 1.5, 2.5 * s], { rot: out(s) }).add("wheel", [BACK, 1.5, 3 * s], { args: { d: 24, w: 7 } }, s < 0 ? "smallL" : "smallR");
 
-    b.step("Hub", "It sits right above the front wheels, so its weight presses them onto the road.",
-      ["Stand the cart on its wheels.",
-        "Set the hub on the front frame, lights up and the Bluetooth button to the front. Leave the frame's first hole on each long side free, the one with the azure beam.",
+    b.step("Hub", "It sits right above the drive motors, so its weight will press the front wheels onto the road.",
+      ["Turn the cart the right way up.",
+        "Set the hub on the front frame, lights up and the Bluetooth button to the front. Its front end sticks out 2 holes past the frame.",
         "Push a black pin into the second and the fourth hole on each long side of this frame, counted from the back.",
-        "Push 2 black pins into each long side of the hub: the two lowest holes of the corner column at the back.",
+        "Push 2 black pins into each long side of the hub: the two lowest holes of the corner column at the back. They are right above the pin in the second hole of the frame.",
         "Press an azure L-beam 3×5 onto the four pins on each side, long leg on the frame, short leg up."],
       { check: "Lift the cart by the hub: the frame comes along." });
     b.add("hub", [FRONT, 8, 0], {}, "hub");
@@ -139,20 +133,26 @@ export const cart = robot({
       b.add("lbeam", [2, 5.5, 4 * s], { rot: orient([0, 1, 0], [1, 0, 0]), args: { a: 3, b: 5, color: PLASTIC.azure } });
     }
 
+    b.step("Front wheels", "These two pull the cart.",
+      ["Push a grey Axle 5 into the cross hole in the middle of each medium motor's rotor, until one and a half holes of it stick out.",
+        "Slide a yellow half bush onto each axle, up to the rotor, and then a 56 mm wheel."],
+      { mechanism: "wheel", check: "The tyres don't touch the L-beams: there is a gap of about 1 mm. The end of each axle is level with the outside of the wheel's cross hole." });
+    for (const s of SIDES) b.axle(5, [FRONT, 3.5, 3.5 * s]).add("halfBush", [FRONT, 3.5, 4.75 * s]).add("wheel", [FRONT, 3.5, TRACK / 2 * s], { args: { d: 56, w: 14 } }, s < 0 ? "wheelA" : "wheelB");
+
     b.step("Tray", "It stands on the steering motor, right above the fork.",
       ["Put a magenta block 3×3 flat into a black frame 5×7, at one end. The two sides with holes face the long sides of the frame.",
-        "Push 2 black pins through one long side of the frame into the block.",
-        "The top of the large motor has two holes near the back of the cart, one on the left and one on the right. Push a black pin into each.",
+        "Push 2 long pins, long end first, through one long side of the frame into the block, up to the ring: through the two holes next to the block. They stick out by one hole.",
+        "Near the back of the cart, the top of the large motor has a hole on the left and one on the right. Push a black pin into each. The hole in the middle stays empty.",
         "Press the tray onto them, with the second hole from the block's end on each long side. The block is at the back."],
       { check: "The tray is level and the block doesn't move in it." });
     b.add("frame", [BACK + 1, 8.5, 0], { rot: UPR, args: { l: 7, w: 5 } }, "tray").add("block3", [BACK, 8.5, 0], { rot: UPR });
-    for (const x of [-1, 1]) b.pin([BACK + x, 8.5, 1.5]);
+    for (const x of [-1, 1]) b.add("longPin", [BACK + x, 8.5, 2], { rot: out(-1) });
     for (const s of SIDES) b.pin([BACK, 8, 2 * s], "y");
 
     b.step("Parcel", "Three blocks make a box.",
-      ["Stack three magenta blocks 3×3. Push a long pin down through two opposite holes of all three.",
+      ["Stack two magenta blocks 3×3. Push a long pin, long end first, down into each of two opposite holes, up to the ring. Press a third block onto the short ends.",
         "Push 2 black pins into the block in the tray, into the hole nearest to the hub and the one opposite.",
-        "Press the parcel onto them."],
+        "Turn the parcel so that its two empty outer holes are at the front and at the back, and press it onto them."],
       { check: "The parcel stands firm, and you can pull it off." });
     for (const y of [9.5, 10.5, 11.5]) b.add("block3", [BACK, y, 0], { rot: UPR }, y === 9.5 ? "parcel" : undefined);
     for (const s of SIDES) b.add("longPin", [BACK, 10.5, s], { rot: [Math.PI / 2, 0, 0] });
@@ -169,7 +169,7 @@ export const cart = robot({
   },
   camera: { pos: [22, 22, 32], target: [-1, 5, 0] },
   programCamera: { pos: [-80, 66, 24], target: [33, 0, 3] },
-  done: "Press Run: the cart drives down the road, turns, and backs up to the red door with its parcel.",
+  done: "Every part is in. Tuck the spare cable away, clear of the tyres and the fork. Turn the fork across by hand, hold the parcel and push it sideways: the cart turns round the middle between its front wheels. Turn the fork straight again before you press Run. The red door is 30 cm ahead of the front wheels, on the right.",
   controls: [
     { port: "A", label: "Left front wheel, motor A", min: -360, max: 360, from: "Front wheels" },
     { port: "B", label: "Right front wheel, motor B", min: -360, max: 360, from: "Front wheels" },
@@ -177,7 +177,7 @@ export const cart = robot({
   ],
   demos: [
     { from: "Back wheels", caption: "The large motor turns the fork: across the cart, and straight again.", code: "await motor.run_to_absolute_position(port.C, 90, 300)\nawait motor.run_to_absolute_position(port.C, 0, 300)" },
-    { from: "Back wheels", caption: "With the fork across, the front wheels turn opposite ways and the cart turns on the spot.", code: "await motor.run_to_absolute_position(port.C, 90, 300)\nawait motor_pair.move_for_degrees(motor_pair.PAIR_1, 565, 100, velocity=300)\nawait motor.run_to_absolute_position(port.C, 0, 300)" },
+    { from: "Front wheels", caption: "With the fork across, the front wheels turn opposite ways and the cart turns on the spot.", code: "await motor.run_to_absolute_position(port.C, 90, 300)\nawait motor_pair.move_for_degrees(motor_pair.PAIR_1, 565, 100, velocity=300)\nawait motor.run_to_absolute_position(port.C, 0, 300)" },
   ],
   components: [
     { name: "Hub", group: "Body", job: "Runs the program. Its weight presses the front wheels onto the road.", tags: ["hub"] },
@@ -186,7 +186,7 @@ export const cart = robot({
     { name: "Right motor", group: "Drive", port: "B", job: "Turns the right front wheel." },
     { name: "Front wheels", group: "Drive", job: "56 mm across, so one turn rolls 17.6 cm.", steps: ["Front wheels"] },
     { name: "Steering motor", group: "Steering", port: "C", job: "Turns the fork." },
-    { name: "Fork", group: "Steering", job: "Holds the two small wheels and points them straight or across.", steps: ["Fork", "Back wheels"] },
+    { name: "Fork", group: "Steering", job: "Holds the two back wheels and points them straight or across.", steps: ["Fork", "Back wheels"] },
     { name: "Tray and parcel", group: "Cargo", job: "The parcel sits at the back, so the cart backs up to a door.", steps: ["Tray", "Parcel"] },
   ],
   readouts: w => {
@@ -210,10 +210,10 @@ runloop.run(main())
       check: w => delivered(w, DOORS.red),
     },
     {
-      title: "Out of order", type: "Challenge", goal: "The parcel is over the middle of the blue mat.",
+      title: "Three mistakes", type: "Challenge", goal: "The parcel is over the middle of the blue mat.",
       desc: "This program should bring the parcel to the blue door, 50 cm down the road on the left. Three mistakes are hidden in it. Run it, watch where it goes wrong first, change one thing, and run it again.",
       ideas: ["debugging", "await"],
-      uses: [{ sig: "await steer(90)", desc: "await starts a command and waits until it has finished" }, { sig: "Hints", desc: "The panel below the code says what to look at, one mistake at a time" }],
+      uses: [{ sig: "await steer(90)", desc: "A command of your own only starts with await. The program then waits until it has finished" }, { sig: "Hints", desc: "The panel below the code says what to look at, one mistake at a time" }],
       code: START + DRIVE.replace("* 360) ", "* 180) ") + STEER + TURN.replace("await steer(90)      ", "steer(90)            ") + RING + `async def main():
     await drive(50)                     # the blue door is on the left
     await turn(-90)                     # the back faces the door
@@ -224,13 +224,13 @@ runloop.run(main())
 `,
       mistakes: [
         { see: "The cart stops too early. It should come 50 cm down the road.", look: "Look at drive(). How many degrees does it take for 17.6 cm?", why: "One whole turn of the wheels is 360 degrees. With 180 the cart comes only half as far.", wrong: "17.6 * 180", right: "17.6 * 360" },
-        { see: "The front wheels turn opposite ways, but the fork stays straight and the cart doesn't turn.", look: "Look at turn(). Compare the line that puts the fork across with the line that puts it straight again.", why: "steer() is a command of your own. Without await it never starts.", wrong: "    steer(90)", right: "    await steer(90)" },
+        { see: "The front wheels turn opposite ways, but the fork stays straight and the cart doesn't turn. Then it backs up along the road, from 50 cm to 40 cm.", look: "Look at turn(). Compare the line that puts the fork across with the line that puts it straight again.", why: "steer() is a command of your own. Without await it never starts.", wrong: "    steer(90)", right: "    await steer(90)" },
         { see: "The cart backs away from the blue door, to the other side of the road.", look: "Look at main(). Which way must the front point, so that the back faces the left side?", why: "The back faces left when the front points right. Above 0 the cart turns to the right.", wrong: "turn(-90)", right: "turn(90)" },
       ],
       check: w => delivered(w, DOORS.blue),
     },
     {
-      title: "Both doors", goal: "The cart has been to two doors, shows a 2, and stands at the start, pointing the other way.",
+      title: "Both doors", goal: "The cart has been to both doors, its lights show 2, and it stands at the start, pointing the other way.",
       desc: "One function does a whole visit: drive, turn, back up, ring, and return to the road. The cart goes to the red door, to the blue door, and home.",
       ideas: ["function", "variable"],
       uses: [{ sig: "async def visit(cm, angle):", desc: "A function with two values: how far to the next door, and which way to turn" }, { sig: "global visits", desc: "The function may change a variable that was made outside it" }],

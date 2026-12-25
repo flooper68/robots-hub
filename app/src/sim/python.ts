@@ -232,14 +232,16 @@ export async function loadPython(): Promise<Pyodide> {
 
 export interface RunHandle { done: Promise<void>; stop: () => void }
 
-/** Run a hub program. Resolves when it finishes, rejects with a readable error. */
-export async function runProgram(code: string, sim: SimHub, out: (line: string) => void): Promise<RunHandle> {
+/** Run a hub program. Resolves when it finishes, rejects with a readable error. Python says when a command never
+ *  got its await. The hub doesn't, and `silent` keeps it back in a program whose mistakes somebody has to find. */
+export async function runProgram(code: string, sim: SimHub, out: (line: string) => void, silent = false): Promise<RunHandle> {
   const py = await loadPython();
   py.setStdout({ batched: (s: string) => out(s) });
   py.setStderr({ batched: (s: string) => out(s) });
   // fresh modules every run
   await py.runPythonAsync(`
-import sys
+import sys, warnings
+warnings.simplefilter("${silent ? "ignore" : "default"}", RuntimeWarning)
 for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "app", "app.linegraph", "_sim"]:
     sys.modules.pop(_m, None)
 `);

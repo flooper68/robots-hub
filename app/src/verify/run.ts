@@ -6,10 +6,10 @@ import type { World } from "../sim/World";
 export interface Ran { seconds: number; finished: boolean; error?: string; printed: string[]; samples: { t: number; v: string }[] }
 
 /** Run a hub program on a model without a screen, in the simulation's own time. */
-export async function runHeadless(w: World, code: string, read: () => string, limit = 40): Promise<Ran> {
+export async function runHeadless(w: World, code: string, read: () => string, limit = 40, silent = false): Promise<Ran> {
   const printed: string[] = [], samples: { t: number; v: string }[] = [];
   let finished = false, error: string | undefined;
-  const h = await runProgram(code, w.hub, s => printed.push(s));
+  const h = await runProgram(code, w.hub, s => printed.push(s), silent);
   h.done.then(() => { finished = true; }, e => { finished = true; error = String((e as Error).message ?? e); });
   const rest = () => new Promise<void>(r => setTimeout(r, 0));
   for (let k = 0; k < 200 && !finished && w.hub.asked === 0; k++) await rest();
