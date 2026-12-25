@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { assemble, placementMatrix, type Mechanism } from "../kinematics/assemble";
-import { Collider, sample, shapesOf } from "../kinematics/collide";
+import { Collider, sample, shapesOf, within } from "../kinematics/collide";
 import { Solver } from "../kinematics/solve";
 import { pitchRadius } from "../parts/gears";
 import { FASTENERS } from "../parts/more";
@@ -285,9 +285,9 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   return out;
 }
 
-export function insideBy(s: { kind: "box"; c: THREE.Vector3; h: THREE.Vector3 } | { kind: "cyl"; c: THREE.Vector3; r: number; h: number } | { kind: "sphere"; c: THREE.Vector3; r: number }, p: THREE.Vector3, by: number) {
+export function insideBy(s: { kind: "box"; c: THREE.Vector3; h: THREE.Vector3 } | { kind: "cyl"; c: THREE.Vector3; r: number; h: number; hollow?: number } | { kind: "sphere"; c: THREE.Vector3; r: number }, p: THREE.Vector3, by: number) {
   if (s.kind === "box") return Math.abs(p.x - s.c.x) < s.h.x - by && Math.abs(p.y - s.c.y) < s.h.y - by && Math.abs(p.z - s.c.z) < s.h.z - by;
-  if (s.kind === "cyl") return Math.abs(p.z - s.c.z) < s.h - by && Math.hypot(p.x - s.c.x, p.y - s.c.y) < s.r - by;
+  if (s.kind === "cyl") return Math.abs(p.z - s.c.z) < s.h - by && within(s, Math.hypot(p.x - s.c.x, p.y - s.c.y), by);
   return p.distanceTo(s.c) < s.r - by;
 }
 const across = (d: THREE.Vector3) => { const u = Math.abs(d.y) < 0.9 ? new V(0, 1, 0) : new V(1, 0, 0); u.addScaledVector(d, -u.dot(d)).normalize(); return [u, u.clone().cross(d).normalize()]; };

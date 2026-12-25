@@ -15,7 +15,7 @@ import { placementMatrix, type Mechanism } from "./assemble";
  */
 export type Shape =
   | { kind: "box"; c: THREE.Vector3; h: THREE.Vector3 }
-  | { kind: "cyl"; c: THREE.Vector3; r: number; h: number } // along local z
+  | { kind: "cyl"; c: THREE.Vector3; r: number; h: number; /** A ring: nothing is inside this radius. */ hollow?: number } // along local z
   | { kind: "sphere"; c: THREE.Vector3; r: number };
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -57,7 +57,11 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
       return sub === "base" ? base : sub === "top" ? top : [...base, ...top];
     }
     case "pulley": return [cyl(v(0, 0, 0), 1.45, 0.22)];
-    case "wheel": return [cyl(v(0, 0, 0), +a.d / 16, +a.w / 16)];
+    case "wheel": {
+      const r = +a.d / 16, h = +a.w / 16;
+      // the middle of a big wheel is 1 hole thick, and its tyre is wider: what is no wider than the space in the tyre goes in as far as the middle
+      return +a.d < 40 ? [cyl(v(0, 0, 0), r, h)] : [{ kind: "cyl", c: v(0, 0, 0), r, h, hollow: +a.d >= 80 ? 4.74 : 2.71 }, cyl(v(0, 0, 0), r - 0.5, 0.5)];
+    }
     case "ball": return [{ kind: "sphere", c: v(0, 0, 0), r: 19 / 16 }];
     case "hframe": return [box(v(0, 2, 0), v(1.45, H, H)), box(v(0, -2, 0), v(1.45, H, H)), box(v(0, 0, 0), v(H, 1.5, H))];
     case "qrack": {
@@ -102,7 +106,7 @@ export function sample(s: Shape, step = 0.3): THREE.Vector3[] {
       out.push(v(s.c.x + Math.cos(t) * s.r, s.c.y + Math.sin(t) * s.r, s.c.z - s.h + (2 * s.h * k) / along));
     }
     // the end faces
-    for (const z of [-s.h, s.h]) for (let rr = step; rr < s.r; rr += step) for (let i = 0; i < ring; i++) {
+    for (const z of [-s.h, s.h]) for (let rr = step; rr < s.r; rr += step) if (rr > (s.hollow ?? 0)) for (let i = 0; i < ring; i++) {
       const t = (i / ring) * Math.PI * 2;
       out.push(v(s.c.x + Math.cos(t) * rr, s.c.y + Math.sin(t) * rr, s.c.z + z));
     }
@@ -117,9 +121,11 @@ export function sample(s: Shape, step = 0.3): THREE.Vector3[] {
 }
 
 const MARGIN = 0.06;
+/** This far from a cylinder's axis: is there something, at least `by` deep? */
+export const within = (s: { r: number; hollow?: number }, d: number, by: number) => d < s.r - by && (!s.hollow || d > s.hollow + by);
 export function inside(s: Shape, p: THREE.Vector3) {
   if (s.kind === "box") return Math.abs(p.x - s.c.x) < s.h.x - MARGIN && Math.abs(p.y - s.c.y) < s.h.y - MARGIN && Math.abs(p.z - s.c.z) < s.h.z - MARGIN;
-  if (s.kind === "cyl") return Math.abs(p.z - s.c.z) < s.h - MARGIN && Math.hypot(p.x - s.c.x, p.y - s.c.y) < s.r - MARGIN;
+  if (s.kind === "cyl") return Math.abs(p.z - s.c.z) < s.h - MARGIN && within(s, Math.hypot(p.x - s.c.x, p.y - s.c.y), MARGIN);
   return p.distanceTo(s.c) < s.r - MARGIN;
 }
 

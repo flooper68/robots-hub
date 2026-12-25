@@ -96,7 +96,7 @@ function Director({ set }: { set: Set3D }) {
     if (video.silent && set.step !== undefined) scene.traverse(o => { const p = set.project.placements[o.userData.placement ?? -1]; if (p?.prop) o.visible = false; });
     const dt = lastT.current < 0 ? 0 : st.t - lastT.current; lastT.current = st.t;
     for (const [port, m] of st.turns) set.world.setMotor(port, at(m));
-    if (dt > 0 && set.ready && st.rate) for (let i = 0; i < 8; i++) set.world.tick((dt * st.rate) / 8);
+    if (dt > 0 && set.ready && st.rate) { const n = Math.max(8, Math.ceil(dt * st.rate * 240 - 1e-6)); for (let i = 0; i < n; i++) set.world.tick((dt * st.rate) / n); } // in fast motion too, steps as short as on the page
     else if (video.silent && dt === 0 && st.turns.size && set.mech?.engine !== "dynamic") set.world.tick(0); // a clip can begin with the model already turned
     if (!set.ball && set.keep) { set.ball = set.keep; return; }
     if (!set.ball) {

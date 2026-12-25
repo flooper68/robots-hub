@@ -105,28 +105,29 @@ function Drops({ world, p }: { world: World; p: Placement }) {
   return <group position={p.pos} rotation={p.rot ?? [0, 0, 0]}><instancedMesh ref={mesh} args={[DROP, WATER, DROPS]} frustumCulled={false} /></group>;
 }
 
-/** The line a pen has drawn: flat pieces just above the paper, with a round spot on every corner. */
+/** The line a pen has drawn: flat pieces just above the paper, with a round spot on every corner. It goes where the paper goes. */
 const PIECES = 6000, STRIP = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), SPOT = new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2);
-function Drawing({ world, color, width }: { world: World; color: string; width: number }) {
-  const strips = useRef<THREE.InstancedMesh>(null), spots = useRef<THREE.InstancedMesh>(null), seen = useRef(-1);
+function Drawing({ world, color, width, y }: { world: World; color: string; width: number; y: number }) {
+  const sheet = useRef<THREE.Group>(null), strips = useRef<THREE.InstancedMesh>(null), spots = useRef<THREE.InstancedMesh>(null), seen = useRef(-1);
   const ink = useMemo(() => new THREE.MeshBasicMaterial({ color, toneMapped: false }), [color]);
   useEffect(() => () => ink.dispose(), [ink]);
   useFrame(() => {
     const pen = world.pen, a = strips.current, b = spots.current;
+    sheet.current?.matrix.copy(world.paperMatrix());
     if (!pen || !a || !b || seen.current === pen.version) return;
     seen.current = pen.version;
     const P = pen.points.slice(-PIECES), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
     a.count = Math.max(0, P.length - 1); b.count = P.length > 1 ? P.length : 0;
     P.forEach((p, i) => {
-      b.setMatrixAt(i, m.compose(at.set(p.x, 0.05, p.y), q.identity(), size.set(width, 1, width)));
+      b.setMatrixAt(i, m.compose(at.set(p.x, y, p.y), q.identity(), size.set(width, 1, width)));
       if (!i) return;
       const o = P[i - 1], dx = p.x - o.x, dz = p.y - o.y;
-      a.setMatrixAt(i - 1, m.compose(at.set((p.x + o.x) / 2, 0.05, (p.y + o.y) / 2), q.setFromAxisAngle(up, Math.atan2(-dz, dx)), size.set(Math.hypot(dx, dz), 1, width)));
+      a.setMatrixAt(i - 1, m.compose(at.set((p.x + o.x) / 2, y, (p.y + o.y) / 2), q.setFromAxisAngle(up, Math.atan2(-dz, dx)), size.set(Math.hypot(dx, dz), 1, width)));
     });
     a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
   });
-  useEffect(() => { seen.current = -1; }, [world, width, ink]);
-  return <><instancedMesh ref={strips} args={[STRIP, ink, PIECES]} frustumCulled={false} /><instancedMesh ref={spots} args={[SPOT, ink, PIECES]} frustumCulled={false} /></>;
+  useEffect(() => { seen.current = -1; }, [world, width, y, ink]);
+  return <group ref={sheet} matrixAutoUpdate={false}><instancedMesh ref={strips} args={[STRIP, ink, PIECES]} frustumCulled={false} /><instancedMesh ref={spots} args={[SPOT, ink, PIECES]} frustumCulled={false} /></group>;
 }
 
 /** A ring that spreads from where a stick has knocked. */
@@ -344,7 +345,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
         </group>
       ))}
       {showProps && project.drums?.map((d, i) => <Knock key={d.name} world={world} drum={i} />)}
-      {showProps && project.pen && <Drawing world={world} color={String(project.placements[project.pen.at].args?.color ?? PLASTIC.blue)} width={project.pen.width} />}
+      {showProps && project.pen && <Drawing world={world} color={String(project.placements[project.pen.at].args?.color ?? PLASTIC.blue)} width={project.pen.width} y={project.placements[project.pen.at].pos[1] + 0.05} />}
       {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (
         <group ref={payloadRef} matrixAutoUpdate={false} userData={{ body: "payload" }}>
           {props.filter(x => PAYLOAD.has(x.p.part)).map(({ p, i }) => (

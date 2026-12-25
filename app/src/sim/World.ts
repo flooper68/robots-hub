@@ -132,9 +132,11 @@ export class World {
   pen: Pen | null = null;
   /** The pen goes where the part that carries it goes. */
   private penMatrix() { const { mech, project } = this; return this.bodyMatrix(mech.bodyOf.get(`${project.pen!.on}:main`) ?? mech.root); }
+  /** Where the paper has gone since the start, and the line with it. A sheet on the floor stays. */
+  paperMatrix() { const { mech, project } = this, on = project.pen?.paper?.on; return on === undefined ? new THREE.Matrix4() : this.bodyMatrix(mech.bodyOf.get(`${on}:main`) ?? mech.root); }
   private draw() {
     if (!this.pen) return;
-    const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix());
+    const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix()).applyMatrix4(this.paperMatrix().invert());
     this.pen.to(p.x, p.z);
   }
 
@@ -447,7 +449,7 @@ export class World {
   }
 
   /** A loose prop moved by the physics (a ball) or by a hand (a block): its pose, rest → now; null when it doesn't move on its own. */
-  propMatrix(i: number) { const by = this.passing(i); return (by instanceof THREE.Matrix4 ? by : null) ?? (i === this.project.pen?.at ? this.penMatrix() : i === this.project.toast?.at ? this.toastMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
+  propMatrix(i: number) { const by = this.passing(i); return (by instanceof THREE.Matrix4 ? by : null) ?? (i === this.project.pen?.at ? this.penMatrix() : i === this.project.pen?.paper?.at ? this.paperMatrix() : i === this.project.toast?.at ? this.toastMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
 
   bodyMatrix(body: number) { return this.solver.matrix.get(body) ?? new THREE.Matrix4(); }
 

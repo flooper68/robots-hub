@@ -286,14 +286,16 @@ export interface DrumDef {
   tone: number;
 }
 
-/** A pen that leaves a line on the floor wherever its tip goes. */
+/** A pen that leaves a line wherever its tip goes: on the floor, or on a sheet of paper that moves. */
 export interface PenDef {
-  /** The placement that is the pen: `pen`, scenery, its tip on the floor. */
+  /** The placement that is the pen: `pen`, scenery, its tip on the floor or on the paper. */
   at: number;
   /** The part that carries it, by placement. */
   on: number;
   /** How wide its line is, in holes. */
   width: number;
+  /** Paper that moves: `at` is the placement that is the paper, flat scenery, and `on` the part that carries it. The line stays on it. */
+  paper?: { at: number; on: number };
 }
 
 export interface Project {
