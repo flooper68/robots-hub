@@ -48,8 +48,9 @@ Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** 
 - While you type, the editor suggests names, shows what a call needs, and underlines mistakes in the grammar, such as a missing bracket. A misspelt name shows only when the program runs.
 - Click an orange number to change it with a slider. The Tune panel says what it means, for example how many centimetres a wheel angle is.
 - The console says what the hub did, with simulation times. **Hub ports** shows live motor angles and what the sensors see.
-- The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run. The hungry frog's flies work the same way, and so do the cards for rock, paper, scissors. At the toaster, a finger presses the button by itself, and the button under the robot presses it for you. The stacking game's button works the same way, and a hand you don't see puts in the next block. At the scale somebody puts three blocks on the tray, one after the other, once the program reads how the hub leans. The buttons under the robot put on the one you choose, or take it off. A cat and a hand come past the burglar alarm, once the program looks at the distance sensor. Two cats walk through the sliding door in the same way, and the drummer gets a hand to play for. Buttons under the robot send them past too, and hold up the cards. After you have sent somebody, the others stay away until the next run.
+- The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run. The hungry frog's flies work the same way, and so do the cards for rock, paper, scissors. At the toaster, a finger presses the button by itself, and the button under the robot presses it for you. The stacking game's button works the same way, and a hand you don't see puts in the next block. At the scale somebody puts three blocks on the tray, one after the other, once the program reads how the hub leans. The buttons under the robot put on the one you choose, or take it off. At the curling stone somebody gives three pushes, one after the other, once the program reads the motor. The buttons under the robot give a push of your own. A cat and a hand come past the burglar alarm, once the program looks at the distance sensor. Two cats walk through the sliding door in the same way, and the drummer gets a hand to play for. Buttons under the robot send them past too, and hold up the cards. After you have sent somebody, the others stay away until the next run.
 - The drummer's knocks make a sound, and a strip in the picture shows the last four seconds of them. Dots one above the other were knocks at the same time.
+- When a program draws with the line graph, the graph appears in the picture.
 - **2×** runs the simulation twice as fast.
 - Your edits are saved in this browser. **Reset code** brings the original back.
 
@@ -79,14 +80,14 @@ A module is a group of commands that a program fetches with `import`. This is th
 | Call | In the simulator |
 |---|---|
 | `run(port, velocity)` | Turns until stopped. Degrees per second. Above 0 is clockwise, looking at the front of the motor. |
-| `stop(port)` | Stops. |
+| `stop(port)` | Stops, and holds its place. With `stop=motor.COAST` it lets go instead, on a robot whose motor can be turned by its wheels: the curling stone. |
 | `run_for_degrees(port, degrees, velocity)` | Turns by this many degrees. Use with `await`. |
 | `run_for_time(port, ms, velocity)` | Turns for this long, in thousandths of a second. Use with `await`. |
 | `run_to_relative_position(port, position, velocity)` | Turns until the counted angle is `position`. Use with `await`. |
 | `run_to_absolute_position(port, position, velocity, direction=…)` | Turns until the disc on the front of the motor is at the angle `position`, from −180 to 179. Use with `await`. Takes `CLOCKWISE`, `COUNTERCLOCKWISE` or `SHORTEST_PATH`. |
 | `relative_position(port)`, `reset_relative_position(port, position)` | The first gives the counted angle: how far the motor has turned, where turning back counts down. It goes on past 360°. The second sets the count to `position`, for example 0. |
 | `absolute_position(port)` | The angle of the disc on the front of the motor, −180 to 179. Here it is 0 at the start. After a full turn it is the same again. |
-| `velocity(port)` | The speed the motor has got up to by now. It is worked out, not measured. |
+| `velocity(port)` | The speed the motor has got up to by now. It is worked out, not measured. Only at the curling stone, while the wheels turn the motor, is it measured. |
 
 ### motor_pair
 
@@ -143,9 +144,20 @@ A module is a group of commands that a program fetches with `import`. This is th
 
 The colours that `color_sensor.color` can give, such as `color.RED` and `color.WHITE`. Each is a number.
 
+### app
+
+After `from app import linegraph`. The graph appears in the picture of the robot, where the hub's own app would show it.
+
+| Call | In the simulator |
+|---|---|
+| `linegraph.show(fullscreen)`, `linegraph.hide()` | Show the graph or hide it. `fullscreen` makes no difference here. |
+| `linegraph.plot(color, x, y)` | Puts a point on the line of this colour and joins it to the last one. |
+| `linegraph.clear(color)`, `linegraph.clear_all()` | Rub out one line, or all of them. |
+| `linegraph.get_max(color)`, `get_min`, `get_last`, `get_average` | A number from the heights of a line's points. Use with `await`. Without any points it is 0. |
+
 ## How motors speed up and stop
 
-Calls that end by themselves, such as `run_for_degrees`, also take `acceleration`, `deceleration` and `stop` by name, for example `acceleration=500`. `run`, `move` and `move_tank` take only `acceleration`. Acceleration and deceleration work as on the hub: 1000 degrees per second, each second, unless you say otherwise, and 10000 at most. `run_for_time` and `move_for_time` ignore `deceleration`: they stop at once when the time is up. The large motor turns 1050 degrees per second at most, the medium one 1110. The argument `stop=` is ignored: a simulated motor always holds its place.
+Calls that end by themselves, such as `run_for_degrees`, also take `acceleration`, `deceleration` and `stop` by name, for example `acceleration=500`. `run`, `move` and `move_tank` take only `acceleration`. Acceleration and deceleration work as on the hub: 1000 degrees per second, each second, unless you say otherwise, and 10000 at most. `run_for_time` and `move_for_time` ignore `deceleration`: they stop at once when the time is up. The large motor turns 1050 degrees per second at most, the medium one 1110. Apart from `motor.stop`, the calls ignore the argument `stop=`: a simulated motor holds its place at the end. When a program ends, the curling stone's motor is let go.
 
 ## When something is wrong
 

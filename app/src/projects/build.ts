@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, RainDef, Step, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -34,6 +34,10 @@ export interface RobotDef {
   pan?: Omit<PanDef, "on" | "things"> & { on: string; things: { tag: string; name: string; color: string }[] };
   /** Pins that rub as they turn: the tag of one pin of the hinge, and how hard it rubs in N·cm. Other hinges turn without friction. */
   rubs?: Record<string, number>;
+  /** Motors that turn freely, with their own drag, while no program drives them. The first gear on such a motor turns it. */
+  coasts?: string[];
+  /** Somebody who pushes the robot along and lets go. `hand`: the tag of the hand. */
+  push?: Omit<PushDef, "hand"> & { hand: string };
   /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
   drums?: (Omit<DrumDef, "on" | "by"> & { on: string; by: string })[];
   /** A lever on a motor that no program drives, for somebody to flip. */
@@ -183,6 +187,7 @@ export function robot(def: RobotDef): Project {
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
+    push: () => def.push && { ...def.push, hand: tagged(def.push.hand) },
     rubs: () => def.rubs && Object.entries(def.rubs).map(([t, by]): [number, number] => [tagged(t), by]),
     drums: () => def.drums?.map(d => ({ ...d, on: tagged(d.on), by: tagged(d.by) })),
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
@@ -190,7 +195,7 @@ export function robot(def: RobotDef): Project {
     still: () => def.still?.map(tagged),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;

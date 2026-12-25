@@ -55,7 +55,7 @@ There is no weight, no friction and no force in any of this. The numbers on some
 
 ## Rigid-body physics
 
-Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the big wheel, the pirate ship, the useless box, the gate, the scale, the motorbike, the stacking game, the woodpecker, the grabber, the colour sorter and the walker.
+Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the big wheel, the pirate ship, the useless box, the gate, the scale, the curling stone, the motorbike, the stacking game, the woodpecker, the grabber, the colour sorter and the walker.
 
 - The hinges and slides come from the same connections.
 - Every part is solid, made of simple boxes, cylinders and balls. Parts collide with each other and the floor.
@@ -73,7 +73,7 @@ The simulated hub keeps the angle of each motor and a clock. Each frame it moves
 
 The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in, or the bumper on it: beams locked to an axle in the button count in their whole width, so the tips of the beetle's feelers feel a wall too. A real button feels a push far out at a tip less than one in the middle. The motion sensor reads which way the hub faces and how it leans.
 
-A motor that no program has turned yet holds its place, as if a brake were on. The lever of the useless box is the exception: a hand or the arm can turn its motor, and the friction in the motor keeps the lever where it was put. How strong that friction is in a real motor is our guess.
+A motor that no program has turned yet holds its place, as if a brake were on. There are two exceptions. A hand or the arm can turn the motor under the lever of the useless box, and the friction in the motor keeps the lever where it was put. The wheels of the curling stone turn its motor, and the same friction slows the stone down. How strong that friction is in a real motor is our guess: 1 N·cm.
 
 The rain on the windscreen of the car wipers is only for looking at. Drops land while a program is at work, the same ones each time, and a wiper clears the ones it passes over. No sensor sees them.
 
@@ -88,6 +88,8 @@ The bread in the [toaster](/app/#/robot/toaster) browns while a program is at wo
 At the [stacking game](/app/#/robot/stacker) a hand has to put in the next block, so somebody in the simulation does that. They come when a program has opened both fingers, and let go when the fingers have closed. Until then the block passes through everything. After that it falls, slides and tips over like any loose thing. The blocks are plain boxes with the weight of the real part, so they have no holes that could catch on each other.
 
 The [scale](/app/#/robot/scale) hangs on two smooth pins that rub a little, 0.2 N·cm together, so it comes to rest after one or two swings. That number is our estimate for a smooth pin that carries 300 g. When the hub hardly moves, the simulated pins let go, and the scale always settles at the right angle. Real pins hold it a little to one side, so a real scale can be up to about 3 grams out. Tap the table and it settles better. Somebody in the simulation puts the blocks on the tray, exactly in the middle. They wait until the hub and the arm have been at rest for a second and a half. A thing that lies nearer to the hub counts as lighter, and one further out as heavier.
+
+The [curling stone](/app/#/robot/curling) is pushed by somebody in the simulation. Their hand comes when the stone has stood still for a moment while a program reads the motor. It carries the stone back to the line and pushes it 5 cm along, faster and faster, up to the speed of that push: 25, 40, 50 or 60 cm a second. After that only friction counts. The drag of the motor, a third of it behind the gears, takes away about 36 cm per second in each second, whether the stone is fast or slow. The wheels themselves roll without friction. So the distances on your floor will be different, and on a carpet much shorter. No two pushes of a real hand are the same.
 
 ## The parts on screen
 

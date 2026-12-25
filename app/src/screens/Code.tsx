@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
 import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
+import { LiveGraph } from "../components/Graph";
 import { LiveScore } from "../components/Score";
 import type { ProgramDef, Project, V3 } from "../projects/types";
 import { ModelView, WorldTicker } from "../scene/ModelView";
@@ -309,7 +310,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
           <Split id="code:out" dir="v" initial={232} min={110} max={640} hidden={!showOut}>
           <div style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0 }}>
             <div className="viewport">
-              <Stage camera={bench.camera} resetKey="code">
+              <Stage camera={bench.camera} resetKey="code" shadowAt={project.programCamera?.target}>
                   <ModelView world={world} showProps={bench.props} highlight={false} />
                   <WorldTicker world={world} speed={+speed} />
                   <Watcher world={world} stats={stats} />
@@ -319,10 +320,12 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <Matrix world={world} />
             <div className="handson">
               {project.drums && <LiveScore world={world} />}
+              <LiveGraph world={world} />
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
+              {project.push && <PushButtons world={world} push={project.push} />}
             </div>
           </div>
           <div className="outpanel">
@@ -353,6 +356,7 @@ const REFERENCE: [string, string][] = [
   ["force_sensor.pressed(port.F)", "True while something pushes the button in."],
   ["motion_sensor.tilt_angles()", "Yaw, pitch and roll of the hub, in tenths of a degree."],
   ["await runloop.sleep_ms(ms)", "Wait without stopping the motors."],
+  ["linegraph.plot(color.RED, x, y)", "Put a point on the line of this colour in the app's line graph. First: from app import linegraph, then linegraph.show(False)."],
   ["light_matrix.write(text)", "Show text on the hub's 5×5 lights."],
 ];
 
@@ -464,6 +468,18 @@ function PanButtons({ world, pan }: { world: World; pan: NonNullable<Project["pa
     <div className="cardbuttons" role="group" aria-label={pan.ask}>
       <span>{pan.ask}</span>
       {pan.things.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pan?.put(now === k ? null : k)}><i style={{ background: c.color }} />{c.name}</button>)}
+    </div>
+  );
+}
+
+/** Give the robot a push. The button stays down until the hand has let go. */
+function PushButtons({ world, push }: { world: World; push: NonNullable<Project["push"]> }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { const t = setInterval(() => setNow(world.pusher?.next ?? null), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label={push.ask}>
+      <span>{push.ask}</span>
+      {push.by.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pusher?.push(k)}><i style={{ background: c.color }} />{c.name}</button>)}
     </div>
   );
 }

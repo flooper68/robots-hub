@@ -28,7 +28,7 @@ interface Motor {
   late: number;
   /** The angle the program calls 0. */
   zero: number;
-  /** A program has turned it since the start. Until then nothing holds it but its own friction. */
+  /** A program has turned it and hasn't let go of it. Until then, nothing holds it but its own friction. */
   told?: boolean;
 }
 
@@ -151,7 +151,8 @@ export class SimHub {
   private limit(port: Port, v: number) { const top = this.devices.fastest?.(port) ?? 1110; return Math.max(-top, Math.min(top, v)); }
   /** Already turning, it goes on from the speed it has. */
   run(port: Port, velocity: number, r: Ramp = {}) { const m = this.m(port); this.finish(m); m.told = true; m.stalledFor = 0; m.mode = "run"; m.speed = this.limit(port, velocity); m.acc = m.dec = ramp(r.acc); }
-  stop(port: Port) { const m = this.m(port); this.finish(m); m.v = 0; }
+  /** `coast`: let go of it, so that it can roll on. */
+  stop(port: Port, coast = false) { const m = this.m(port); this.finish(m); if (coast) m.told = false; else m.v = 0; }
   runForDegrees(port: Port, degrees: number, velocity = DEFAULT_SPEED, r: Ramp = {}) {
     const m = this.m(port);
     const from = m.angle;
@@ -168,7 +169,7 @@ export class SimHub {
   relativePosition(port: Port) { const m = this.m(port); this.devices.read?.(port); return Math.round((m.real ?? m.angle) - m.zero); }
   resetRelativePosition(port: Port, position = 0) { const m = this.m(port); m.zero = (m.real ?? m.angle) - position; }
   absolutePosition(port: Port) { this.devices.read?.(port); const a = ((Math.round(this.m(port).real ?? this.m(port).angle) % 360) + 540) % 360 - 180; return a; }
-  velocity(port: Port) { return Math.round(this.m(port).v); }
+  velocity(port: Port) { const m = this.m(port); this.devices.read?.(port); return Math.round(m.v); }
 
   private toTarget(port: Port, target: number, speed: number, r: Ramp) {
     const m = this.m(port);
@@ -248,6 +249,16 @@ export class SimHub {
     this.matrix = ""; this.pixels = p; this.emit();
   }
   orient(top: number) { this.top = ((Math.round(top) % 4) + 4) % 4; this.emit(); }
+  // --- the line graph of the app ---------------------------------------------
+  /** The lines by the hub's colour numbers, each a list of points. Null while the graph is hidden. */
+  graph: ReadonlyMap<number, [x: number, y: number][]> | null = null;
+  private lines = new Map<number, [x: number, y: number][]>();
+  plot(colour: number, x: number, y: number) { const l = this.lines.get(colour); if (l) l.push([x, y]); else this.lines.set(colour, [[x, y]]); }
+  showGraph(on: boolean) { this.graph = on ? this.lines : null; }
+  /** Rub out one line, or all of them. */
+  clearGraph(colour?: number) { if (colour === undefined) this.lines.clear(); else this.lines.delete(colour); }
+  /** The heights of a line's points, one after the other. */
+  heights(colour: number) { return (this.lines.get(colour) ?? []).map(p => p[1]); }
   print(text: string) { this.log.push(text); this.emit(); }
   sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
   beep(freq = 440, ms = 500, volume = 100) {
@@ -273,12 +284,13 @@ export class SimHub {
   }
 
   stopAll() {
-    for (const p of PORTS) if (this.motors[p]) this.finish(this.motors[p]!);
+    // when a program ends, the hub lets go of its motors
+    for (const p of PORTS) { const m = this.motors[p]; if (m) { this.finish(m); m.told = false; } }
     this.timers = [];
   }
   reset() {
     this.stopAll();
     for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0, told: false });
-    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.emit();
+    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.clearGraph(); this.graph = null; this.emit();
   }
 }

@@ -159,7 +159,24 @@ function HeldCard({ world, p, index }: { world: World; p: Placement; index: numb
 /** Somebody who comes past, or what they take away: drawn while it is there. */
 function Passing({ world, p, index }: { world: World; p: Placement; index: number }) {
   const group = useRef<THREE.Group>(null);
-  useFrame(() => { if (group.current) group.current.visible = world.shows(index); });
+  const seen = useRef(1), own = useRef(new Map<THREE.Mesh, THREE.Material>());
+  useEffect(() => { const all = own.current; return () => all.forEach(m => m.dispose()); }, []);
+  useFrame(() => {
+    const g = group.current; if (!g) return;
+    g.visible = world.shows(index);
+    const now = world.seen(index);
+    if (now === seen.current) return;
+    seen.current = now;
+    g.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      // materials are shared between parts of one colour, so what fades needs its own
+      let m = own.current.get(o);
+      if (!m) own.current.set(o, m = o.material = (o.material as THREE.Material).clone());
+      o.castShadow = now > 0.5;
+      if (m.transparent !== now < 1) { m.transparent = now < 1; m.needsUpdate = true; }
+      m.opacity = now;
+    });
+  });
   return <group ref={group} visible={world.shows(index)}><Placed p={p} index={index} /></group>;
 }
 
@@ -313,7 +330,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
       {showProps && props.filter(x => !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
-          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
+          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}

@@ -121,6 +121,16 @@
    "motors": 1
   },
   {
+   "id": "curling",
+   "name": "Curling stone",
+   "about": "A cart that you push and let go, like a stone in curling. Its motor measures how far the wheels roll and how fast. Try to stop it in the middle of a target.",
+   "level": "Beginner+",
+   "time": "about 35 min",
+   "parts": 48,
+   "steps": 7,
+   "motors": 1
+  },
+  {
    "id": "grill",
    "name": "Turning grill",
    "about": "One motor turns three skewers through a row of gears, and the hub's lights glow like coals under them.",

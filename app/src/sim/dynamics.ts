@@ -42,6 +42,8 @@ const SLACK = 0.5;
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
 const DRAG = 1 * NCM, STICK = 0.02;
+/** Slower than this (rad/s) a motor that nobody drives drags less. With more, a cart that has stopped would rock to and fro on its tyres. */
+const CREEP = 0.2;
 /** Slower than this (rad/s) a rubbing pin rubs less. */
 const GLIDE = 0.2;
 /** How far (radians) a motor's set point may run ahead of its rotor. */
@@ -132,7 +134,7 @@ export class Dynamics {
     W.integrationParameters.normalizedPredictionDistance = 0.002;
     W.integrationParameters.contact_natural_frequency = 240;
     this.world = W;
-    this.kinds = R.RigidBodyType;
+    this.kinds = R.RigidBodyType; this.models = R.MotorModel;
     // two things that touch rub with the average of their two numbers: a tyre on the floor 0.9, hard plastic on plastic 0.3,
     // plastic on the floor a little under a half
     const RUBBER = 1.2, FLOOR = 0.6, PLASTIC = opts.friction ?? 0.3;
@@ -338,10 +340,16 @@ export class Dynamics {
   /**
    * Advance by dt seconds with the motors aiming at these angles (degrees).
    * Returns where the motors actually are (a blocked motor stays short).
-   * `loose`: a port whose motor nobody drives. It stays where it is put, and whatever pushes hard enough turns it.
+   * `loose`: the ports whose motors nobody drives. Such a motor stays where it is put, and whatever pushes hard enough
+   * turns it, through its gears too.
    */
-  step(dt: number, motors: Record<string, number>, loose?: string): Record<string, number> {
+  step(dt: number, motors: Record<string, number>, loose: readonly string[] = []): Record<string, number> {
     this.acc = Math.min(this.acc + dt, 0.1);
+    // a loose motor with a gear on it: the gear turns the motor, not the other way round
+    const back = new Map(this.motors.flatMap(mt => { const f = loose.includes(mt.j.port ?? "") && this.followers.find(f => f.driver === mt.j && !f.clutch && !f.prismatic); return f ? [[mt, f] as const] : []; }));
+    const turnedBy = new Set(back.values());
+    // a drag is a force; a gear that follows its motor is told how fast to go, however heavy it is
+    for (const f of this.followers) if (!f.clutch) f.joint.configureMotorModel(turnedBy.has(f) ? this.models.ForceBased : this.models.AccelerationBased);
     // each motor is asked to turn evenly from where it was told to be a moment ago to where it is told now
     const orders = new Map(this.motors.map(mt => {
       const to = -THREE.MathUtils.degToRad(motors[mt.j.port ?? ""] ?? 0) * mt.j.sign, from = dt > 0 ? mt.told : to;
@@ -359,11 +367,13 @@ export class Dynamics {
         const speed = Math.max(-top, Math.min(top, (order.to - order.speed * this.acc - mt.set) / DT));
         mt.set += speed * DT;
         // a held motor doesn't wind up: its set point stays within reach of where the rotor really is
-        const now = this.angle(j);
-        if (loose !== undefined && j.port === loose) {
+        const f = back.get(mt), now = f ? (this.angle(f.j) - f.slip) / f.k : this.angle(j);
+        if (loose.includes(j.port ?? "")) {
           mt.set = Math.max(now - STICK, Math.min(now + STICK, mt.set - speed * DT));
-          const v = this.relVel(j), want = W_MOTOR * (mt.set - now);
-          mt.joint.configureMotorVelocity(SIGN * (v + Math.max(-SLACK, Math.min(SLACK, want - v))), DRAG / SLACK);
+          // the motor's drag, felt where the push comes in: at a gear that turns three times as fast it is a third
+          const r = f ? f.k : 1, v = this.relVel(f ? f.j : j) / r, want = W_MOTOR * (mt.set - now);
+          (f ?? mt).joint.configureMotorVelocity(SIGN * r * (v + Math.max(-CREEP, Math.min(CREEP, want - v))), DRAG / CREEP / (r * r));
+          if (f) mt.joint.configureMotorVelocity(SIGN * (v + (now - this.angle(j)) * KP), MOTOR_GAIN);
           continue;
         }
         mt.set = Math.max(now - LEAD, Math.min(now + LEAD, mt.set));
@@ -377,7 +387,7 @@ export class Dynamics {
       // gears, belts, racks: the follower is servoed to the driver (stiff); a clutch gear is a
       // torque-capped spring between the two that slips, and forgets the slip, like the real one
       for (const f of this.followers) {
-        if (!f.driver) continue;
+        if (!f.driver || turnedBy.has(f)) continue;
         let err = f.k * this.angle(f.driver) + f.slip - this.angle(f.j);
         if (!f.clutch) { f.joint.configureMotorVelocity(SIGN * Math.max(-VMAX * 4, Math.min(VMAX * 4, err * KP)), MOTOR_GAIN); continue; }
         const I = Math.max(0.5, Math.min(this.inertiaAbout(f.j), this.inertiaAbout(f.driver) / (f.k * f.k)));
@@ -390,6 +400,7 @@ export class Dynamics {
         this.twist(f.driver, -f.k * tau);
       }
       for (const { j, joint, most } of this.rubbing) joint.configureMotorVelocity(0, most / Math.max(GLIDE, Math.abs(this.relVel(j))));
+      this.shove();
       this.world.step();
       this.readPoses();
     }
@@ -423,7 +434,7 @@ export class Dynamics {
       body.setTranslation(rest, true); body.setRotation(q, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
-    this.unwrap.clear(); this.acc = 0;
+    this.unwrap.clear(); this.acc = 0; this.pushing = null;
     this.motors.forEach(mt => { mt.set = mt.told = 0; mt.stalled = false; mt.since = this.clock; mt.dir = 0; });
     this.readPoses();
     this.settle();
@@ -469,6 +480,26 @@ export class Dynamics {
     body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
   private kinds!: R["RigidBodyType"];
+  private models!: R["MotorModel"];
+
+  /** A hand pushes a body along at this velocity (holes a second, level with the floor), until it is null. */
+  pushing: { body: number; v: THREE.Vector3 } | null = null;
+  private shove() {
+    if (!this.pushing) return;
+    const b = this.bodies.get(this.pushing.body)!, { v } = this.pushing;
+    b.setLinvel({ x: v.x, y: b.linvel().y, z: v.z }, true);
+  }
+  /** A hand carries the whole robot: every part moves with `body`, which gets to this pose. Nothing in it turns, and it is still. */
+  carry(body: number, to: THREE.Matrix4) {
+    const by = to.clone().multiply(this.matrix.get(body)!.clone().invert()), t = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    for (const [b, rb] of this.bodies) {
+      if (!rb.isDynamic()) continue;
+      by.clone().multiply(this.matrix.get(b)!).decompose(t, q, s);
+      rb.setTranslation(t, true); rb.setRotation(q, true);
+      rb.setLinvel({ x: 0, y: 0, z: 0 }, true); rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    }
+    this.readPoses();
+  }
   /** How far the robot's root has moved along the floor from its start (studs). */
   travelled(root: number) {
     const b = this.bodies.get(root);
@@ -487,8 +518,14 @@ export class Dynamics {
   /** How fast a body turns, in degrees a second. */
   spin(body: number) { const v = this.bodies.get(body)?.angvel(); return v ? THREE.MathUtils.radToDeg(Math.hypot(v.x, v.y, v.z)) : 0; }
 
+  /** How fast a body goes, in holes a second. */
+  pace(body: number) { const v = this.bodies.get(body)?.linvel(); return v ? Math.hypot(v.x, v.y, v.z) : 0; }
+
   /** Where the motors really are, in degrees. */
   at(): Record<string, number> { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, -THREE.MathUtils.radToDeg(this.angle(m.j)) * m.j.sign])); }
+
+  /** How fast the motors really turn, in degrees a second. */
+  turning(): Record<string, number> { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, -THREE.MathUtils.radToDeg(this.relVel(m.j)) * m.j.sign])); }
 
   /** How far each clutch has slipped (radians of its follower). */
   slipped() { return this.followers.filter(f => f.clutch).map(f => Math.abs(f.slip)); }

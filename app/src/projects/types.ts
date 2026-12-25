@@ -193,6 +193,20 @@ export interface PanDef {
   visitors: number[]; wait: number;
 }
 
+/** Somebody who gives the robot a push along the floor and lets go of it. Needs `engine: "dynamic"`, and a motor that `coasts`. */
+export interface PushDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** The hand, by placement: a `block` of scenery, built where it touches the robot from behind. It pushes towards +x. */
+  hand: number;
+  /** The motor that turns with the wheels. A visitor waits until a program reads it. */
+  port: string;
+  /** The pushes: how fast the robot goes when the hand lets go, in cm a second. */
+  by: { name: string; color: string; speed: number }[];
+  /** What visitors do, one push after the other, by its place in the list. Each time they wait until the robot has stood still for `wait` seconds while a program reads the motor. */
+  visitors: number[]; wait: number;
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -247,6 +261,10 @@ export interface Project {
   pan?: PanDef;
   /** Pins that rub as they turn, by placement, and how hard in N·cm. All other hinges turn without friction. */
   rubs?: [pin: number, by: number][];
+  /** Motors that turn freely, with their own drag, while no program drives them. */
+  coasts?: string[];
+  /** Somebody who pushes the robot. */
+  push?: PushDef;
   /** What the sticks knock on. */
   drums?: DrumDef[];
   /** A lever for somebody to flip. */
