@@ -24,8 +24,8 @@ export interface RobotDef {
   start?: Project["start"];
   /** Rain on a pane of `glass` (`tag`), and the beams that wipe it. */
   rain?: Omit<RainDef, "at" | "blades"> & { tag: string; blades: string[] };
-  /** A `pen` (`tag`) that the part tagged `on` carries, and that leaves a line on the floor. */
-  pen?: { tag: string; on: string; width?: number };
+  /** A `pen` (`tag`) that the part tagged `on` carries, and that leaves a line on the floor, or on `paper` that lies on another part and moves with it. */
+  pen?: { tag: string; on: string; width?: number; paper?: { tag: string; on: string } };
   /** A slice of `toast` (`tag`) that the part tagged `on` carries, and that browns while it is down. */
   toast?: { tag: string; on: string };
   /** Somebody who puts the next loose block (`tags`, in this order) at `place` when a program has opened the fingers on the motors in `closed`. They come from `from` away, and let go when every one of those motors is between its two angles. */
@@ -190,7 +190,7 @@ export function robot(def: RobotDef): Project {
     riders: () => def.riders && { ...def.riders, list: def.riders.list.map(({ tag, ...p }) => ({ ...p, at: tagged(tag) })) },
     passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
-    pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
+    pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2, paper: def.pen.paper && { at: tagged(def.pen.paper.tag), on: tagged(def.pen.paper.on) } },
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
     push: () => def.push && { ...def.push, hand: tagged(def.push.hand) },

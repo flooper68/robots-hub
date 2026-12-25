@@ -80,6 +80,8 @@ The rain on the windscreen of the car wipers is only for looking at. Drops land 
 
 The [turtle](/app/#/robot/turtle)'s pen draws a line wherever its tip goes. Every run starts on a clean sheet. A program's goal is checked against that line. Sensors don't see it. The turtle's simulated wheels never slip, so its square closes to within 3 mm. Real wheels slip a little on paper. The text beside the program says which number to change then.
 
+The card of the [pattern spinner](/app/#/robot/spinner) turns with its wheel, and the line turns with the card. The simulated pen has no play in its holder and doesn't rub, so a line that should close does. A real pen leans a little when the arm changes direction, so the two ends may not meet exactly.
+
 The cat and the hand at the [burglar alarm](/app/#/robot/alarm) follow a fixed path. The hand pulls back when a moving part of the robot touches it, and takes a biscuit when nothing does. The cats at the [sliding door](/app/#/robot/door) follow a fixed path too, and one that a door touches runs back. For the sensor they are all plain boxes. A real cat is soft, and its fur may send back too little sound for the sensor to notice it.
 
 At the [drummer](/app/#/robot/drummer) a knock counts when a stick comes down on its drum, or to within about a millimetre of it, after it was lifted, while a program is at work. A slow touch counts as much as a hard one. The two sounds are made by the browser: a low one for the tyre and a high one for the beam. Your drummer will sound different.

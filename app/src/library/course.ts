@@ -68,7 +68,7 @@ export const COURSE: Unit[] = [
   {
     id: "fourbars", title: "Four bars", about: "Four bars and four pins. The lengths decide what it does.",
     lessons: [
-      { id: "grashof", title: "Which bar goes round", goal: "Add the shortest bar and the longest. If that is not more than the other two together, at least one bar can go all the way round.", mechanisms: ["fourbar", "drocker", "dcrank"], robots: ["wipers", "situp"] },
+      { id: "grashof", title: "Which bar goes round", goal: "Add the shortest bar and the longest. If that is not more than the other two together, at least one bar can go all the way round.", mechanisms: ["fourbar", "drocker", "dcrank"], robots: ["wipers", "situp", "spinner"] },
       { id: "parallel-bars", title: "Equal bars", goal: "When opposite bars are equally long, both cranks point the same way all the time.", mechanisms: ["pcrank"], robots: ["stacker"] },
     ],
   },

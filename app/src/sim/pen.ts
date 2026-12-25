@@ -4,11 +4,11 @@ import * as THREE from "three";
 const STEP = 0.1, OFF = 0.03;
 
 /**
- * A pen that leaves a line where its tip goes over the floor. The line is a row of points: a straight piece is kept
+ * A pen that leaves a line where its tip goes over the floor, or over paper that moves. The line is a row of points: a straight piece is kept
  * as its two ends, however long it is, and a bend as many short pieces.
  */
 export class Pen {
-  /** The corners of the line, in the world: x, z. The last one is where the tip is now. */
+  /** The corners of the line, in the world, or on paper that moves as it lay at the start: x, z. The last one is where the tip is now. */
   points: THREE.Vector2[] = [];
   /** Goes up whenever the line changes. */
   version = 0;

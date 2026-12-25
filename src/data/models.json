@@ -201,6 +201,16 @@
    "motors": 1
   },
   {
+   "id": "spinner",
+   "name": "Pattern spinner",
+   "about": "One motor turns a round card, and the other moves a pen round and round over it. The two speeds decide which pattern comes out.",
+   "level": "Beginner+",
+   "time": "about 35 min",
+   "parts": 46,
+   "steps": 7,
+   "motors": 2
+  },
+  {
    "id": "stacker",
    "name": "Stacking game",
    "about": "A tray swings to and fro. Press the button at the right moment, and the block lands on the tower.",
