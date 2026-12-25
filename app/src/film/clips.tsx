@@ -54,7 +54,7 @@ const then = (at: number, text: string): Act => ({ wait: at, big: text });
 const rate = (rate: number, at = 0): Act => ({ wait: at, rate });
 
 /** One of the record player's programs at this many milliseconds for each place. */
-const disc = (k: number, beat: number) => PROJECTS.find(p => p.id === "recordplayer")!.programs[k].code.replace(/BEAT = \d+/, `BEAT = ${beat}`).replace("TONES[note], 350", `TONES[note], ${beat - 80}`);
+const disc = (k: number, beat: number) => PROJECTS.find(p => p.id === "recordplayer")!.programs[k].code.replace(/BEAT = \d+/, `BEAT = ${beat}`).replace("BEAT - 50", "BEAT - 80");
 /** Another tune for the record's outer ring: up the notes and down again. */
 const STAIRS = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, null, 4, 4, 0, null];
 /** The two cranks by their names, as long as they stand up: lower down the words would cover them. */

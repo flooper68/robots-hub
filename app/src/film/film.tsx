@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import * as THREE from "three";
 import { Graph } from "../components/Graph";
 import { Notes, Score } from "../components/Score";
+import { hands } from "./hands";
 import "../styles.css";
 import "./film.css";
 import { mechanismById, type Mechanism } from "../library/mechanisms";
@@ -284,11 +285,7 @@ function act(a: Act) {
     const set = st.set, code = typeof a.program === "string" ? a.program : (set.mech?.programs ?? set.project.programs)[a.program].code;
     st.running = st.starting = true; void Promise.resolve(set.arrives).then(() => runProgram(code, set.world.hub, line => set.world.hub.print(line))).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
   }
-  if (a.push !== undefined) st.set?.world.pusher?.push(a.push);
-  a.dial?.forEach(n => st.set?.world.dial?.to(n));
-  if (a.lay) st.set?.world.tiles?.lay(...a.lay);
-  if (a.flip) st.set?.world.flip();
-  if (a.visit !== undefined) st.set?.world.passers?.send(a.visit);
+  if (st.set) hands(st.set.world, a);
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];
   if (a.focus !== undefined) st.focus = a.focus;

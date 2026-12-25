@@ -23,6 +23,12 @@ test("the door can't open while the bolt is in front of it", () => {
   move(free, "A", -90); expect(move(free, "B", 90)).toBeLessThan(-10); expect(check(0, free)).toBeDefined();
 });
 
+test("a motor that is held up has only turned as far as it got", () => {
+  const w = make(); void w.hub.runForDegrees("B", -900, 300); run(w, 4);
+  expect(Math.abs(w.hub.angles().B!)).toBeLessThan(6); expect(w.hub.gone().B).toBeLessThan(12);
+  const free = make(); open(free); expect(free.hub.gone().B).toBeCloseTo(90, 0);
+});
+
 test("the visitors dial every number, and the right numbers in the wrong order before the right code", () => {
   const all = safe.dial!.visitors, codes = [1, 2].map(k => JSON.parse(safe.programs[k].code.match(/CODE = (\[.*\])/)![1]) as number[]);
   expect([...new Set(all)].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); expect(all.some((n, i) => n === all[i - 1])).toBe(false);

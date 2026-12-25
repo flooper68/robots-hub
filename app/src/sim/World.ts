@@ -116,9 +116,9 @@ export class World {
 
   /** When a program last had something going on. Between two short waits it has nothing for a moment. */
   private worked = -1;
-  /** Whether a program is at work. */
-  /** When a program last had something going on, in seconds: a strip of what has happened stands still from then on. */
+  /** The same for a strip of what has happened: it stands still from then on. In seconds, -1 before a program has started. */
   get workedAt() { return this.worked; }
+  /** Whether a program is at work. */
   private get atWork() { return this.worked >= 0 && this.hub.time - this.worked < 0.1; }
 
   // --- rain on a pane of glass --------------------------------------------------------

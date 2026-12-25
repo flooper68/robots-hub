@@ -1,0 +1,11 @@
+import type { World } from "../sim/World";
+import type { Act } from "./types";
+
+/** What somebody does in a clip with their hands: a push, a dial, a tile or a brick, a lever, a visit. */
+export function hands(world: World, a: Act) {
+  if (a.push !== undefined) world.pusher?.push(a.push);
+  a.dial?.forEach(n => world.dial?.to(n));
+  if (a.lay) world.tiles?.lay(...a.lay);
+  if (a.flip) world.flip();
+  if (a.visit !== undefined) world.passers?.send(a.visit);
+}

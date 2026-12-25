@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NoteDef } from "../projects/types";
+import { audible } from "../sim/hub";
 import type { World } from "../sim/World";
 
 /** How many seconds back the strip shows. */
@@ -40,9 +41,9 @@ export function rowOf(notes: NoteDef[], freq: number) {
 export function Notes({ world }: { world: World }) {
   const list = world.project.notes!, now = Math.max(0, world.workedAt), H = list.length * LINE + 8, x0 = 30, n = list.length;
   const row = (k: number) => 4 + (n - 0.5 - k) * LINE, x = (t: number) => END - ((now - t) / LONG) * (END - x0);
-  const shown = world.hub.played.filter(b => b.volume > 0 && b.freq > 0 && now - b.t - b.ms / 1000 < LONG);
+  const heard = world.hub.played.filter(audible), shown = heard.filter(b => now - b.t - b.ms / 1000 < LONG);
   return (
-    <svg className="score notes" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Notes played: ${world.hub.played.length}`}>
+    <svg className="score notes" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Notes played: ${heard.length}`}>
       {list.map((d, k) => <g key={d.name}><text x={10} y={row(k) + 4}>{d.name}</text><line x1={x0} x2={END} y1={row(k)} y2={row(k)} /></g>)}
       {shown.map((b, i) => { const k = rowOf(list, b.freq), from = Math.max(x0, x(b.t)), to = Math.min(END, x(b.t + b.ms / 1000)); return to > from && <rect key={`${b.t} ${i}`} x={from} y={row(k) - 4.5} width={to - from} height={9} rx={3} fill={list[k]?.color ?? "#9aa0a6"} />; })}
     </svg>

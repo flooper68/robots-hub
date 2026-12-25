@@ -226,7 +226,9 @@ input[type="range"] { accent-color: var(--blue); }
 /* the notes stand at the top at every width, and the bricks to lay at the bottom: the model turns between them */
 .handson:has(.notes) { top: 14px; right: 14px; justify-content: flex-end; pointer-events: none; }
 .handson:has(.notes) > * { pointer-events: auto; }
-.handson .notes { margin-bottom: auto; max-width: 100%; }
+.handson .notes { margin-bottom: auto; max-width: 100%; flex-shrink: 0; }
+/* a low window has no room for both */
+@media (min-width: 641px) { @container picture (max-height: 370px) { .handson .notes { display: none; } } }
 @container picture (max-width: 380px) { .handson .notes { margin-top: 60px; } }
 .score text { fill: var(--muted); } .score line { stroke: var(--line); stroke-width: 1.5; }
 .cardbuttons { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; z-index: 2; }

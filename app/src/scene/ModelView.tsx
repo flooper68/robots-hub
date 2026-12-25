@@ -9,6 +9,7 @@ import { PartView } from "../parts/catalog";
 import { LookContext, PLASTIC } from "../parts/materials";
 import { bendCable } from "../projects/route";
 import type { Placement, V3 } from "../projects/types";
+import { brickNow } from "../sim/tiles";
 import type { PartBox, World } from "../sim/World";
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -161,8 +162,8 @@ function HeldCard({ world, p, index }: { world: World; p: Placement; index: numb
 function LaidTile({ world, p, index, as = index }: { world: World; p: Placement; index: number; as?: number }) {
   const [color, setColor] = useState(world.tiles?.colour(index));
   useFrame(() => { const now = world.tiles?.colour(index); if (now !== color) setColor(now); });
+  if (p.part === "block") return <Placed p={brickNow(p, color)} index={as} />;
   if (color) return <Placed p={{ ...p, args: { ...p.args, color } }} index={as} />;
-  if (p.part === "block") return <Placed p={{ ...p, args: { ...p.args, empty: 1 } }} index={as} />;
   const { x, z } = p.args as { x: number; z: number }, [px, py, pz] = p.pos, line = (dx: number, dz: number, w: number, d: number) => <Placed key={`${dx},${dz}`} p={{ ...p, pos: [px + dx, py, pz + dz], args: { x: w, z: d, color: "#d6d5cf" } }} index={as} />;
   return <>{[-1, 1].flatMap(s => [line((s * (x - 0.3)) / 2, 0, 0.3, z), line(0, (s * (z - 0.3)) / 2, x, 0.3)])}</>;
 }

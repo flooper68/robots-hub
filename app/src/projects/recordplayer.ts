@@ -1,5 +1,6 @@
 import { orient } from "../library/orient";
 import { PLASTIC as C } from "../parts/materials";
+import { audible } from "../sim/hub";
 import type { World } from "../sim/World";
 import { robot } from "./build";
 import type { V3 } from "./types";
@@ -30,7 +31,7 @@ const CARD = 6.44;
 const ring = (w: World, of: typeof OUTER) => w.tiles!.now.filter((_, i) => PLACES[i].ring === of);
 /** Has the hub played these rings one after the other, a note for each brick, and a rest where none lies? */
 const played = (w: World, rings: (typeof OUTER)[]) => {
-  const heard = w.hub.played.filter(b => b.volume > 0), want = rings.flatMap((of, part) => ring(w, of).flatMap((kind, place) => (kind === null ? [] : [{ kind, place, part }])));
+  const heard = w.hub.played.filter(audible), want = rings.flatMap((of, part) => ring(w, of).flatMap((kind, place) => (kind === null ? [] : [{ kind, place, part }])));
   if (!want.length) return "No brick lies there. Lay some with the buttons under the robot.";
   if (!heard.length) return "The hub hasn't played a note.";
   if (heard.length !== want.length) return `The hub has played ${heard.length} note${heard.length === 1 ? "" : "s"}. The bricks make ${want.length}.`;
@@ -41,29 +42,36 @@ const played = (w: World, rings: (typeof OUTER)[]) => {
     if (other) return `Note ${i + 1} belongs to a ${colour} brick, and it sounded like a ${NOTES[other[0]].colour} one.`;
     tone.set(kind, b.freq);
   }
-  // how long one place lasts, from each note to the next one: the same all through a ring
-  for (const part of rings.keys()) {
-    const beats = want.flatMap((q, i) => (i && q.part === part && want[i - 1].part === part ? [{ i, long: (heard[i].t - heard[i - 1].t) / (q.place - want[i - 1].place), rest: q.place - want[i - 1].place > 1 }] : []));
-    const usual = beats.map(b => b.long).sort((a, b) => a - b)[Math.floor(beats.length / 2)], odd = beats.find(b => Math.abs(b.long - usual) > usual / 4);
+  // how long one place lasts, from each note to the next one: the same all through a ring. Two bricks side by side say it best
+  for (const [part, of] of rings.entries()) {
+    const lie = ring(w, of), notes = want.flatMap((q, i) => (q.part === part ? [{ ...q, i, t: heard[i].t, long: heard[i].ms / 1000 }] : []));
+    const gaps = notes.slice(1).map((q, k) => ({ i: q.i, places: q.place - notes[k].place, long: q.t - notes[k].t })), near = gaps.filter(g => g.places === 1);
+    const each = (near.length ? near : gaps).map(g => g.long / g.places).sort((a, b) => a - b), usual = each[Math.floor(each.length / 2)];
     if (usual < 0.05) return "The notes start all at once. Each brick needs its own time.";
-    if (odd) return odd.rest ? `The rest before note ${odd.i + 1} is too ${odd.long < usual ? "short" : "long"}. An empty place lasts as long as a brick.` : `Note ${odd.i + 1} came too ${odd.long < usual ? "early" : "late"}. Every brick lasts equally long.`;
+    const odd = gaps.find(g => Math.abs(g.long - g.places * usual) > usual / 4), early = odd && odd.long < odd.places * usual;
+    if (odd) return odd.places > 1 ? `The rest before note ${odd.i + 1} is too ${early ? "short" : "long"}. An empty place lasts as long as a brick.` : `Note ${odd.i + 1} came too ${early ? "early" : "late"}. Every brick lasts equally long.`;
+    const over = notes.find(q => lie[q.place + 1] === null && q.long > usual * 1.75);
+    if (over) return `Note ${over.i + 1} goes on through the empty place after it. There should be a rest.`;
   }
   return undefined;
 };
 /** How many turns the record has made, and how many there have to be at least: the eye doesn't need the way back from the last place to the first. */
 const turns = (w: World) => w.hub.gone().E / 360, ONE = 0.9;
+const enough = (w: World) => (turns(w) < ONE ? `The record has made ${turns(w).toFixed(1)} turns. The eye needs one to see a whole ring.` : undefined);
 /** What is wrong, unless somebody has laid other bricks in the meantime: then nobody can tell. */
 const fair = (w: World, wrong?: string) => (wrong && w.tiles!.changed ? "Somebody changed the bricks while the program ran. Run it again, and they stay as they are now." : wrong);
-const enough = (w: World, rings: number) => (turns(w) < rings * ONE ? `The record has made ${turns(w).toFixed(1)} turns. The eye needs one turn to see a whole ring${rings > 1 ? ", so two for both" : ""}.` : undefined);
-/** One turn, and the outer ring's tune. */
-export const once = (w: World) => fair(w, played(w, [OUTER]) ?? enough(w, 1));
+/** The outer ring's tune. */
+export const once = (w: World) => fair(w, played(w, [OUTER]) ?? enough(w));
 /** The same tune, but only after the whole turn. */
 export const later = (w: World) => {
-  const early = w.hub.played.find(b => b.volume > 0 && b.gone.E / 360 < ONE);
+  const early = w.hub.played.find(b => audible(b) && b.gone.E / 360 < ONE);
   return fair(w, early ? `The hub played a note after ${(early.gone.E / 360).toFixed(1)} turns of the record. First it should read the whole ring.` : played(w, [OUTER]));
 };
 /** The whole song. */
-export const song = (w: World) => fair(w, played(w, [OUTER, INNER, INNER, OUTER]) ?? enough(w, 2));
+export const song = (w: World) => fair(w, played(w, [OUTER, INNER, INNER, OUTER]) ?? enough(w));
+
+/** What every goal asks for. */
+const RULES = "Each colour has a note of its own. All places of a ring last equally long, and an empty one is a rest.";
 
 const PRE = `from hub import light_matrix, port, sound
 import color, color_sensor, motor, runloop
@@ -183,7 +191,7 @@ export const recordplayer = robot({
   },
   programs: [
     {
-      title: "Play the record", goal: "In one turn of the record the hub plays a note for each brick on the outer ring. An empty place is a rest, as long as a note.",
+      title: "Play the record", goal: `The record turns at least once, and the hub plays a note for each brick on the outer ring. ${RULES}`,
       desc: "One dictionary says which note each colour is, and another how high each note sounds. The beep and the motor start without await, so the record keeps turning while the note sounds. Swap two colours in NOTES, and the same bricks play another tune.",
       ideas: ["dictionary", "for", "doing two things at once"],
       uses: [{ sig: "NOTES.get(colour)", desc: "looks up what belongs to this colour. None when it isn't in the dictionary: no brick" }, { sig: "sound.beep(tone, ms)", desc: "a tone, so many hertz high. Without await the program goes on while it sounds" }],
@@ -196,7 +204,7 @@ ${START}    for place in range(1, places + 1):
         note = NOTES.get(color_sensor.color(EYE))
         if note:
             light_matrix.write(note)
-            sound.beep(TONES[note], 350)
+            sound.beep(TONES[note], BEAT - 50)
         else:
             light_matrix.clear()
         ${TURN}
@@ -208,7 +216,7 @@ runloop.run(main())
       check: once,
     },
     {
-      title: "Learn it by heart", goal: "The record turns once, and the hub makes no sound. Then it plays the outer ring from memory, with a rest for each empty place.",
+      title: "Learn it by heart", goal: `The record turns once, and the hub makes no sound. Then it plays the outer ring from memory. ${RULES}`,
       desc: "First the program reads all the bricks into a list. After that it doesn't need the record any more, and can play faster than the record turns. Try a BEAT of 150, and one of 800.",
       ideas: ["list", "append", "function that returns something"],
       uses: [{ sig: "tune.append(note)", desc: "puts one more thing at the end of the list" }, { sig: "NOTES.get(colour, \"-\")", desc: "gives \"-\" when the colour isn't in the dictionary" }],
@@ -231,7 +239,7 @@ runloop.run(main())
       check: later,
     },
     {
-      title: "The whole song", type: "Challenge", goal: "The hub plays the outer ring, the inner ring twice, and the outer ring again. An empty place is a rest, as long as a note.",
+      title: "The whole song", type: "Challenge", goal: `The record turns at least once. The hub plays the outer ring, the inner ring twice, and the outer ring again. ${RULES}`,
       desc: "The song has 48 beats, and only 21 bricks. Its beginning and its end are the same, so they need only one ring. The inner ring has 8 places instead of 16, and its bricks are twice as far apart in degrees. Can you write the four play lines of main() as one loop?",
       ideas: ["function with parameters", "reuse", "parts of a song"],
       uses: [{ sig: "await play(INNER, 8)", desc: "swings the arm to the inner ring and plays its 8 places" }],
@@ -243,7 +251,7 @@ ${START}    for place in range(1, places + 1):
         note = NOTES.get(color_sensor.color(EYE))
         if note:
             light_matrix.write(note)
-            sound.beep(TONES[note], 350)
+            sound.beep(TONES[note], BEAT - 50)
         else:
             light_matrix.clear()
         ${TURN}
