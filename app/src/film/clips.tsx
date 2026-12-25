@@ -47,6 +47,8 @@ const INSIDE: Look = { zoom: 1.16, hole: [3.5, 0.9, 1], az: 4, el: 30 };
 const withMistakes = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.programs[1], k => k < n).replace("    await ring()\n", "").replace(/    await drive\(-10\).*\n/, s => (n < 2 ? "" : s));
 /** One of the fruit machine's programs, with the same luck in every film. */
 const luck = (k: number, seed: number) => PROJECTS.find(p => p.id === "fruits")!.programs[k].code.replace("\nimport motor", `\nimport random; random.seed(${seed})\nimport motor`);
+/** One of a robot's programs with one touch instead of three. */
+const once = (id: string, k: number) => PROJECTS.find(p => p.id === id)!.programs[k].code.replace("touch in range(3)", "touch in range(1)");
 /** Other words, while the labels stay. */
 const then = (at: number, text: string): Act => ({ wait: at, big: text });
 const rate = (rate: number, at = 0): Act => ({ wait: at, rate });
@@ -256,6 +258,12 @@ runloop.run(main())
     { s: 3.3, text: "The cat walks on", acts: [then(2.1, "The doors shut behind its tail")] },
     { s: 3.3, text: "One gear between two racks", label: { tag: "gear@6", hole: [0, 0, 0.5], text: "Gear", by: [-90, -250] }, acts: [again, { look: { zoom: 2.35, hole: [-2.5, 6.9, 1], az: -22, el: -16, over: 0.7 } }, turn(225, 1.1, 0.8), then(1.4, "It moves both doors"), turn(0, 1.1, 2.1)] },
   ], at(1.32, [-4, 2.3, 3.4], { az: -10 }), 4.6),
+  robot("cat", [
+    // one touch for each of the first two programs, so that they have ended when the next one starts
+    { s: 3.7, text: "Stroke the cat: it purrs and kneads", acts: [{ readouts: true }, run(once("cat", 0), 0), { wait: 0.1, visit: 0 }] },
+    { s: 2.6, text: "Poke it hard: its tail lashes", acts: [run(once("cat", 1), 0), { wait: 0.1, visit: 1 }] },
+    { s: 10.2, text: "Its mood is a number. A stroke adds 2", acts: [run(2, 0), { wait: 0.3, visit: 0 }, { wait: 4.1, visit: 1 }, then(4.2, "A hard poke takes 3 away"), rate(3, 6.4), then(6.4, "Nobody comes: it drops · 3 times as fast"), rate(1, 9), then(9, "At 0 it meows")] },
+  ], at(0.98, [-6.5, 2.9, 0]), 1.7, w => { const t = w.passers?.touches.at(-1); return [{ k: "Last touch", v: t ? `${t.most.toFixed(1)} N, ${t.most < 6 ? "gentle" : "hard"}` : "no touch yet", c: "in" }]; }),
   robot("alarm", [
     { s: 3.75, text: "The lid opens", acts: [rate(1), run(1, 0), then(0.95, "The cat walks past"), then(2.35, "The lid stays open")] },
     { s: 5, text: "A hand comes closer …", acts: [{ look: { zoom: 1.12, hole: [-6.5, -1.2, 7], az: 14, el: -2, over: 1 } }, rate(0.4, 1.7), then(1.7, "… and the lid shuts · slow motion"), rate(1, 3.3), then(3.3, "No biscuit today")] },

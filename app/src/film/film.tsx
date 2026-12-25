@@ -286,6 +286,7 @@ function act(a: Act) {
   if (a.push !== undefined) st.set?.world.pusher?.push(a.push);
   a.dial?.forEach(n => st.set?.world.dial?.to(n));
   if (a.flip) st.set?.world.flip();
+  if (a.visit !== undefined) st.set?.world.passers?.send(a.visit);
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];
   if (a.focus !== undefined) st.focus = a.focus;

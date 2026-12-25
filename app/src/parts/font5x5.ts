@@ -23,7 +23,7 @@ export function glyph(ch: string): boolean[] {
 
 /** The built-in pictures the simulator knows, by the name after IMAGE_. The lights are ours, close to the hub's. */
 const PICTURES: Record<string, string> = {
-  HEART: ".#.#. ##### ##### .###. ..#..", HAPPY: "..... ##.## ..... #...# .###.", SMILE: "..... .#.#. ..... #...# .###.", SAD: "..... .#.#. ..... .###. #...#",
+  HEART: ".#.#. ##### ##### .###. ..#..", HAPPY: "..... ##.## ..... #...# .###.", SMILE: "..... .#.#. ..... #...# .###.", SAD: "..... .#.#. ..... .###. #...#", ANGRY: "#...# .#.#. ..... .###. #...#", ASLEEP: "..... ##.## ..... .###. .....",
   YES: "..... ....# ...#. #.#.. .#...", NO: "#...# .#.#. ..#.. .#.#. #...#", ARROW_N: "..#.. .###. #.#.# ..#.. ..#..",
 };
 /** The 25 lights, 0 to 100, when a program shows a built-in picture; null for text. */

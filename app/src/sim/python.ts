@@ -80,7 +80,7 @@ def _orient(top):
         raise ValueError("Use a side like orientation.LEFT")
     _sim.orient(top)
     return top
-for _i, _n in enumerate(["HEART", "HAPPY", "SMILE", "SAD", "YES", "NO", "ARROW_N"]):
+for _i, _n in enumerate(["HEART", "HAPPY", "SMILE", "SAD", "ANGRY", "ASLEEP", "YES", "NO", "ARROW_N"]):
     setattr(light_matrix, "IMAGE_" + _n, _n)
 hub.light_matrix = light_matrix
 def _tilt():

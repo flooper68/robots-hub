@@ -98,6 +98,6 @@ test("until gives up after its time limit, by the simulator's own clock", async 
 }, 30000);
 
 test("a built-in picture lights up as a picture, and a text doesn't", () => {
-  for (const name of ["HEART", "HAPPY", "SMILE", "SAD", "YES", "NO", "ARROW_N"]) expect(picture("img:" + name)?.length).toBe(25);
+  for (const name of ["HEART", "HAPPY", "SMILE", "SAD", "ANGRY", "ASLEEP", "YES", "NO", "ARROW_N"]) expect(picture("img:" + name)?.length).toBe(25);
   expect([picture("4"), picture(""), picture("img:NONE"), picture("img:constructor")]).toEqual([null, null, null, null]);
 });
