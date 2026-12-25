@@ -48,28 +48,52 @@ test("the tiles stay when a program starts again, until somebody puts them back"
   w.resetToStart(); expect(w.tiles!.now[at(1)]).toBe(BLUE);
   w.resetToBuilt(); expect(w.tiles!.now[at(1)]).toBe(BLUE);
   w.tiles!.back(); expect(w.tiles!.now).toEqual(tiles.lie); expect(w.tiles!.moved).toBe(false);
+  w.tiles!.next(0); expect(tiles.lie[0]).toBe(RED); w.tiles!.back(); expect(w.tiles!.now[0]).toBe(RED);
   expect(make().tiles!.now[at(1)]).toBe(GREEN);
 });
 
-test("one set of rules one set of rules leads to the treasure on the left, the other to the one on the right", async () => {
+test("one set of rules leads to the treasure on the left, the other to the one on the right", async () => {
   const one = await run(follow.code);
   expect(follow.check!(one.w)).toBeUndefined(); expect(where(one.w)).toEqual([4, -1]);
   const other = await run(follow.code.replace("GREEN: RIGHT", "GREEN: LEFT").replace("BLUE: LEFT", "BLUE: RIGHT"));
   expect(follow.check!(other.w)).toBeUndefined(); expect(where(other.w)).toEqual([4, 1]);
 }, 60000);
 
-test("it finds its way back, and only a robot that has been away counts", async () => {
-  expect(back.check!(make())).toContain("There and back is more");
-  expect(back.check!((await run(back.code)).w)).toBeUndefined();
-  const stays = await run(back.code.replace("    await go_home(trip)\n\n", "\n"));
-  expect(back.check!(stays.w)).toContain("There and back is more");
-}, 60000);
+const rules = (green: string, blue: string, yellow: string) => `color.GREEN: ${green}, color.BLUE: ${blue}, color.YELLOW: ${yellow}`;
+/** The second program with other rules. */
+const trip = (green: string, blue: string, yellow: string) => back.code.replace(/RULES = \{[^}]*\}/, `RULES = {${rules(green, blue, yellow)}}`);
 
-test("it finds both treasures", async () => {
+test("it finds its way back, by any rules that lead to a treasure", async () => {
+  const { w } = await run(back.code);
+  expect(back.check!(w)).toBeUndefined(); expect(w.tiles!.was.at(-1)).toEqual({ place: -1, kind: null });
+  expect(back.check!((await run(trip("STRAIGHT", "LEFT", "STRAIGHT"))).w)).toBeUndefined();
+  const near = make(); lay(near, at(1), YELLOW); lay(near, at(2), RED);
+  expect(back.check!((await run(back.code, near)).w)).toBeUndefined();
+}, 90000);
+
+test("there and back needs a treasure, and the way back", async () => {
+  const none = "The robot hasn't stood on a red tile.";
+  expect(back.check!(make())).toBe(none);
+  expect(back.check!((await run(trip("STRAIGHT", "STRAIGHT", "STRAIGHT"))).w)).toBe(none);
+  expect(back.check!((await run(trip("STRAIGHT", "RIGHT", "LEFT"))).w)).toBe(none);
+  const stays = await run(back.code.replace("    await go_home(trip)\n\n", "\n"));
+  expect(back.check!(stays.w)).toContain("from where it started");
+  stays.w.resetToStart(); expect(back.check!(stays.w)).toBe(none);
+}, 90000);
+
+test("it finds both treasures, in any order", async () => {
   const { w, finished } = await run(both.code);
   expect(finished).toBe(true); expect(both.check!(w)).toBeUndefined(); expect(where(w)).toEqual([4, 1]);
-  expect(both.check!((await run(follow.code)).w)).toContain("To one treasure, back and to the other");
-}, 90000);
+  const short = both.code.replace(/FIRST = \{.*\}/, `FIRST = {${rules("STRAIGHT", "LEFT", "STRAIGHT")}}`).replace(/SECOND = \{.*\}/, `SECOND = {${rules("STRAIGHT", "RIGHT", "STRAIGHT")}}`);
+  expect(both.check!((await run(short)).w)).toBeUndefined();
+}, 120000);
+
+test("both treasures means two different ones, with the start in between", async () => {
+  expect(both.check!((await run(both.code.replace("hunt(SECOND)", "hunt(FIRST)"))).w)).toContain("the same red tile twice");
+  expect(both.check!((await run(follow.code)).w)).toContain("hasn't gone back to the start");
+  expect(both.check!((await run(back.code)).w)).toBe("The robot doesn't stand on a tile.");
+  const one = make(); lay(one, at(4, 1), BLUE); expect(both.check!(one)).toContain("This program needs two");
+}, 120000);
 
 test("a robot that is lost doesn't celebrate, and comes back all the same", async () => {
   const w = make(); for (const row of [2, 3, 4]) lay(w, at(row), null);

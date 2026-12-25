@@ -37,12 +37,22 @@ const under = (w: World) => {
   return k === null ? null : { name: KINDS[k].name, off: Math.hypot(p.x - place(i)[0], p.z - place(i)[1]) * 0.8 };
 };
 export const found = (w: World) => { const t = under(w); return !t ? "The robot doesn't stand on a tile." : t.name !== "red" ? `The robot stands on a ${t.name} tile, not on a red one.` : t.off > 2 ? `The robot stands ${t.off.toFixed(1)} cm from the middle of the red tile.` : undefined; };
-/** Is it back where it started, and has it been away for at least so many cm? */
-export const home = (w: World, far: number) => {
+const red = (w: World) => w.tiles!.was.findIndex(t => t.kind === R);
+const NONE = "The robot hasn't stood on a red tile.";
+/** Has it been at a treasure, and is it back where it started? */
+export const home = (w: World) => {
   const p = pose(w), off = Math.hypot(p.x - AXLE, p.z) * 0.8;
-  if (driven(w) < far) return `The robot has driven ${r0(driven(w))} cm. There and back is more than ${far} cm.`;
+  if (red(w) < 0) return NONE;
   if (off > 5) return `The robot stands ${r0(off)} cm from where it started.`;
   return Math.abs(p.right) < 8 ? undefined : `The robot is back, but it is turned by ${r0(Math.abs(p.right))}°.`;
+};
+/** Has it been at one treasure, then at the start, and does it stand at another one? */
+export const bothFound = (w: World) => {
+  const { was, now } = w.tiles!, first = red(w);
+  if (now.filter(k => k === R).length < 2) return "Only one red tile lies on the floor, or none. This program needs two.";
+  if (first < 0) return NONE;
+  if (!was.some((t, i) => i > first && t.place < 0)) return "The robot hasn't gone back to the start after the first red tile.";
+  return found(w) ?? (was[was.length - 1].place === was[first].place ? "The robot has been at the same red tile twice, and not at the other one." : undefined);
 };
 
 const PRE = `from hub import light_matrix, port, sound
@@ -158,7 +168,7 @@ export const treasure = robot({
 
     MAZE.forEach((k, i) => { const [x, z] = place(i); b.add("tape", [x, 0, z], { args: { x: TILE, z: TILE, color: KINDS[k ?? 0].color }, prop: true }, `tile${i}`); });
   },
-  tiles: { ask: "Lay the tiles", kinds: KINDS, across: ACROSS, tags: MAZE.map((_, i) => `tile${i}`), lie: MAZE },
+  tiles: { ask: "Lay the tiles", kinds: KINDS, across: ACROSS, point: [AXLE, 0, 0], tags: MAZE.map((_, i) => `tile${i}`), lie: MAZE },
   camera: { pos: [26, 22, 32], target: [0, 6, 0] },
   programCamera: { pos: [-60, 106, 0], target: [30, 0, 0], middle: [46, 0, 0] },
   done: "Every part is in. Tuck the spare cable away, clear of the wheels and of the explorer. For the maze, cut squares of 7 cm from paper: 5 blue, 3 green, 2 red and 1 yellow. Lay them on a pale floor in four straight rows of three, 18 cm from middle to middle. From left to right, the row nearest the robot is blue, green, blue. The second is blue, green and an empty place, the third green, yellow, blue, and the last red, blue, red. The program page shows the same maze. Put the robot in front of the green tile in the nearest row, pointing at it. The point between its big wheels is 18 cm from the middle of that tile.",
@@ -212,7 +222,7 @@ ${next("rules", "rules")}${TURN}${END}${HUNT}async def main():
 
 runloop.run(main())
 `,
-      check: w => home(w, 220),
+      check: home,
     },
     {
       title: "Both treasures", type: "Challenge", goal: "The robot finds one treasure, goes back to the start, and then stops at the other one.",
@@ -229,7 +239,7 @@ ${next("rules", "rules")}${TURN}${END}${HUNT}async def main():
 
 runloop.run(main())
 `,
-      check: w => driven(w) < 340 ? `The robot has driven ${r0(driven(w))} cm. To one treasure, back and to the other is more than 340 cm.` : found(w),
+      check: bothFound,
     },
     {
       title: "Your own maze", type: "Sandbox", goal: "No goal. Lay your own tiles with the buttons under the robot, and write the rules for them.",

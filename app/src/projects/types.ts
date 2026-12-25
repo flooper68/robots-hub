@@ -126,7 +126,9 @@ export interface TilesDef {
   kinds: { name: string; color: string }[];
   /** How many places are in one row. */
   across: number;
-  /** The `tape` at each place (its placement), row by row. */
+  /** The point of the robot, as it was built, that has to come to the middle of a tile to stand on it. */
+  point: V3;
+  /** The `tape` at each place (its placement), row by row, the farthest row first. */
   at: number[];
   /** Which kind lies at each place at first, or null for none. */
   lie: (number | null)[];

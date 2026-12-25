@@ -88,7 +88,7 @@ export class World {
     if (project.pan) this.pan = new Pan(project.pan);
     if (project.push) this.pusher = new Pusher(project.push);
     if (project.passers) this.passers = new Passers(project.passers);
-    if (project.tiles) this.tiles = new Tiles(project.tiles);
+    if (project.tiles) this.tiles = new Tiles(project.tiles, project.tiles.at.map(i => project.placements[i].pos));
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
@@ -136,8 +136,9 @@ export class World {
     this.pen.to(p.x, p.z);
   }
 
-  /** Coloured tiles on the floor. */
+  /** Coloured tiles on the floor, and which of them the robot has stood on. */
   tiles: Tiles | null = null;
+  private stand() { if (this.tiles) { const p = new THREE.Vector3(...this.project.tiles!.point).applyMatrix4(this.bodyMatrix(this.mech.root)); this.tiles.at(p.x, p.z); } }
 
   /** Somebody who puts in the next block. */
   loader: Loader | null = null;
@@ -319,7 +320,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -330,7 +331,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -355,7 +356,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -376,6 +377,7 @@ export class World {
     this.visitorsCome();
     this.move(dt);
     this.pass(dt); // last, so that a hand feels the lid where it is now
+    this.stand();
   }
   private move(dt: number) {
     if (this.dyn) {

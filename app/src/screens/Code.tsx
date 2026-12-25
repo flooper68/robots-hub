@@ -492,13 +492,14 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
 /** The tiles on the floor as a small map. A press lays the next colour at that place. */
 function TileButtons({ world, tiles }: { world: World; tiles: NonNullable<Project["tiles"]> }) {
   const [, draw] = useState(0), t = world.tiles!, change = (what: () => void) => { what(); draw(n => n + 1); };
+  // the button stays in reach of the keyboard when there is nothing to put back
   return (
-    <div className="cardbuttons tiles" role="group" aria-label={tiles.ask}>
+    <div className="cardbuttons tiles" role="group" aria-label={`${tiles.ask}, the farthest row first`}>
       <span>{tiles.ask}</span>
       <div style={{ gridTemplateColumns: `repeat(${tiles.across}, auto)` }}>
         {t.now.map((k, i) => { const what = k === null ? "empty" : tiles.kinds[k].name; return <button key={i} title={what} aria-label={`Row ${Math.floor(i / tiles.across) + 1}, place ${(i % tiles.across) + 1}: ${what}`} onClick={() => change(() => t.next(i))} style={{ background: k === null ? undefined : tiles.kinds[k].color }} />; })}
       </div>
-      <button disabled={!t.moved} onClick={() => change(() => t.back())}>Put back</button>
+      <button aria-disabled={!t.moved} onClick={() => change(() => t.back())}>Put back</button>
     </div>
   );
 }

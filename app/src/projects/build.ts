@@ -44,7 +44,7 @@ export interface RobotDef {
   lever?: Project["lever"];
   /** Coloured cards somebody holds in front of a sensor. `tag`: the `block` of scenery that is the card. */
   cards?: Omit<Cards, "at"> & { tag: string };
-  /** Coloured tiles on the floor, that somebody can change. `tags`: the `tape` at each place, row by row. */
+  /** Coloured tiles on the floor, that somebody can change. `tags`: the `tape` at each place, row by row, the farthest row first. */
   tiles?: Omit<TilesDef, "at"> & { tags: string[] };
   /** Somebody who comes past: `tag` is the `block` of scenery, `takes` the tag of what they carry off. */
   passers?: Omit<PassersDef, "list"> & { list: (Omit<PasserDef, "at" | "takes"> & { tag: string; takes?: string })[] };

@@ -1,10 +1,17 @@
-import type { TilesDef } from "../projects/types";
+import type { TilesDef, V3 } from "../projects/types";
+
+/** How near the robot's point has to come to the middle of a tile, and to its start, to have stood there: 2 and 5 cm. */
+const ON = 2.5, HOME = 6.25;
 
 /** The coloured tiles on the floor: which kind lies at each place now. They stay as somebody laid them when a program starts again. */
 export class Tiles {
   /** The kind at each place, or null where the floor is bare. */
   now: (number | null)[];
-  constructor(private def: TilesDef) { this.now = [...def.lie]; }
+  /** Where the robot has stood since the program started, in order: the place, and the kind that lay there. Place -1 is where it started, once it has been away. */
+  was: { place: number; kind: number | null }[] = [];
+  private start: [number, number] | null = null;
+  /** `middles`: where each place is on the floor. */
+  constructor(private def: TilesDef, private middles: V3[]) { this.now = [...def.lie]; }
   /** Puts the next kind at a place: after the last one the place is empty, and then comes the first again. */
   next(place: number) { const k = this.now[place]; this.now[place] = k === null ? 0 : k + 1 < this.def.kinds.length ? k + 1 : null; }
   /** Lays them as they were at first. */
@@ -12,4 +19,13 @@ export class Tiles {
   get moved() { return this.now.some((k, i) => k !== this.def.lie[i]); }
   /** The colour at the place of this placement, null where the floor is bare, undefined when it isn't a tile. */
   colour(placement: number) { const i = this.def.at.indexOf(placement); if (i < 0) return undefined; const k = this.now[i]; return k === null ? null : this.def.kinds[k].color; }
+
+  /** The robot's point is here now. */
+  at(x: number, z: number) {
+    if (!this.start) { this.start = [x, z]; return; }
+    const place = this.middles.findIndex((m, i) => this.now[i] !== null && Math.hypot(x - m[0], z - m[2]) <= ON), last = this.was[this.was.length - 1];
+    if (place >= 0 ? last?.place !== place : last && last.place !== -1 && Math.hypot(x - this.start[0], z - this.start[1]) <= HOME) this.was.push({ place, kind: place < 0 ? null : this.now[place] });
+  }
+  /** A program starts again: the tiles stay. */
+  reset() { this.was = []; this.start = null; }
 }
