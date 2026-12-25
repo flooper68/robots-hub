@@ -13,6 +13,8 @@ export type Act = When & {
   reset?: true;
   /** Push the robot, with the push at this place in its list. Nobody else pushes it then. */
   push?: number;
+  /** Turn the dial to these numbers, one after the other. Nobody else turns it then. */
+  dial?: number[];
   /** How fast the model's time goes: 0 stands still, 0.5 is slow motion (then say so in the text). */
   rate?: number;
   /** Draw only this many of the lines a mechanism draws. */

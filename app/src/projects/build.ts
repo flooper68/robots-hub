@@ -38,6 +38,10 @@ export interface RobotDef {
   coasts?: string[];
   /** Somebody who pushes the robot along and lets go. `hand`: the tag of the hand. */
   push?: Omit<PushDef, "hand"> & { hand: string };
+  /** Tags of parts that stop each other, without the physics engine: a motor that turns one of them into another stalls. */
+  solid?: string[];
+  /** A dial on a motor, for somebody to turn. */
+  dial?: Project["dial"];
   /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
   drums?: (Omit<DrumDef, "on" | "by"> & { on: string; by: string })[];
   /** A lever on a motor that no program drives, for somebody to flip. */
@@ -199,9 +203,10 @@ export function robot(def: RobotDef): Project {
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),
+    solid: () => def.solid?.map(tagged),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;

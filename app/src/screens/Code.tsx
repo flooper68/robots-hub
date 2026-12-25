@@ -161,7 +161,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   async function run() {
     if (running) return;
     cancelled.current = false;
-    world.resetToStart();
+    world.resetToStart(); world.starting = true;
     stats.current = { maxLift: 0, carried: false };
     setRows([]); setErrLine(null);
     world.hub.onEvent = describe;
@@ -175,6 +175,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
       handle.current = await runProgram(code, world.hub, line => add(line, "out"), !!program.mistakes);
       await handle.current.done;
       if (cancelled.current) return;
+      world.starting = false;
       const g = check();
       if (!g) { add("Program finished", "ok"); setStatus("finished"); if (program.type === "Sandbox") setProgStatus("done"); return; }
       add("Program finished", "ok");
@@ -183,6 +184,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
       if (g.ok) setProgStatus("done");
     } catch (e) {
       if (cancelled.current) return;
+      world.starting = false;
       const msg = String((e as Error).message ?? e);
       add(msg, "bad");
       const help = hintFor(msg);
@@ -195,7 +197,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   }
   function stop() {
     if (!running) return;
-    cancelled.current = true; handle.current?.stop();
+    cancelled.current = true; handle.current?.stop(); world.starting = false;
     add("Stopped. Reset the world to start again from the beginning.", "bad");
     setStatus("stopped");
   }
@@ -330,6 +332,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               {project.riders && <RiderButtons world={world} riders={project.riders} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
+              {project.dial && <DialButtons world={world} dial={project.dial} />}
               {project.push && <PushButtons world={world} push={project.push} />}
             </div>
           </div>
@@ -548,6 +551,19 @@ function PushButtons({ world, push }: { world: World; push: NonNullable<Project[
     <div className="cardbuttons" role="group" aria-label={push.ask}>
       <span>{push.ask}</span>
       {push.by.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pusher?.push(k)}><i style={{ background: c.color }} />{c.name}</button>)}
+    </div>
+  );
+}
+
+/** Turn a dial to a number. The buttons stay down until the hand has been there. */
+function DialButtons({ world, dial }: { world: World; dial: NonNullable<Project["dial"]> }) {
+  const [now, setNow] = useState("");
+  useEffect(() => { const t = setInterval(() => setNow(world.dial?.want.join() ?? ""), 60); return () => clearInterval(t); }, [world]);
+  const want = now ? now.split(",").map(Number) : [];
+  return (
+    <div className="cardbuttons digits" role="group" aria-label={dial.ask}>
+      <span>{dial.ask}</span>
+      {Array.from({ length: dial.numbers }, (_, k) => <button key={k} aria-pressed={want.includes(k)} onClick={() => world.dial?.to(k)}>{k}</button>)}
     </div>
   );
 }

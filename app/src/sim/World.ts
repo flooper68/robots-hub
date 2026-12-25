@@ -14,6 +14,7 @@ import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
 import { Loader } from "./loader";
 import { Pan } from "./pan";
+import { Dial, SEEN } from "./dial";
 import { Pusher } from "./pusher";
 import { AWAY, Drums } from "./drums";
 import { Riders } from "./riders";
@@ -77,6 +78,7 @@ export class World {
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? this.tiles?.colour(i) : null));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
     if (opts.solid) this.collider = new Collider(this.mech, project.placements, i => project.placements[i].step <= step, project.drums?.map(d => [d.by, d.on]));
+    else if (project.solid) this.collider = new Collider(this.mech, project.placements, i => project.solid!.includes(i) && project.placements[i].step <= step);
     this.setBoxes(this.solidBoxes(here));
     const block = project.placements.findIndex(p => p.prop && p.part === "block" && p.args?.grip);
     if (block >= 0) this.grip = new Grip(block, project.placements, this.mech, here);
@@ -87,6 +89,7 @@ export class World {
     if (project.drums) this.drums = new Drums(project.drums.length);
     if (project.loader) this.loader = new Loader(project.loader);
     if (project.pan) this.pan = new Pan(project.pan);
+    if (project.dial) this.dial = new Dial(project.dial);
     if (project.push) this.pusher = new Pusher(project.push);
     if (project.passers) this.passers = new Passers(project.passers);
     if (project.tiles) this.tiles = new Tiles(project.tiles, project.tiles.at.map(i => project.placements[i].pos));
@@ -182,6 +185,17 @@ export class World {
     const { pusher, dyn } = this, d = this.project.push;
     if (!pusher || !d || !dyn) return;
     pusher.step(dt, this.hub.time - (this.asked.get(d.port) ?? -1) < 0.2, free.includes(d.port), dyn, this.mech.root);
+  }
+
+  // --- somebody who turns a dial --------------------------------------------------------
+  dial: Dial | null = null;
+  /** The page is starting a program: until that is at work, the hand at the dial waits for it. */
+  starting = false;
+  private turnDial(dt: number) {
+    const { dial, hub } = this, d = this.project.dial, m = d && hub.motors[d.port as Port];
+    if (!dial || !m || dt <= 0) return;
+    const now = dial.step(dt, hub.time, m.angle, this.atWork || this.starting, hub.time - (this.asked.get(d.port) ?? -1) < SEEN, m.mode !== "idle", hub.angles()[d.door.port as Port] ?? 0);
+    if (m.mode === "idle") Object.assign(m, now);
   }
 
   // --- sticks and drums -----------------------------------------------------------------
@@ -332,7 +346,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -343,7 +357,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -368,7 +382,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -385,7 +399,7 @@ export class World {
   }
   /** Advance the simulation by dt seconds. */
   tick(dt: number) {
-    if (this.hub.busy) this.worked = this.hub.time;
+    if (this.hub.busy) { this.worked = this.hub.time; this.starting = false; }
     this.visitorsCome();
     this.move(dt);
     this.pass(dt); // last, so that a hand feels the lid where it is now
@@ -408,12 +422,14 @@ export class World {
       return;
     }
     this.hub.tick(dt, this.reached);
+    this.turnDial(dt);
     const want = this.hub.angles(), last = this.lastGood;
     this.reached = this.solver.update(want);
     if (this.collider) {
       const moved = Object.keys(want).some(p => Math.abs((want[p] ?? 0) - (this.lastGood[p] ?? 0)) > 1e-6);
-      if (moved && this.collider.check(b => this.solver.matrix.get(b) ?? new THREE.Matrix4(), true).length) {
-        // it would hit something: stay where it was, and the motors read short (stalled)
+      const hits = () => this.collider!.check(b => this.solver.matrix.get(b) ?? new THREE.Matrix4(), true).length > 0;
+      // it would hit something: the motor that turns it there stays where it was and reads short (stalled), the others go on
+      if (moved && hits() && !Object.keys(want).some(p => { this.reached = this.solver.update({ ...want, [p]: this.lastGood[p] ?? 0 }); return !hits(); })) {
         this.solver.update(this.lastGood);
         this.reached = { ...this.lastGood };
       } else this.lastGood = { ...want, ...this.reached };

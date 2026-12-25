@@ -94,6 +94,8 @@ The [scale](/app/#/robot/scale) hangs on two smooth pins that rub a little, 0.2 
 
 The [curling stone](/app/#/robot/curling) is pushed by somebody in the simulation. Their hand comes when the stone has stood still for a moment while a program reads the motor. It carries the stone back to the line and pushes it 5 cm along, faster and faster, up to the speed of that push: 25, 40, 50 or 60 cm a second. After that only friction counts. The drag of the motor, a third of it behind the gears, takes away about 36 cm per second in each second, whether the stone is fast or slow. The wheels themselves roll without friction. So the distances on your floor will be different, and on a carpet much shorter. No two pushes of a real hand are the same.
 
+At the [safe](/app/#/robot/safe) somebody in the simulation turns the dial by hand, at most three quarters of a turn a second, and stops exactly at each number. A real hand stops a little beside it, and the program rounds to the nearest number. They wait at a number until the program has read the motor for about a second and a half, and while the program looks away they wait too. The bolt and the door can't pass through each other, so a door motor that pushes against the bolt stalls. How hard it could push before a real beam bends is not simulated.
+
 ## The parts on screen
 
 Shapes come from the LDraw library and are only for looking at and for measuring sizes. Movement uses the connectors. A shape that looks slightly off does not change how the robot moves. Whose shapes they are is on the [credits page](/credits/).
