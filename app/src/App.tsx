@@ -77,7 +77,7 @@ function Main() {
   // full-screen modes: no sidebar
   if (section === "play") return <><Play step={+(a ?? 1) || 1} /><ThumbFactory /></>;
   const program = project.programs.find(p => p.id === a);
-  if (section === "code" && program) return <Code program={program} />;
+  if (section === "code" && program) return <Code key={program.id} program={program} />;
   // a mechanism's program, on its own model: #/code/m-<mechanism>/<n>
   if (section === "code" && a?.startsWith("m-")) {
     const mech = mechanismById(a.slice(2)), model = modelOf(a.slice(2)), k = +(b ?? 0) || 0;

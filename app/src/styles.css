@@ -282,6 +282,12 @@ input[type="range"] { accent-color: var(--blue); }
 .btn.sq { width: 40px; height: 40px; padding: 0; border-radius: 8px; font-size: 18px; }
 .tuneval { font: 600 26px var(--mono); color: var(--tune); min-width: 110px; text-align: center; }
 .tuneval small { font: 400 13px var(--font); color: var(--muted); margin-left: 4px; }
+.hints { overflow: auto; min-height: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.hints p { margin: 0; }
+.hints ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hints li { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 0; border-top: 1px solid var(--row-line); outline: none; }
+.hints li b { font-weight: 500; color: var(--ink); }
+.hints code { font: 11.5px var(--mono); color: var(--ink); background: var(--fill); border-radius: 4px; padding: 1px 5px; }
 .countbadge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--track); color: var(--text-2); font-size: 10px; display: inline-grid; place-items: center; margin-left: 6px; }
 .countbadge.warn { background: var(--red-bg); color: var(--red-ink); }
 .recipe { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }

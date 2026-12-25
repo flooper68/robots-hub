@@ -311,6 +311,16 @@
    "motors": 2
   },
   {
+   "id": "cart",
+   "name": "Delivery cart",
+   "about": "The front wheels pull and the back wheels steer, so it can turn on the spot and back up to a door with a parcel. One of its programs has three mistakes for you to find.",
+   "level": "Intermediate",
+   "time": "about 45 min",
+   "parts": 65,
+   "steps": 10,
+   "motors": 3
+  },
+  {
    "id": "car",
    "name": "Steering car",
    "about": "One motor drives the back wheels, the other turns the front axle. It can park between two cars.",
