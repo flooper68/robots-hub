@@ -44,6 +44,7 @@ Kinematics means working out movement without asking about forces. Most of the m
 - Gears, belts and racks follow their ratio exactly.
 - In a linkage the bars form a closed loop. For every picture, the app tries small changes of the angles until every pin is back in its hole.
 - Driven wheels move the robot by how far they turn. They never slip.
+- The delivery cart is an exception: with its fork straight, its front wheels can turn against the small ones at the back. The app then takes the movement that fits all the wheels best, and the front wheels slip.
 - A slide stops where its rack runs out of teeth, or where a part would go through the floor. The motor then stalls.
 - On a mechanism's own page, a move that would push one part through another is refused, like a jam. The robots don't have this check while they drive.
 

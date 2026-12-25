@@ -6,7 +6,7 @@ import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
 import { LiveGraph } from "../components/Graph";
 import { LiveScore } from "../components/Score";
-import type { ProgramDef, Project, V3 } from "../projects/types";
+import type { Mistake, ProgramDef, Project, V3 } from "../projects/types";
 import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
 import type { HubEvent, Port } from "../sim/hub";
@@ -97,7 +97,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   const [status, setStatus] = useState<Status>("ready");
   const [rows, setRows] = useState<Row[]>([]);
   const [speed, setSpeed] = useStore<"1" | "2">("simSpeed", "1");
-  const [tab, setTab] = useState<"tune" | "ref">("tune");
+  const [tab, setTab] = useState<"tune" | "ref" | "hints">(program.mistakes ? "hints" : "tune");
   const [out, setOut] = useState<"console" | "ports">("console");
   const [sel, setSel] = useState<{ line: number; start: number } | null>(null);
   const [showTune, setShowTune] = useStore("code:showTune", true);
@@ -270,9 +270,10 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <div className="panelhead" role="tablist">
               <button role="tab" aria-selected={tab === "tune"} onClick={() => setTab("tune")}>Tune</button>
               <button role="tab" aria-selected={tab === "ref"} onClick={() => setTab("ref")}>Reference</button>
+              {program.mistakes && <button role="tab" aria-selected={tab === "hints"} onClick={() => setTab("hints")}>Hints</button>}
               <button className="hide" onClick={() => setShowTune(false)} aria-label="Hide the tune panel" title="Hide"><Icon name="down" size={14} /></button>
             </div>
-            {tab === "tune" ? (
+            {tab === "hints" && program.mistakes ? <Hints mistakes={program.mistakes} /> : tab === "tune" ? (
               tune && selTok ? (
                 <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
@@ -303,7 +304,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             )}
           </div>
           </Split>
-          {!showTune && <div className="showbar"><span>Tune · Reference</span><button onClick={() => setShowTune(true)}><Icon name="up" size={12} /> Show</button></div>}
+          {!showTune && <div className="showbar"><span>Tune · Reference{program.mistakes && " · Hints"}</span><button onClick={() => setShowTune(true)}><Icon name="up" size={12} /> Show</button></div>}
         </section>
 
         <section style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }} aria-label="Simulator">
@@ -342,6 +343,29 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
         </section>
         </Split>
       </div>
+    </div>
+  );
+}
+
+const COUNT = ["no", "one", "two", "three", "four", "five"];
+/** What to look at in a program that is broken on purpose: for each mistake what goes wrong, where to look, and what belongs there. */
+function Hints({ mistakes }: { mistakes: Mistake[] }) {
+  const [open, setOpen] = useState<number[]>(() => mistakes.map(() => 0));
+  const show = (k: number) => setOpen(o => o.map((n, j) => (j === k ? n + 1 : n)));
+  return (
+    <div className="hints">
+      <p>This program has {COUNT[mistakes.length] ?? mistakes.length} mistake{mistakes.length > 1 ? "s" : ""}. Run it first and watch. Mend what goes wrong first, then run it again.</p>
+      <ol>
+        {mistakes.map((m, k) => (
+          <li key={k}>
+            <b>Mistake {k + 1}</b>
+            {open[k] > 0 && <span>{m.see}</span>}
+            {open[k] > 1 && <span>{m.look}</span>}
+            {open[k] > 2 && <><span className="mend"><code>{m.wrong.trim()}</code> → <code>{m.right.trim()}</code></span><span>{m.why}</span></>}
+            {open[k] < 3 && <button className="linkbtn" onClick={() => show(k)}>{["Show what goes wrong", "Show where to look", "Show the answer"][open[k]]}</button>}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

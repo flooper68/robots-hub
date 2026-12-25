@@ -1,6 +1,7 @@
 import { MECHANISMS } from "../library/mechanisms";
 import { buildSteps } from "../progress";
 import { PROJECTS } from "../projects";
+import { mended } from "../projects/mistakes";
 import type { Act, Label, Look, Video } from "./types";
 
 /**
@@ -34,6 +35,10 @@ const turn = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at,
 const steady = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at, turn: { port, to, over, steady: true } });
 const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
+/** The delivery cart's road from the side, with the blue door across. */
+const ROAD: Look = { zoom: 0.46, hole: [36, -3, -6], still: true, el: 22, az: -56, over: 0 };
+/** The delivery cart's broken program with its first `n` mistakes mended, without the ring at the end. While it can't turn it stops there, before it backs up. */
+const outOfOrder = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.programs[1], k => k < n).replace("    await ring()\n", "").replace(/    await drive\(-10\).*\n/, s => (n < 2 ? "" : s));
 /** Other words, while the labels stay. */
 const then = (at: number, text: string): Act => ({ wait: at, big: text });
 const rate = (rate: number, at = 0): Act => ({ wait: at, rate });
@@ -237,6 +242,13 @@ runloop.run(main())
     { s: 5.2, text: "The hub counts the seconds", acts: [then(3.7, "Golden: up it comes")] },
     { s: 4.6, text: "Too long, and it burns · 5 times as fast", acts: [again, rate(5), run(PROJECTS.find(p => p.id === "toaster")!.programs[0].code.replace("SECONDS = 5", "SECONDS = 12").replace("IMAGE_HAPPY", "IMAGE_SAD").replace("str(left)", "str(min(left, 9))"), 0), rate(1, 2.88), then(2.88, "Too long, and it burns")] },
   ], at(1.14, [-3.2, 0.9, 0]), 7.1),
+  robot("cart", [
+    { s: 3, text: "The back wheels point across: it turns on the spot", acts: [run(PROJECTS.find(p => p.id === "cart")!.programs[0].code.replace(/async def main[^]*$/, "async def main():\n    await turn(180)\n\nrunloop.run(main())\n").replace("velocity=250", "velocity=300"), 0.8)] },
+    { s: 3.5, text: "To the blue door: find three mistakes", acts: [again, { look: ROAD }, run(outOfOrder(0), 0), then(2, "It stops too early: mistake 1")] },
+    { s: 3.3, text: "Mistake 1 mended · 2 times as fast", acts: [again, rate(2), run(outOfOrder(1), 0), rate(1, 1.45), then(1.5, "But it doesn't turn: mistake 2")] },
+    { s: 4.1, text: "Mistake 2 mended · 2 times as fast", acts: [again, rate(2), run(outOfOrder(2), 0), rate(1, 1.45), then(1.5, "Now it turns"), then(2.75, "But to the wrong side: mistake 3")] },
+    { s: 4.8, text: "All mended · 2 times as fast", acts: [again, rate(2), run(outOfOrder(3), 0), { wait: 0.3, look: at(0.74, [57, -2, -12], { still: true, el: 14, az: -46, over: 1.1 }) }, rate(1, 1.45), then(1.45, "All mended"), then(2.3, "The parcel gets to the blue door")] },
+  ], at(0.95, [0, 1, 0], { still: true, el: 14, az: -60 }), 18.3),
   robot("car", [
     { s: 1.8, text: "One motor steers, the other drives", acts: [run(`from hub import port, light_matrix
 import motor, runloop

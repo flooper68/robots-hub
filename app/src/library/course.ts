@@ -104,7 +104,7 @@ export const COURSE: Unit[] = [
   {
     id: "ground", title: "Steering and legs", about: "Getting about when two motors and flat ground aren't enough.",
     lessons: [
-      { id: "steering", title: "Steering", goal: "In a bend every wheel follows its own circle, so the two front wheels need different angles.", mechanisms: ["ackermann"], robots: ["car"] },
+      { id: "steering", title: "Steering", goal: "In a bend every wheel follows its own circle, so the two front wheels need different angles. A cart that steers with its back wheels can even turn on the spot.", mechanisms: ["ackermann"], robots: ["cart", "car"] },
       { id: "rough", title: "Rough ground", goal: "A frame with a hinge in it keeps every wheel on the ground.", mechanisms: ["bogie"], robots: [] },
       { id: "legs", title: "Legs", goal: "A foot has to go along the ground, up, and back: a linkage draws that from a plain turn.", mechanisms: ["lambda"], robots: ["walker"] },
     ],

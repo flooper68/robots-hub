@@ -89,6 +89,21 @@ export interface ProgramDef {
   goalCheck?: "deliver" | "lift";
   /** The same for any robot: look at the world after a run. Nothing when the goal is reached, else what is missing. */
   check?: (w: World) => string | undefined;
+  /** The code is broken on purpose, and these are its mistakes, in the order in which somebody who runs it meets them (mistakes.ts). */
+  mistakes?: Mistake[];
+}
+
+/** One mistake in a program that is there to be mended. The program page shows it in three parts, one press at a time. */
+export interface Mistake {
+  /** What goes wrong when it runs, for somebody who has mended the ones before. */
+  see: string;
+  /** Where in the code to look, without the answer. */
+  look: string;
+  /** Why it is wrong. */
+  why: string;
+  /** The wrong piece of the code, which is in it exactly once, and what belongs there. */
+  wrong: string;
+  right: string;
 }
 
 /** A named piece of the robot for the Anatomy view. */

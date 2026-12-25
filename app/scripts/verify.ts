@@ -8,6 +8,7 @@ import { loadPyodide } from "../public/pyodide/pyodide.mjs";
 import type { Mechanism } from "../src/library/mech/kit";
 import { nameOf } from "../src/plans/parts";
 import { SPECS } from "../src/parts/specs";
+import { tryMistakes } from "../src/projects/mistakes";
 import type { Project } from "../src/projects/types";
 import { Dynamics, loadRapier, robotOptions } from "../src/sim/dynamics";
 import { usePython } from "../src/sim/python";
@@ -72,8 +73,11 @@ for (const n of names) {
       const r = await runHeadless(pw, pr.code, () => read(pw), 60);
       out.push(`Program "${pr.title}": ${r.error ? "FAILED" : r.finished ? `${r.seconds.toFixed(1)} s` : "still running after 60 s"}`);
       if (r.error) findings.push({ rule: "program", level: "error", text: `"${pr.title}" fails: ${r.error}`, parts: [] });
-      const goal = "check" in pr ? (pr as { check?: (w: World, m: Model) => string | undefined }).check : undefined, missed = goal && r.finished && goal(pw, model!);
-      if (goal) { out.push(`  goal: ${missed || (r.finished ? "reached" : "not reached in time")}`); if (missed || !r.finished) findings.push({ rule: "goal", level: "error", text: `"${pr.title}" doesn't reach its goal: ${missed || "it is still running after 60 s"}`, parts: [] }); }
+      const goal = "check" in pr ? (pr as { check?: (w: World, m: Model) => string | undefined }).check : undefined, missed = goal && r.finished && goal(pw, model!), broken = "mistakes" in pr && !!pr.mistakes;
+      if (goal) { out.push(`  goal: ${missed || (r.finished ? "reached" : "not reached in time")}`); if (!broken && (missed || !r.finished)) findings.push({ rule: "goal", level: "error", text: `"${pr.title}" doesn't reach its goal: ${missed || "it is still running after 60 s"}`, parts: [] }); }
+      if ("mistakes" in pr && pr.mistakes) for (const { text, bad } of await tryMistakes(pr, async code => { const w = make(!dynamic); w.resetToStart(); const r = await runHeadless(w, code, () => "", 60), missed = r.error ?? (r.finished ? pr.check!(w) : "It is still running after 60 s."); w.useDynamics(null); return missed; })) {
+        out.push(`  ${text}`); if (bad) findings.push({ rule: "mistakes", level: "error", text: `"${pr.title}": ${text}`, parts: [] });
+      }
       if (!r.finished && mech) findings.push({ rule: "program", level: "warn", text: `"${pr.title}" doesn't end.`, parts: [] });
       const few = v ? r.samples : r.samples.filter((_, k) => k % Math.max(1, Math.ceil(r.samples.length / 6)) === 0 || k === r.samples.length - 1);
       few.forEach(s => out.push(`  ${s.t.toFixed(1)} s  ${s.v}`)); r.printed.slice(0, 12).forEach(s => out.push(`  prints: ${s}`)); if (r.printed.length > 12) out.push(`  … and ${r.printed.length - 12} more lines`);
