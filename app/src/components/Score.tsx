@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { NoteDef } from "../projects/types";
 import type { World } from "../sim/World";
 
 /** How many seconds back the strip shows. */
@@ -24,8 +25,32 @@ export function Score({ world }: { world: World }) {
   );
 }
 
-/** The same, drawn again with every picture of the page. */
-export function LiveScore({ world }: { world: World }) {
+/** How many seconds of notes are in the strip, and how high a row is. */
+const LONG = 6, LINE = 14;
+
+/** Which of the notes a tone is, counted from the lowest, or a number between two of them. Above and below them all it is just outside. */
+export function rowOf(notes: NoteDef[], freq: number) {
+  const log = Math.log2, same = notes.findIndex(d => Math.abs(log(freq / d.tone)) < 1 / 24);
+  if (same >= 0) return same;
+  const above = notes.findIndex(d => d.tone > freq);
+  return above === 0 ? -0.3 : above < 0 ? notes.length - 0.7 : above - 1 + log(freq / notes[above - 1].tone) / log(notes[above].tone / notes[above - 1].tone);
+}
+
+/** What the hub has beeped in the last seconds: a row for each of the robot's notes, the highest on top, and a bar as long as the note. A tone between two notes lies between their rows, in grey. */
+export function Notes({ world }: { world: World }) {
+  const list = world.project.notes!, now = Math.max(0, world.workedAt), H = list.length * LINE + 8, x0 = 30, n = list.length;
+  const row = (k: number) => 4 + (n - 0.5 - k) * LINE, x = (t: number) => END - ((now - t) / LONG) * (END - x0);
+  const shown = world.hub.played.filter(b => b.volume > 0 && b.freq > 0 && now - b.t - b.ms / 1000 < LONG);
+  return (
+    <svg className="score notes" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Notes played: ${world.hub.played.length}`}>
+      {list.map((d, k) => <g key={d.name}><text x={10} y={row(k) + 4}>{d.name}</text><line x1={x0} x2={END} y1={row(k)} y2={row(k)} /></g>)}
+      {shown.map((b, i) => { const k = rowOf(list, b.freq), from = Math.max(x0, x(b.t)), to = Math.min(END, x(b.t + b.ms / 1000)); return to > from && <rect key={`${b.t} ${i}`} x={from} y={row(k) - 4.5} width={to - from} height={9} rx={3} fill={list[k]?.color ?? "#9aa0a6"} />; })}
+    </svg>
+  );
+}
+
+/** One of the two, drawn again with every picture of the page. */
+function Live({ world, of: Of }: { world: World; of: typeof Score }) {
   const [, draw] = useState(0);
   useEffect(() => {
     let raf = 0, last = -1;
@@ -33,5 +58,7 @@ export function LiveScore({ world }: { world: World }) {
     f();
     return () => cancelAnimationFrame(raf);
   }, [world]);
-  return <Score world={world} />;
+  return <Of world={world} />;
 }
+export const LiveScore = ({ world }: { world: World }) => <Live world={world} of={Score} />;
+export const LiveNotes = ({ world }: { world: World }) => <Live world={world} of={Notes} />;

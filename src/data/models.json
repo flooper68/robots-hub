@@ -331,6 +331,16 @@
    "motors": 2
   },
   {
+   "id": "recordplayer",
+   "name": "Brick record player",
+   "about": "Its records are made of coloured bricks, and each colour is a note. Change a brick, and you change the tune.",
+   "level": "Beginner+",
+   "time": "about 40 min",
+   "parts": 27,
+   "steps": 7,
+   "motors": 2
+  },
+  {
    "id": "frog",
    "name": "Hungry frog",
    "about": "Its mouth snaps shut when a fly comes near. It eats the green ones and lets the red ones go.",

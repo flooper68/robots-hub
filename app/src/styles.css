@@ -223,6 +223,11 @@ input[type="range"] { accent-color: var(--blue); }
   .handson:has(.graph) { right: 14px; }
   .handson .graph { width: 128px; margin-top: 26px; align-self: flex-end; font-size: 20px; }
 }
+/* the notes stand at the top at every width, and the bricks to lay at the bottom: the model turns between them */
+.handson:has(.notes) { top: 14px; right: 14px; justify-content: flex-end; pointer-events: none; }
+.handson:has(.notes) > * { pointer-events: auto; }
+.handson .notes { margin-bottom: auto; max-width: 100%; }
+@container picture (max-width: 380px) { .handson .notes { margin-top: 60px; } }
 .score text { fill: var(--muted); } .score line { stroke: var(--line); stroke-width: 1.5; }
 .cardbuttons { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; z-index: 2; }
 .cardbuttons > span { color: var(--muted); margin-right: 4px; }
@@ -234,6 +239,9 @@ input[type="range"] { accent-color: var(--blue); }
 .cardbuttons.tiles > div { display: grid; gap: 4px; justify-content: center; }
 .cardbuttons.tiles > div button { width: 24px; height: 24px; padding: 0; border-radius: 4px; }
 .cardbuttons.tiles > button { justify-content: center; }
+/* places that don't lie in rows: a square with room for half a button all round */
+.cardbuttons.tiles > div.above { position: relative; display: block; width: 140px; height: 140px; margin: 11px; }
+.cardbuttons.tiles > div.above button { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); }
 .cardbuttons.riders > div { display: flex; align-items: center; gap: 4px; margin-right: 8px; }
 .cardbuttons.riders > div button { min-width: 28px; padding: 0 8px; justify-content: center; }
 .cardbuttons.riders > div i { width: 12px; height: 12px; border-radius: 50%; }
@@ -254,6 +262,16 @@ input[type="range"] { accent-color: var(--blue); }
   .cardbuttons.tiles > span { display: none; }
   .cardbuttons.tiles > button { pointer-events: auto; }
 }
+/* a round map is as high as the picture on a phone: it stands alone on the left. The notes come back when the picture is higher, for example without the console */
+@media (max-width: 640px) {
+  .handson:has(.above) { top: 4px; left: 4px; right: 6px; bottom: 4px; pointer-events: none; }
+  .cardbuttons.tiles:has(.above) { flex-direction: row; align-self: stretch; align-items: flex-end; justify-content: space-between; padding: 0; background: none; border: 0; pointer-events: none; }
+  .cardbuttons.tiles:has(.above) > span { display: none; }
+  .cardbuttons.tiles:has(.above) > button { pointer-events: auto; }
+  .cardbuttons.tiles > div.above { width: 122px; height: 122px; margin: 12px; padding: 0; border: 0; border-radius: 50%; pointer-events: auto; background: #fff; box-shadow: 0 0 0 11px #fff, 0 0 0 12px var(--line); }
+  .cardbuttons.tiles > div.above button { width: 18px; height: 18px; }
+}
+@container picture (max-width: 640px) and (max-height: 280px) { .handson .notes { display: none; } }
 .goalcard { position: absolute; left: 14px; top: 12px; width: 280px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
 .clock { position: absolute; right: 14px; top: 14px; font: 12px var(--mono); color: var(--muted); z-index: 2; }
 .portrow { height: 30px; display: grid; grid-template-columns: 26px 140px minmax(0, 1fr) 96px; gap: 10px; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--row-line); }

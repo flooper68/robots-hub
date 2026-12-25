@@ -86,6 +86,8 @@ The cat and the hand at the [burglar alarm](/app/#/robot/alarm) follow a fixed p
 
 The hand at the [purring cat](/app/#/robot/cat) presses the button on its head equally hard each time: 3 newtons for a gentle stroke and 8.4 for a hard poke. Your own hand is less regular, so print what the sensor measures and choose the limit from that. In the simulation the cat never falls over. A real one can, when the poke comes at a slant.
 
+The bricks of the [brick record player](/app/#/robot/recordplayer) are plain colours without shine, and the sensor names each of them correctly. On the table a glossy stud or the light in the room can change what it sees, and two blues can look alike. Let the program print the colour of each brick first, and choose bricks that it can tell apart.
+
 At the [drummer](/app/#/robot/drummer) a knock counts when a stick comes down on its drum, or to within about a millimetre of it, after it was lifted, while a program is at work. A slow touch counts as much as a hard one. The two sounds are made by the browser: a low one for the tyre and a high one for the beam. Your drummer will sound different.
 
 The bread in the [toaster](/app/#/robot/toaster) browns while a program is at work and the slice is down. It is golden after 3 seconds, dark after 7 and burnt after 10. Real bread takes a few minutes. We made those numbers up, and there is no heat in the simulator. A visitor's finger presses the button, unless you press it yourself on the page.

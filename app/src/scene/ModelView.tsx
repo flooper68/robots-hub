@@ -157,12 +157,13 @@ function HeldCard({ world, p, index }: { world: World; p: Placement; index: numb
   return <group ref={group}>{no !== null && <Placed p={{ ...p, args: { ...p.args, color: list[no].color, ...(list[no].sign && { sign: list[no].sign }) } }} index={index} />}</group>;
 }
 
-/** A tile on the floor in the colour that lies there now. An empty place has a thin outline. */
-function LaidTile({ world, p, index }: { world: World; p: Placement; index: number }) {
+/** A tile on the floor, or a brick on a part, in the colour that lies there now. An empty place has a thin outline. `as`: the part it is pointed at with. */
+function LaidTile({ world, p, index, as = index }: { world: World; p: Placement; index: number; as?: number }) {
   const [color, setColor] = useState(world.tiles?.colour(index));
   useFrame(() => { const now = world.tiles?.colour(index); if (now !== color) setColor(now); });
-  if (color) return <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />;
-  const { x, z } = p.args as { x: number; z: number }, [px, py, pz] = p.pos, line = (dx: number, dz: number, w: number, d: number) => <Placed key={`${dx},${dz}`} p={{ ...p, pos: [px + dx, py, pz + dz], args: { x: w, z: d, color: "#d6d5cf" } }} index={index} />;
+  if (color) return <Placed p={{ ...p, args: { ...p.args, color } }} index={as} />;
+  if (p.part === "block") return <Placed p={{ ...p, args: { ...p.args, empty: 1 } }} index={as} />;
+  const { x, z } = p.args as { x: number; z: number }, [px, py, pz] = p.pos, line = (dx: number, dz: number, w: number, d: number) => <Placed key={`${dx},${dz}`} p={{ ...p, pos: [px + dx, py, pz + dz], args: { x: w, z: d, color: "#d6d5cf" } }} index={as} />;
   return <>{[-1, 1].flatMap(s => [line((s * (x - 0.3)) / 2, 0, 0.3, z), line(0, (s * (z - 0.3)) / 2, x, 0.3)])}</>;
 }
 
@@ -319,7 +320,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
                 <LookContext.Provider key={`${x.i}:${x.sub}`} value={lookOf(x.i)}>
                   {project.placements[x.i].args?.to ? <LiveCable p={project.placements[x.i]} index={x.i} world={world} /> : <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />}
                   {/* what is stuck to a part looks like it and is pointed at with it. It isn't measured: a part of a robot is, paper isn't */}
-                  {!x.sub && [...stuck].filter(([, on]) => on === x.i).map(([k]) => <group key={k} userData={{ stuck: true }}><Placed p={project.placements[k]} index={x.i} /></group>)}
+                  {!x.sub && [...stuck].filter(([, on]) => on === x.i).map(([k]) => <group key={k} userData={{ stuck: true }}>{project.tiles?.at.includes(k) ? <LaidTile world={world} p={project.placements[k]} index={k} as={x.i} /> : <Placed p={project.placements[k]} index={x.i} />}</group>)}
                 </LookContext.Provider>
               ));
               const drop = isCur && !options.newSteps && s === step;

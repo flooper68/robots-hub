@@ -28,6 +28,8 @@ interface Motor {
   late: number;
   /** The angle the program calls 0. */
   zero: number;
+  /** How many degrees it has turned since the start, this way and that. */
+  gone: number;
   /** A program has turned it and hasn't let go of it. Until then, nothing holds it but its own friction. */
   told?: boolean;
 }
@@ -82,6 +84,8 @@ export class SimHub {
   /** Which side of the hub is the top of the light matrix: 0 the end with the USB socket, 1 right, 2 the other end, 3 left. */
   top = 0;
   log: string[] = [];
+  /** Every beep since the start: how high in hertz, how long in milliseconds, how loud from 0 to 100, when it began, in seconds, and how many degrees each motor had turned by then. */
+  played: { freq: number; ms: number; volume: number; t: number; gone: Record<string, number> }[] = [];
   listeners = new Set<() => void>();
   /** Called for each command the program gives (console messages). */
   onEvent: ((e: HubEvent) => void) | null = null;
@@ -93,7 +97,7 @@ export class SimHub {
 
   constructor(devices: HubDevices) {
     this.devices = devices;
-    for (const p of devices.motors) this.motors[p] = { angle: 0, mode: "idle", speed: 0, v: 0, acc: RAMP, dec: RAMP, target: 0, stalledFor: 0, stuckAt: 0, late: 0, zero: 0 };
+    for (const p of devices.motors) this.motors[p] = { angle: 0, mode: "idle", speed: 0, v: 0, acc: RAMP, dec: RAMP, target: 0, stalledFor: 0, stuckAt: 0, late: 0, zero: 0, gone: 0 };
   }
 
   private m(port: Port) {
@@ -110,6 +114,13 @@ export class SimHub {
     return out;
   }
 
+  /** How many degrees each motor has turned since the start, this way and that. */
+  gone(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const p of PORTS) if (this.motors[p]) out[p] = this.motors[p]!.gone;
+    return out;
+  }
+
   /** Advance time. `reached` is what the mechanism allowed last frame (stalls). */
   tick(dt: number, reached?: Record<string, number>, stalled?: Record<string, boolean>, now?: Record<string, number>) {
     this.time += dt;
@@ -123,7 +134,7 @@ export class SimHub {
         m.stalledFor += dt; // a slow order takes a few steps to be half a degree ahead again: the motor is still blocked
       } else m.stalledFor = 0;
       m.real = now && Math.abs(now[p] - m.angle) > 3 ? now[p] : undefined;
-      const was = m.v, toward = (want: number) => { const by = (Math.abs(want) > Math.abs(m.v) || want * m.v < 0 ? m.acc : m.dec) * dt; m.v += Math.max(-by, Math.min(by, want - m.v)); };
+      const was = m.v, from = m.angle, toward = (want: number) => { const by = (Math.abs(want) > Math.abs(m.v) || want * m.v < 0 ? m.acc : m.dec) * dt; m.v += Math.max(-by, Math.min(by, want - m.v)); };
       if (m.mode === "run") { toward(m.speed); m.angle += ((was + m.v) / 2) * dt; }
       else if (m.mode === "target") {
         // as fast as it was told, but never faster than it can still stop in time
@@ -138,6 +149,7 @@ export class SimHub {
         }
         else m.angle += step;
       } else m.v = 0;
+      m.gone += Math.abs(m.angle - from);
       // a blocked motor gives up after a moment, like the real one
       if (m.mode === "target" && m.stalledFor > 0.35) { m.target = m.angle; this.finish(m); }
     }
@@ -264,6 +276,7 @@ export class SimHub {
   print(text: string) { this.log.push(text); this.emit(); }
   sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
   beep(freq = 440, ms = 500, volume = 100) {
+    this.played.push({ freq, ms, volume, t: this.time, gone: this.gone() });
     this.onEvent?.({ type: "beep", freq });
     try {
       this.audio ||= new AudioContext();
@@ -292,7 +305,7 @@ export class SimHub {
   }
   reset() {
     this.stopAll();
-    for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0, told: false });
-    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.clearGraph(); this.graph = null; this.emit();
+    for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0, gone: 0, told: false });
+    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.played = []; this.clearGraph(); this.graph = null; this.emit();
   }
 }

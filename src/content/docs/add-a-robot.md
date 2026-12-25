@@ -50,7 +50,8 @@ export default nodder;
 - `lever` lets somebody flip a lever that stands on a motor. The program reads the motor's angle, and another part can push the lever back, as in `uselessbox.ts`. Without the physics engine the motor itself puts it back, as in `fruits.ts`.
 - `reels` counts what reels with pictures round them show when all of them have stopped. `stuck` ties scenery, such as a strip of paper, to the part it is stuck to. `fruits.ts` has an example of both.
 - `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example. A card can have a picture of a rock, a sheet of paper or scissors on the side that faces you, as in `rps.ts`. With a finger in place of the card, it presses a force sensor, as in `toaster.ts`.
-- `tiles` lays coloured tiles on the floor in rows, for a colour sensor that looks down. Visitors can change the colour at each place. `treasure.ts` has an example.
+- `tiles` lays coloured tiles on the floor in rows, for a colour sensor that looks down. Visitors can change the colour at each place. `treasure.ts` has an example. They can also be bricks that lie on a turning part, as in `recordplayer.ts`.
+- `notes` names the notes the hub plays. The program page draws every beep in a strip, a row for each note. `recordplayer.ts` has an example.
 - `riders` are passengers who get on and off a vehicle at its stops, through a door that a motor opens. Visitors choose who goes where. `bus.ts` has an example.
 
 ## 2. Describe it

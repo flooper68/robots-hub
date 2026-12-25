@@ -228,6 +228,30 @@ export function Reel({ r, w, pictures }: { r: number; w: number; pictures: strin
     </group>
   );
 }
+/** A toy brick with two by two studs, as big as a block without its studs. Where none lies, only the outline of its place is there. */
+export function Brick({ x, y, z, color, empty }: { x: number; y: number; z: number; color?: string; empty?: boolean }) {
+  const m = useMat(color ?? PLASTIC.red, "plastic"), line = useMat("#c3c7cc", "matte");
+  if (empty) return <>{[-1, 1].flatMap(s => [
+    <mesh key={`x${s}`} position={[(s * (x - 0.12)) / 2, 0.01 - y / 2, 0]} material={line}><boxGeometry args={[0.12, 0.02, z]} /></mesh>,
+    <mesh key={`z${s}`} position={[0, 0.01 - y / 2, (s * (z - 0.12)) / 2]} material={line}><boxGeometry args={[x, 0.02, 0.12]} /></mesh>,
+  ])}</>;
+  return (
+    <group>
+      <RoundedBox args={[x, y, z]} radius={0.05} material={m} castShadow receiveShadow />
+      {[-0.25, 0.25].flatMap(i => [-0.25, 0.25].map(k => <mesh key={`${i}${k}`} position={[i * x, y / 2 + 0.11, k * z]} material={m} castShadow><cylinderGeometry args={[x * 0.15, x * 0.15, 0.22, 20]} /></mesh>))}
+    </group>
+  );
+}
+/** A round piece of card, flat across its z, with a mark at its edge along its y. */
+export function Disc({ r, h, color }: { r: number; h: number; color?: string }) {
+  const m = useMat(color ?? "#ffffff", "matte"), ink = useMat("#5b6168", "matte");
+  return (
+    <group>
+      <mesh rotation={[Math.PI / 2, 0, 0]} material={m} castShadow receiveShadow><cylinderGeometry args={[r, r, h, 96]} /></mesh>
+      {[-1, 1].map(s => <mesh key={s} position={[0, r - 0.25, s * (h / 2 + 0.01)]} material={ink}><boxGeometry args={[0.22, 0.5, 0.02]} /></mesh>)}
+    </group>
+  );
+}
 /** A small wooden chest with a gold clasp, as big as a block. Its front looks along z. */
 export function Chest({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
   const wood = useMat(color ?? "#a86a3a", "matte"), gold = useMat("#e8b923", "plastic"), low = y - z / 2;

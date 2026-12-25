@@ -5,7 +5,7 @@ import { Split } from "../components/Split";
 import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
 import { LiveGraph } from "../components/Graph";
-import { LiveScore } from "../components/Score";
+import { LiveNotes, LiveScore } from "../components/Score";
 import type { Mistake, ProgramDef, Project, V3 } from "../projects/types";
 import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
@@ -313,7 +313,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
 
         <section style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }} aria-label="Simulator">
           <Split id="code:out" dir="v" initial={232} min={110} max={640} hidden={!showOut}>
-          <div style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0 }}>
+          <div style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0, container: "picture / size" }}>
             <div className="viewport">
               <Stage camera={bench.camera} resetKey="code" shadowAt={project.programCamera?.middle ?? project.programCamera?.target}>
                   <ModelView world={world} showProps={bench.props} highlight={false} />
@@ -325,6 +325,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <Matrix world={world} />
             <div className="handson">
               {project.drums && <LiveScore world={world} />}
+              {project.notes && <LiveNotes world={world} />}
               <LiveGraph world={world} />
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
@@ -493,15 +494,22 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
   );
 }
 
-/** The tiles on the floor as a small map. A press lays the next colour at that place. */
+/** The tiles on the floor, or the bricks on a part, as a small map. A press lays the next colour at that place. */
 function TileButtons({ world, tiles }: { world: World; tiles: NonNullable<Project["tiles"]> }) {
-  const [, draw] = useState(0), t = world.tiles!, change = (what: () => void) => { what(); draw(n => n + 1); };
+  const [, draw] = useState(0), t = world.tiles!, change = (what: () => void) => { what(); draw(n => n + 1); }, { across } = tiles;
+  // without rows each button lies where its place is, seen from above
+  const spots = useMemo(() => {
+    if (across) return null;
+    const P = tiles.at.map(i => world.project.placements[i].pos), xs = P.map(p => p[0]), zs = P.map(p => p[2]), x0 = Math.min(...xs), z0 = Math.min(...zs), size = Math.max(Math.max(...xs) - x0, Math.max(...zs) - z0);
+    return P.map(p => ({ left: `${((p[0] - x0) / size) * 100}%`, top: `${((p[2] - z0) / size) * 100}%` }));
+  }, [across, tiles, world]);
+  const called = (i: number) => tiles.names?.[i] ?? (across ? `Row ${Math.floor(i / across) + 1}, place ${(i % across) + 1}` : `Place ${i + 1}`);
   // the button stays in reach of the keyboard when there is nothing to put back
   return (
-    <div className="cardbuttons tiles" role="group" aria-label={`${tiles.ask}, the farthest row first`}>
+    <div className="cardbuttons tiles" role="group" aria-label={across ? `${tiles.ask}, the farthest row first` : tiles.ask}>
       <span>{tiles.ask}</span>
-      <div style={{ gridTemplateColumns: `repeat(${tiles.across}, auto)` }}>
-        {t.now.map((k, i) => { const what = k === null ? "empty" : tiles.kinds[k].name; return <button key={i} title={what} aria-label={`Row ${Math.floor(i / tiles.across) + 1}, place ${(i % tiles.across) + 1}: ${what}`} onClick={() => change(() => t.next(i))} style={{ background: k === null ? undefined : tiles.kinds[k].color }} />; })}
+      <div className={across ? undefined : "above"} style={across ? { gridTemplateColumns: `repeat(${across}, auto)` } : undefined}>
+        {t.now.map((k, i) => { const what = k === null ? "empty" : tiles.kinds[k].name; return <button key={i} title={what} aria-label={`${called(i)}: ${what}`} onClick={() => change(() => t.next(i))} style={{ background: k === null ? undefined : tiles.kinds[k].color, ...spots?.[i] }} />; })}
       </div>
       <button aria-disabled={!t.moved} onClick={() => change(() => t.back())}>Put back</button>
     </div>

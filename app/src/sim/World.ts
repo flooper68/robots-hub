@@ -117,6 +117,8 @@ export class World {
   /** When a program last had something going on. Between two short waits it has nothing for a moment. */
   private worked = -1;
   /** Whether a program is at work. */
+  /** When a program last had something going on, in seconds: a strip of what has happened stands still from then on. */
+  get workedAt() { return this.worked; }
   private get atWork() { return this.worked >= 0 && this.hub.time - this.worked < 0.1; }
 
   // --- rain on a pane of glass --------------------------------------------------------
@@ -148,7 +150,7 @@ export class World {
 
   /** Coloured tiles on the floor, and which of them the robot has stood on. */
   tiles: Tiles | null = null;
-  private stand() { if (this.tiles) { const p = new THREE.Vector3(...this.project.tiles!.point).applyMatrix4(this.bodyMatrix(this.mech.root)); this.tiles.at(p.x, p.z); } }
+  private stand() { const point = this.project.tiles?.point; if (this.tiles && point) { const p = new THREE.Vector3(...point).applyMatrix4(this.bodyMatrix(this.mech.root)); this.tiles.at(p.x, p.z); } }
 
   /** Somebody who puts in the next block. */
   loader: Loader | null = null;

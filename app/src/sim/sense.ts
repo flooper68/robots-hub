@@ -33,6 +33,7 @@ function propShapes(p: Placement): Shape[] {
   const a = p.args ?? {}, box = (y0: number, x: number, y: number, z: number, dx = 0): Shape => ({ kind: "box", c: v(dx, y0 + y / 2, 0), h: v(x / 2, y / 2, z / 2) });
   if (p.part === "crate") return [box(0, 3, 8, 14)];
   if (p.part === "pallet") return [box(2.2, 6, 0.4, 14.5)];
+  if (p.part === "block" && a.shape === "disc") return [{ kind: "cyl", c: v(0, 0, 0), r: +a.x / 2, h: +a.z / 2 }];
   if (p.part === "block") return [{ kind: "box", c: v(0, 0, 0), h: v(+a.x / 2, +a.y / 2, +a.z / 2) }];
   return p.part === "tape" || p.part === "pen" || p.part === "toast" ? [] : shapesOf(p);
 }

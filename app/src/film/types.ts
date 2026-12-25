@@ -15,6 +15,8 @@ export type Act = When & {
   push?: number;
   /** Turn the dial to these numbers, one after the other. Nobody else turns it then. */
   dial?: number[];
+  /** Lay this kind of tile or brick at this place, or none: `[place, kind]`. */
+  lay?: [number, number | null];
   /** Somebody flips the lever. Nobody else flips it then. */
   flip?: true;
   /** Somebody comes past, by their place in the list. Nobody else comes then. */
