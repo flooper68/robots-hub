@@ -21,9 +21,9 @@ const AXIS = 3.5, HUB_Y = 11.5, TAIL = 6, BROW = 19.5, BUTTON = 24, KNEAD = 10, 
 const paws = (w: World) => w.hub.angles().A ?? 0, tail = (w: World) => w.hub.angles().C ?? 0;
 type Touches = NonNullable<World["passers"]>["touches"];
 const touches = (w: World): Touches => w.passers?.touches ?? [];
-/** Less than this is a motor going back to its place. More is an answer to a touch. */
-const ANSWER = 30;
-const kneads = (t: Touches[number]) => (t.moved.A ?? 0) >= ANSWER, lashes = (t: Touches[number]) => (t.moved.C ?? 0) >= ANSWER;
+/** Degrees. The paws go back from up to 10° and the tail from 35°, so less than this may be left over from the touch before. */
+const MOVES = 15, LASHES_AGAIN = 40;
+const kneads = (t: Touches[number]) => (t.moved.A ?? 0) >= MOVES;
 const still = (w: World) => (Math.abs(paws(w)) > 3 ? `The paws stopped at ${r0(paws(w))}°, not at 0°.` : Math.abs(tail(w)) > 3 ? `The tail stopped at ${r0(tail(w))}°, not at 0°.` : undefined);
 /** The program stopped measuring before the push was at its strongest. */
 const hasty = (t: Touches[number]) => t.felt >= HARD && t.most < HARD;
@@ -33,23 +33,40 @@ const answered = (w: World, least: number) => {
   const all = touches(w);
   for (const [k, t] of all.entries()) {
     const hard = t.felt >= HARD, name = hard ? "hard poke" : "gentle stroke";
-    if (!kneads(t) && !lashes(t)) { if (k === all.length - 1 && k >= least) continue; return `Nothing happened after touch ${k + 1}, a ${name}.`; }
-    if (hasty(t) && kneads(t)) return `Touch ${k + 1} was a hard poke of ${t.felt.toFixed(1)} newtons. ${HASTE(t)}`;
-    if (hard ? kneads(t) : lashes(t)) return `Touch ${k + 1} was a ${name}, and ${hard ? "the paws kneaded" : "the tail lashed"}.`;
+    const right = hard ? (t.moved.C ?? 0) >= MOVES : kneads(t), wrong = hard ? kneads(t) : (t.moved.C ?? 0) >= LASHES_AGAIN;
+    if (wrong && hasty(t)) return `Touch ${k + 1} was a hard poke of ${t.felt.toFixed(1)} newtons. ${HASTE(t)}`;
+    if (wrong) return `Touch ${k + 1} was a ${name}, and ${hard ? "the paws kneaded" : "the tail lashed"}.`;
+    if (!right && !(k === all.length - 1 && k >= least)) return `Touch ${k + 1} was a ${name}, and ${hard ? "the tail didn't lash" : "the paws didn't knead"}.`;
   }
   if (all.length < least) return `Touches noticed: ${all.length}. It takes ${least}.`;
   return all.some(t => t.felt >= HARD) && all.some(t => t.felt < HARD) ? undefined : "It takes a gentle stroke and a hard poke to see whether the cat can tell them apart.";
 };
 /** Whether the number on the lights went up and down as it should. */
 const moody = (w: World) => {
-  for (const [k, t] of touches(w).entries()) {
-    const was = +t.before, hard = t.felt >= HARD, want = hard ? Math.max(was - 3, 0) : Math.min(was + 2, 9), seen = t.shown.map(Number);
-    if (!/^\d$/.test(t.before)) return `The lights showed ${t.before || "nothing"} when touch ${k + 1} came, not a number.`;
-    if (want !== was && seen.shift() !== want) return `The mood was ${was} when a ${hard ? "hard poke" : "gentle stroke"} came. The lights should show ${want} next, and they showed ${t.shown[0] ?? "nothing new"}.${hasty(t) ? ` ${HASTE(t)}` : ""}`;
-    const bad = seen.findIndex((n, i) => n !== (i ? seen[i - 1] : want) - 1);
-    if (bad >= 0) return `Nobody touched the cat, and the mood went from ${bad ? seen[bad - 1] : want} to ${t.shown[t.shown.length - seen.length + bad]}.`;
+  const all = touches(w), number = /^-?\d+$/, lights = (text?: string) => (!text ? "nothing" : text.startsWith("img:") ? "a picture" : text);
+  /** Without a touch: always one less, from `from` on. */
+  const falls = (from: string, texts: string[]) => {
+    for (const [i, now] of texts.entries()) {
+      const was = i ? texts[i - 1] : from;
+      if (!number.test(now)) return `The mood was ${was}, and then the lights showed ${lights(now)}, not a number.`;
+      if (+now !== +was - 1) return `Nobody touched the cat, and the mood went from ${was} to ${now}.`;
+    }
+  };
+  const start = w.passers!.first.findIndex(t => number.test(t)), early = start < 0 ? undefined : falls(w.passers!.first[start], w.passers!.first.slice(start + 1));
+  if (early) return early;
+  for (const [k, t] of all.entries()) {
+    const texts = [...t.shown], end = w.hub.matrix;
+    if (k === all.length - 1 && end !== (texts.at(-1) ?? t.before)) texts.push(end); // written just before the program ended
+    const next = texts[0];
+    if (!number.test(t.before)) return `The lights showed ${lights(t.before)} when touch ${k + 1} came, not a number.`;
+    const was = +t.before, hard = t.felt >= HARD, want = hard ? Math.max(was - 3, 0) : Math.min(was + 2, 9), name = hard ? "hard poke" : "gentle stroke";
+    if (was < 0 || was > 9) return `The mood was ${was} when touch ${k + 1} came. It has to stay between 0 and 9.`;
+    if (want === was) { if (+next > 9 || +next < 0) return `The mood was ${was} when a ${name} came, and the lights showed ${next} next. It has to stay between 0 and 9.`; }
+    else if (texts.shift() !== `${want}`) return `The mood was ${was} when a ${name} came. The lights should show ${want} next, and they showed ${next === undefined ? "nothing new" : lights(next)}.${hasty(t) ? ` ${HASTE(t)}` : ""}`;
+    const wrong = falls(`${want}`, texts);
+    if (wrong) return wrong;
   }
-  return w.hub.matrix === "0" ? undefined : `At the end the lights show ${w.hub.matrix || "nothing"}, not 0.`;
+  return w.hub.matrix === "0" ? undefined : `At the end the lights show ${lights(w.hub.matrix)}, not 0.`;
 };
 
 const PRE = (parts: string) => `from hub import port, light_matrix, sound

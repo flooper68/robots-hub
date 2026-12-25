@@ -61,11 +61,16 @@ test("Not so hard!: the right answer to every touch", () => {
   const wrong = make(); touch(wrong, STROKE, knead); touch(wrong, POKE, knead); touch(wrong, STROKE, knead); expect(check(1, wrong)).toBe("Touch 2 was a hard poke, and the paws kneaded.");
   const cross = make(); touch(cross, STROKE, lash); touch(cross, POKE, lash); touch(cross, POKE, lash); expect(check(1, cross)).toBe("Touch 1 was a gentle stroke, and the tail lashed.");
   const both = make(); for (const k of [STROKE, POKE, STROKE]) touch(both, k, w => { knead(w); lash(w); }); expect(check(1, both)).toContain("Touch 1");
-  const deaf = make(); touch(deaf, STROKE, knead); touch(deaf, POKE); touch(deaf, STROKE, knead); expect(check(1, deaf)).toBe("Nothing happened after touch 2, a hard poke.");
-  const none = make(); touch(none, STROKE, knead); touch(none, POKE, lash); touch(none, STROKE); expect(check(1, none)).toBe("Nothing happened after touch 3, a gentle stroke.");
+  const deaf = make(); touch(deaf, STROKE, knead); touch(deaf, POKE); touch(deaf, STROKE, knead); expect(check(1, deaf)).toBe("Touch 2 was a hard poke, and the tail didn't lash.");
+  const none = make(); touch(none, STROKE, knead); touch(none, POKE, lash); touch(none, STROKE); expect(check(1, none)).toBe("Touch 3 was a gentle stroke, and the paws didn't knead.");
   const two = make(); touch(two, STROKE, knead); touch(two, POKE, lash); expect(check(1, two)).toContain("noticed: 2. It takes 3");
   const same = make(); for (let k = 0; k < 3; k++) touch(same, STROKE, knead); expect(check(1, same)).toContain("It takes a gentle stroke and a hard poke");
-  const tail = right(); turn(tail, "C", 20); expect(check(1, tail)).toContain("tail stopped at 20");
+});
+
+test("Not so hard!: a small answer counts, and what is left from the touch before doesn't", () => {
+  // one press of the paws is enough, and a tail that is still up from the poke may come down at the next touch
+  const short = make(); touch(short, STROKE, w => { turn(w, "A", 10); turn(w, "A", 0); }); touch(short, POKE, w => turn(w, "C", 35)); touch(short, STROKE, w => { turn(w, "C", 0); knead(w); }); expect(check(1, short)).toBeUndefined();
+  const tail = make(); for (const k of [STROKE, POKE, STROKE]) touch(tail, k, k === POKE ? lash : knead); turn(tail, "C", 20); expect(check(1, tail)).toContain("tail stopped at 20");
 });
 
 test("a program that measures too early is told so", () => {
@@ -95,6 +100,52 @@ test("Moods: every number on the lights has to follow from the one before", () =
   expect(mood(["5"], [STROKE, "7"], [POKE, "4", "3"])).toBe("At the end the lights show 3, not 0.");
   expect(mood([], [STROKE, "7"], [POKE, "4"])).toContain("showed nothing when touch 1 came");
   expect(mood(["5"], [STROKE, "7", "6", "5", "4", "3", "2", "1", "0"])).toContain("It takes a gentle touch and a hard one");
+});
+
+test("Moods: a number written in the same moment as the reading is the answer to it", () => {
+  /** Runs like Python: reads, and writes at once, before the simulation goes on. */
+  const w = make(); let mood = 5; w.hub.write("5");
+  for (const [who, next] of [[STROKE, 7], [POKE, 4]] as const) {
+    w.passers!.send(who); let done = false;
+    run(w, 2.7, () => { if (!w.hub.busy) void w.hub.sleep(50); const push = w.hub.force("E"); if (!done && push > (who === POKE ? 6 : 0)) { done = true; w.hub.write(`${(mood = next)}`); } });
+  }
+  expect(touches(w).map(t => [t.before, ...t.shown])).toEqual([["5", "7"], ["7", "4"]]);
+  for (const n of ["3", "2", "1"]) { w.hub.write(n); run(w, 0.1); }
+  w.hub.write("0"); expect(check(2, w)).toBeUndefined(); // the program ends before the simulation goes on
+  expect(mood).toBe(4);
+});
+
+test("Moods: a number written just before the next reading belongs to the touch before, and a reset forgets everything", () => {
+  const w = make(); w.hub.write("5"); run(w, 0.1); expect(w.passers!.first).toEqual(["5"]);
+  touch(w, STROKE); w.hub.write("7"); run(w, 0.1);
+  w.passers!.send(POKE); run(w, 0.5); w.hub.write("3"); w.hub.force("E"); w.hub.write("0"); run(w, 0.1);
+  expect(touches(w).map(t => [t.before, ...t.shown])).toEqual([["5", "7", "3"], ["3", "0"]]); expect(check(2, w)).toBe("Nobody touched the cat, and the mood went from 7 to 3.");
+  w.resetToStart(); expect(w.passers!.first).toEqual([]); expect(touches(w)).toEqual([]);
+});
+
+test("Moods: jumps at the end and before the first touch are seen, and the words fit", () => {
+  const end = (last: string) => { const w = make(); for (const [who, n] of [[STROKE, "7"], [POKE, "4"]] as const) { if (who === STROKE) { w.hub.write("5"); run(w, 0.1); } touch(w, who); w.hub.write(n); run(w, 0.1); } w.hub.write(last); return check(2, w); };
+  expect(end("0")).toBe("Nobody touched the cat, and the mood went from 4 to 0."); expect(end("3")).toContain("At the end the lights show 3");
+  expect(end("img:ASLEEP")).toBe("The mood was 4, and then the lights showed a picture, not a number.");
+  expect(mood(["5", "3"], [STROKE, "5"], [POKE, "2", "1", "0"])).toBe("Nobody touched the cat, and the mood went from 5 to 3.");
+  expect(mood(["img:HAPPY", "5"], [STROKE, "7"], [POKE, "4", "3", "2", "1", "0"])).toBeUndefined();
+  expect(mood(["9"], [STROKE, "11"], [POKE, "8"])).toBe("The mood was 9 when a gentle stroke came, and the lights showed 11 next. It has to stay between 0 and 9.");
+  expect(mood(["12"], [STROKE, "9"], [POKE, "6"])).toBe("The mood was 12 when touch 1 came. It has to stay between 0 and 9.");
+});
+
+test("two hands right after each other are one touch, unless the program has read the gap", () => {
+  /** A stroke, and a poke that lands so many seconds after it has let go. */
+  const pair = (gap: number, reads: boolean) => {
+    const w = make(), at = (who: number, t: number) => { while (w.hub.time < t) { w.frame(1 / 240); if (!w.hub.busy) void w.hub.sleep(50); if (reads || w.force("E") > 0) w.hub.force("E"); } w.passers!.send(who); };
+    // the stroke presses from 1.17 to 2 seconds after it sets out, the poke from 0.42
+    const t0 = w.hub.time; at(STROKE, t0); at(POKE, t0 + 2.0 - 0.42 + gap); at(POKE, t0 + 4); return touches(w).map(t => Math.round(t.felt));
+  };
+  expect(pair(0.05, true)).toEqual([3, 8]); expect(pair(0.05, false)).toEqual([8]); expect(pair(0.3, false)).toEqual([3, 8]);
+});
+
+test("the next visitor waits until the sensor is free, also when both are late", () => {
+  const w = make(); let both = 0; run(w, 1, looks(w)); run(w, 14);
+  run(w, 8, () => { looks(w)(); if (w.passers!.there(STROKE) && w.passers!.there(POKE)) both++; }); expect(both).toBe(0); expect(touches(w).at(-1)!.who).toBe(POKE);
 });
 
 test("the two new faces are pictures, and every program uses the limit the check uses", () => {
