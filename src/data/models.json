@@ -281,6 +281,16 @@
    "motors": 3
   },
   {
+   "id": "bus",
+   "name": "Little bus",
+   "about": "It stops where a passenger waits, or where one on board has pressed the button, and drives past the other stops.",
+   "level": "Intermediate",
+   "time": "about 60 min",
+   "parts": 109,
+   "steps": 15,
+   "motors": 2
+  },
+  {
    "id": "frog",
    "name": "Hungry frog",
    "about": "Its mouth snaps shut when a fly comes near. It eats the green ones and lets the red ones go.",

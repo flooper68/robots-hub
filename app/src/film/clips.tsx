@@ -39,6 +39,10 @@ const again: Act = { reset: true };
 const MAZE: Look = { zoom: 0.43, hole: [36, -7, 5], still: true, el: 18, az: -129, over: 0 };
 /** The delivery cart's road from the side, with the blue door across. */
 const ROAD: Look = { zoom: 0.46, hole: [36, -3, -6], still: true, el: 22, az: -56, over: 0 };
+/** The little bus from its door side, with the pavement and the next stop's sign. */
+const STREET: Look = { zoom: 0.72, hole: [6, -4, 9], el: 6, over: 0 };
+/** The same bus nearer and from higher up: its passengers and the stop button, and the signs it drives past. */
+const INSIDE: Look = { zoom: 1.16, hole: [3.5, 0.9, 1], az: 4, el: 30 };
 /** The delivery cart's broken program with its first `n` mistakes mended, without the ring at the end. While it can't turn it stops there, before it backs up. */
 const withMistakes = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.programs[1], k => k < n).replace("    await ring()\n", "").replace(/    await drive\(-10\).*\n/, s => (n < 2 ? "" : s));
 /** Other words, while the labels stay. */
@@ -292,6 +296,12 @@ runloop.run(main())
     { s: 6.45, text: "Green right, blue left, yellow straight · 3 times as fast", acts: [again, { look: MAZE }, { readouts: true }, rate(3), run(0, 0), rate(1, 4.7), { wait: 4.7, big: "Red: a treasure", look: { zoom: 0.95, hole: [0, 1, 0], over: 0 } }] },
     { s: 7.2, text: "New rules: green left, blue right · 3 times as fast", acts: [again, { look: MAZE }, rate(3), run(PROJECTS.find(p => p.id === "treasure")!.programs[0].code.replace("GREEN: RIGHT", "GREEN: LEFT").replace("BLUE: LEFT", "BLUE: RIGHT"), 0), rate(1, 5.45), { wait: 5.45, big: "Same tiles, another treasure", look: { zoom: 0.95, hole: [0, 1, 0], az: -90, over: 0 } }] },
   ], at(0.9, [9, -2.5, 0], { still: true }), 7.2, w => [{ k: "Stands on", v: PROJECTS.find(p => p.id === "treasure")!.readouts!(w)[0].value, c: "ink" }]),
+  robot("bus", [
+    { s: 4.5, text: "Two passengers wait at stop 1: the bus lets them on", acts: [rate(0), rate(1, 0.4), run(PROJECTS.find(p => p.id === "bus")!.programs[2].code.replace("3000", "2100").replace("SPEED = 400", "SPEED = 200"), 0)] },
+    { s: 2.9, text: "Nobody waits at stop 2, so it drives past", acts: [{ look: { ...STREET, zoom: 0.8, hole: [2, -2.6, 10], az: 2, el: 18, over: 0.8 } }, rate(0.75)] },
+    { s: 2.8, text: "Red wants to get off, and leans on the button", acts: [{ look: { ...INSIDE, over: 0.5 } }, rate(0.2), { label: { tag: "BU-08", hole: [3.1, 0.7, 0], text: "Stop button", by: [430, -110] } }, { wait: 1.3, unlabel: true }, { wait: 1.3, label: { tag: "BU-08", hole: [3.1, 0.7, 0], text: "Pressed", by: [430, -110] } }] },
+    { s: 4, text: "So the bus stops at stop 3, and red gets off", acts: [{ look: { ...STREET, over: 0.6 } }, rate(1)] },
+  ], STREET, 2.4),
   robot("frog", [
     { s: 1.5, text: "One motor and two gears open both jaws", acts: [run(`from hub import port, light_matrix
 import color, color_sensor, motor, runloop

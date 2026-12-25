@@ -327,6 +327,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
               {project.tiles && <TileButtons world={world} tiles={project.tiles} />}
+              {project.riders && <RiderButtons world={world} riders={project.riders} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
               {project.push && <PushButtons world={world} push={project.push} />}
@@ -500,6 +501,29 @@ function TileButtons({ world, tiles }: { world: World; tiles: NonNullable<Projec
         {t.now.map((k, i) => { const what = k === null ? "empty" : tiles.kinds[k].name; return <button key={i} title={what} aria-label={`Row ${Math.floor(i / tiles.across) + 1}, place ${(i % tiles.across) + 1}: ${what}`} onClick={() => change(() => t.next(i))} style={{ background: k === null ? undefined : tiles.kinds[k].color }} />; })}
       </div>
       <button aria-disabled={!t.moved} onClick={() => change(() => t.back())}>Put back</button>
+    </div>
+  );
+}
+
+/** Who waits at which stop, and where they want to get off. */
+function RiderButtons({ world, riders }: { world: World; riders: NonNullable<Project["riders"]> }) {
+  const [, draw] = useState(0), r = world.riders!, change = (what: () => void) => { what(); setLater(r.later); draw(n => n + 1); }, [later, setLater] = useState(r.later);
+  useEffect(() => { const t = setInterval(() => setLater(r.later), 200); return () => clearInterval(t); }, [r]);
+  return (
+    <div className={"cardbuttons riders" + (later ? " later" : "")} role="group" aria-label={riders.ask}>
+      <span role="status">{later ? "From the next run" : riders.ask}</span>
+      {riders.list.map((p, i) => {
+        const { from, to } = r.trips[i];
+        return (
+          <div key={p.name} role="group" aria-label={p.name}>
+            <i style={{ background: p.color }} title={p.name} />
+            <button title="Gets on at" aria-label={from === null ? "Stays at home" : `Gets on at stop ${from + 1}`} onClick={() => change(() => r.nextFrom(i))}>{from === null ? "home" : from + 1}</button>
+            <span aria-hidden="true">→</span>
+            <button title="Gets off at" aria-label={from === null ? "Gets off nowhere" : `Gets off at stop ${to + 1}`} aria-disabled={from === null} onClick={() => change(() => r.nextTo(i))}>{from === null ? "–" : to + 1}</button>
+          </div>
+        );
+      })}
+      <button aria-disabled={!r.changed} onClick={() => change(() => r.back())}>Put back</button>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { Loader } from "./loader";
 import { Pan } from "./pan";
 import { Pusher } from "./pusher";
 import { AWAY, Drums } from "./drums";
+import { Riders } from "./riders";
 import { Tiles } from "./tiles";
 import { Toast } from "./toast";
 
@@ -89,6 +90,7 @@ export class World {
     if (project.push) this.pusher = new Pusher(project.push);
     if (project.passers) this.passers = new Passers(project.passers);
     if (project.tiles) this.tiles = new Tiles(project.tiles, project.tiles.at.map(i => project.placements[i].pos));
+    if (project.riders) this.riders = new Riders(project.riders);
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
@@ -212,7 +214,10 @@ export class World {
   private lookedOut: number | null = null;
   /** When it last did. Nobody comes by themselves when no program has looked for a second. */
   private looksOut = -1;
+  /** Passengers who get on and off. */
+  riders: Riders | null = null;
   private pass(dt: number) {
+    this.riders?.step(dt, this.bodyMatrix(this.mech.root), this.hub.angles()[this.project.riders!.door.port as Port] ?? 0);
     this.passers?.step(dt, this.lookedOut === null || this.hub.time - this.looksOut > 1 ? null : this.hub.time - this.lookedOut, this.hub.angles(), (who, at) => this.inTheWay(this.project.passers!.list[who].at, at));
   }
   /** Whether a moving part of the robot is where this block of scenery would be. */
@@ -230,6 +235,11 @@ export class World {
   /** Where somebody who passes is, or what they took. Null for anything else. */
   private passing(i: number): THREE.Matrix4 | "gone" | null {
     if (this.pusher && i === this.project.push!.hand) return this.pusher.hand(this.bodyMatrix(this.mech.root)) ?? "gone";
+    const rider = this.riders ? this.project.riders!.list.findIndex(p => p.at === i) : -1;
+    if (rider >= 0) {
+      const now = this.riders!.pose(rider), p = this.project.placements[i];
+      return now ? new THREE.Matrix4().makeRotationY(now.yaw).setPosition(now.at).multiply(new THREE.Matrix4().makeTranslation(-p.pos[0], +p.args!.y / 2 - p.pos[1], -p.pos[2])) : "gone";
+    }
     const list = this.project.passers?.list;
     if (!list || !this.passers) return null;
     const who = list.findIndex(p => p.at === i), by = who >= 0 ? this.passers.offset(who) ?? "gone" : this.passers.carried(list.findIndex(p => p.takes === i));
@@ -320,7 +330,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -331,7 +341,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -356,7 +366,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }

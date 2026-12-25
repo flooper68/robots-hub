@@ -135,6 +135,28 @@ export interface TilesDef {
 }
 
 /**
+ * Passengers for a vehicle that drives along x: they wait at stops, get on when it stands there with its door open, press a
+ * button on board on the way to their own stop, and get off there. On the program page somebody can choose who goes where.
+ */
+export interface RidersDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** The stops in the order the vehicle comes to them: where the first passenger waits, on the ground. */
+  stops: V3[];
+  /** How far apart they stand, and how far from the stop (along x, along z) they go when they have got off. */
+  row: number;
+  away: [x: number, z: number];
+  /** The door: where the first passenger stands beside the vehicle as it was built, when the vehicle is in the right place, the motor that opens it, the angle from which it is open, and how far from the middle of the road (z) they step in. */
+  door: { at: V3; port: string; open: number; step: number };
+  /** Inside, as it was built: the place behind the door. */
+  aisle: V3;
+  /** The places on board, and the way from each to the button. There are as many as passengers. */
+  seats: { at: V3; toButton: V3[] }[];
+  /** `at`: the placement that is the passenger, a `block` of scenery with `shape: "person"`. `trip`: from which stop to which, counted from 0. Null: they stay at home. */
+  list: { at: number; name: string; color: string; trip: { from: number | null; to: number } }[];
+}
+
+/**
  * Coloured cards that somebody holds in front of a sensor, or a finger that presses one. Visitors come by themselves, with
  * the seconds counted from when the program first looks at a colour sensor or a force sensor. Whoever uses the page can hold up a card instead.
  */
@@ -306,6 +328,8 @@ export interface Project {
   cards?: Cards;
   /** Coloured tiles on the floor that visitors can change. */
   tiles?: TilesDef;
+  /** Passengers who get on and off. */
+  riders?: RidersDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
