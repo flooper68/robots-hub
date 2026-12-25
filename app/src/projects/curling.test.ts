@@ -112,11 +112,28 @@ test("the next push waits until the stone stands", () => {
   run(w, 6); expect(w.pusher!.was).toEqual([2, 0]);
   expect(w.pusher!.rolled[0]).toBeGreaterThan(38);
 });
+test("a push you choose while the stone rolls begins after the program has shown the last one", () => {
+  const rest = Math.max(...curling.programs!.flatMap(p => [...p.code.matchAll(/sleep_ms\((\d+)\)/g)].map(m => +m[1] / 1000)));
+  for (const click of [0.7, 1.2, 1.6]) {
+    const w = make(); w.pusher!.push(1); let stopped = 0, began = 0;
+    for (let i = 0; i < 480 && !began; i++) {
+      if (i === Math.round(click * 60)) w.pusher!.push(2);
+      w.frame(1 / 60);
+      if (w.pusher!.was.length === 1) { if (!stopped && Math.abs(w.hub.velocity("B")) < 5) stopped = w.hub.time; if (w.dyn!.pushing) began = w.hub.time; }
+    }
+    expect(stopped).toBeGreaterThan(0); expect(began - stopped).toBeGreaterThan(rest + 0.4);
+  }
+}, 30000);
 test("starting again in the middle of a push puts the stone on the line", () => {
   const w = make(); w.pusher!.push(3); run(w, 0.5); expect(w.dyn!.pushing).not.toBeNull();
   w.resetToStart(); run(w, 1);
   expect(Math.abs(x(w))).toBeLessThan(0.1);
   expect(w.pusher!.was).toEqual([]);
+  // a push that was waiting for its turn is forgotten too
+  w.pusher!.push(3); run(w, 0.5); expect(w.dyn!.pushing).not.toBeNull(); w.pusher!.push(2);
+  w.resetToStart(); w.pusher!.push(1); run(w, 8);
+  expect(w.pusher!.was).toEqual([1]);
+  w.resetToStart();
   // and the visitors come again, from the first one
   run(w, 8, reading(w)); w.resetToStart(); run(w, 4, reading(w));
   expect(w.pusher!.was).toEqual([curling.push!.visitors[0]]);

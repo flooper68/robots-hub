@@ -133,7 +133,7 @@ async def main():
         cm = round(await roll())
         light_matrix.write(cm)
         print("It rolled", cm, "cm")
-        await runloop.sleep_ms(2500)
+        await runloop.sleep_ms(1500)
 
 runloop.run(main())
 `,
@@ -204,7 +204,7 @@ async def main():
         scores.append(points)
         light_matrix.write(sum(scores))
         print(round(off), "cm off, points:", points)
-        await runloop.sleep_ms(2500)
+        await runloop.sleep_ms(1500)
 
 runloop.run(main())
 `,

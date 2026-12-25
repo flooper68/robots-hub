@@ -148,12 +148,12 @@ runloop.run(main())
     { s: 6, text: "The robot plays alone: a leaning tower · 4 times as fast", acts: [again, rate(4), run(3, 0)] },
   ], at(1.08, [0, 0, 0]), 9.8, w => [{ k: "Tower", v: PROJECTS.find(p => p.id === "stacker")!.readouts!(w).find(r => r.label === "Tower of blocks")!.value, c: "out" }]),
   robot("curling", [
-    { s: 3, text: "A soft push: this curling stone won't get far", acts: [{ readouts: true, graph: { across: "seconds", up: "Speed, cm/s", to: [2, 60], lines: { 6: "soft push", 9: "hard push", 8: "in between" } } }, run(PROJECTS.find(p => p.id === "curling")!.programs[1].code.replace("sleep_ms(1500)", "sleep_ms(300)"), 0), { wait: 0.1, push: 0 }, then(1.3, "Its motor doesn't drive. It measures the speed")] },
+    { s: 3.35, text: "A soft push: this curling stone won't get far", acts: [{ readouts: true, graph: { across: "seconds", up: "Speed, cm/s", to: [2, 60], lines: { 6: "soft push", 9: "hard push", 8: "in between" } } }, run(PROJECTS.find(p => p.id === "curling")!.programs[1].code.replace("sleep_ms(1500)", "sleep_ms(300)"), 0), { wait: 0.1, push: 0 }, then(1.3, "Its motor doesn't drive. It measures the speed")] },
     { s: 1.1, text: "Back to the line · 2 times as fast", acts: [rate(2), { push: 3 }] },
     { s: 2.8, text: "A hard push: it rolls too far", acts: [rate(1)] },
     { s: 1.1, text: "Back to the line · 2 times as fast", acts: [rate(2), { push: 2 }] },
-    { s: 5, text: "In between: it stops in the middle", acts: [rate(1), then(2.4, "Look at the graph: all three lines are about equally steep")] },
-  ], at(0.4, [27, 10.5, 0], { still: true }), 10),
+    { s: 5, text: "In between: it stops in the middle", acts: [rate(1), then(2.4, "Look at the graph: all three lines fall about equally steeply")] },
+  ], at(0.4, [27, 10.5, 0], { still: true }), 10.35),
   robot("scale", [
     { s: 2.7, text: "Empty: the arm swings out until the hub is level", label: { tag: "smoothPin@6", text: "The hub hangs here", by: [330, 60] }, acts: [{ readouts: true }, rate(1), run(1, 0), { wait: 2.1, unlabel: true }] },
     { s: 2.1, text: "Now somebody puts a block on the tray" },
