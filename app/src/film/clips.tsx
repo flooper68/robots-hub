@@ -153,7 +153,7 @@ runloop.run(main())
     { s: 4.2, text: "The block pulls the tray down", acts: [then(1, "The arm swings the other way until the hub is level"), then(2.4, "It turned back by 20 degrees: that is 8 grams")] },
     { s: 3, text: "The same with a heavier block · 2 times as fast", acts: [rate(2)] },
     { s: 1.35, text: "The arm turned 54 degrees: that is 22 grams", acts: [rate(1)] },
-  ], at(1.02, [0, 0, 0]), 7.6, w => [{ k: "Arm", v: PROJECTS.find(p => p.id === "scale")!.readouts!(w).find(r => r.label === "Arm")!.value, c: "in" }, { k: "Lights show", v: w.hub.matrix || "nothing", c: "out" }]),
+  ], at(1, [0, 0.8, 0]), 7.6, w => [{ k: "Arm", v: PROJECTS.find(p => p.id === "scale")!.readouts!(w).find(r => r.label === "Arm")!.value, c: "in" }, { k: "Lights show", v: w.hub.matrix || "nothing", c: "out" }]),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop

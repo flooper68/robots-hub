@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "bun:test";
-import { Matrix4 } from "three";
+import { Matrix4, Vector3 } from "three";
 import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
 import { Pan } from "../sim/pan";
 import { World } from "../sim/World";
@@ -85,6 +85,19 @@ test("a new start puts everything back, also what is in the hand, and visitors b
   expect(w.pan!.was).toEqual([0, 1, 2]);
   w.resetToStart(); run(w, 40, reading(w));
   expect(w.pan!.was).toEqual([0, 1, 2]);
+}, 30000);
+test("the hand carries things over the side of the tray, not through it", () => {
+  const w = make(), tray = scale.pan!.on, body = w.mech.bodyOf.get(`${tray}:main`)!, place = new Vector3(...scale.pan!.place);
+  turn(w, 33);
+  for (const k of [0, 1, 2]) for (const want of [k, null]) {
+    w.pan!.put(want);
+    run(w, 1.2, () => {
+      // from the place on the tray, as the tray stands now: the block is 4 wide, the tray 5 by 11 with its rails
+      const d = w.dyn!.propAt(scale.pan!.things[k].at).applyMatrix4(w.bodyMatrix(body).clone().invert()).sub(place);
+      if (Math.abs(d.x) < 4.4 && Math.abs(d.z) < 7.4) expect(d.y).toBeGreaterThan(-0.3);
+    });
+    run(w, 3);
+  }
 }, 30000);
 test("what is on the tray goes back before the next thing comes, and visitors stay away from somebody's own things", () => {
   const w = make(), at = (k: number) => w.dyn!.propAt(scale.pan!.things[k].at), home = at(1);
