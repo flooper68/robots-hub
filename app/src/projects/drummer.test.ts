@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Score } from "../components/Score";
 import { Drums } from "../sim/drums";
 import { World } from "../sim/World";
 import drummer from "./drummer";
@@ -31,6 +34,53 @@ test("each stick knocks on its own drum, 4 degrees below level", () => {
   expect(w.drums!.times(0).length).toBe(2);
   w.resetToStart();
   expect(w.drums!.knocks).toEqual([]);
+});
+
+test("a stick that goes through its drum knocks once, on the way down", () => {
+  const w = make();
+  for (let k = 0; k < 3; k++) { turn(w, "A", 30); turn(w, "A", -30); }
+  turn(w, "A", 30);
+  expect(w.drums!.times(0).length).toBe(3);
+});
+
+test("no knock is missed or counted twice on slow and fast screens", () => {
+  for (const dt of [1 / 30, 1 / 144, 2 / 30]) {
+    const w = make(), to = (a: number) => { void w.hub.runForDegrees("A", a - (w.hub.angles().A ?? 0), 1000, fast); for (let t = 0; t < 0.3; t += dt) w.frame(dt); };
+    for (let k = 0; k < 6; k++) { to(30); to(-4); }
+    expect(w.drums!.times(0).length).toBe(6);
+  }
+});
+
+test("every knock is heard once, with the sound of its drum", () => {
+  const w = make(), heard: number[] = [];
+  w.hub.knock = f => { heard.push(f); };
+  turn(w, "A", 30); turn(w, "A", -4); turn(w, "E", -30); turn(w, "E", 4);
+  expect(heard).toEqual([130, 620]);
+});
+
+test("a stick is stopped by other things, but not by its own drum", () => {
+  const reach = (tag?: string) => {
+    const project = tag ? { ...drummer, drums: drummer.drums!.map((d, i) => (i ? d : { ...d, on: drummer.drums![1].on })) } : drummer;
+    const w = new World(project, drummer.steps.length - 1, { atStart: true, solid: true });
+    turn(w, "A", 30); turn(w, "A", -6);
+    return w.hub.angles().A!;
+  };
+  expect(reach()).toBeCloseTo(-6, 0);
+  expect(reach("another drum")).toBeGreaterThan(-5.5);
+});
+
+test("the strip moves with a program and stands still after it", () => {
+  const w = make(), strip = w.drums!, drawn = () => renderToStaticMarkup(createElement(Score, { world: w }));
+  turn(w, "A", 30); turn(w, "A", -4); turn(w, "A", 30);
+  const first = strip.now, picture = drawn();
+  expect(picture).toContain("<circle");
+  expect(first).toBeGreaterThan(0.1);
+  run(w, 1);
+  expect(strip.now).toBe(first); // the clock goes on, the strip doesn't
+  expect(drawn()).toBe(picture);
+  expect(w.hub.time).toBeGreaterThan(first + 1);
+  turn(w, "A", -4);
+  expect(strip.now).toBeGreaterThan(first + 1);
 });
 
 test("a stick moved by hand makes no knock", () => {

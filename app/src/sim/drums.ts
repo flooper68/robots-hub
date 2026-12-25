@@ -1,5 +1,5 @@
 /** Holes from the middle of a stick's tip to the drum: this close is a knock, and this far away it can knock again. */
-const NEAR = 0.6, AWAY = 1.1;
+export const NEAR = 0.6, AWAY = 1.1;
 
 /** Counts knocks: when a stick comes down on its drum. It has to be lifted before it can knock again. */
 export class Drums {

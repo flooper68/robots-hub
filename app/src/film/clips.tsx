@@ -140,7 +140,7 @@ runloop.run(main())
 `), 0)] },
     { s: 1.6, text: "The left stick knocks twice" },
     { s: 3.6, text: "Both at once: three against two" },
-    { s: 7, text: "It waits for a hand, then plays", acts: [again, { look: at(1, [2.5, 2.6, 1.5], { az: 52, el: -6, over: 0.7 }) }, run(2, 0), then(4.7, "The hand goes: it ends the bar and stops")] },
+    { s: 7, text: "It waits for a hand, then plays", acts: [again, { look: at(0.86, [1, 3.6, 5], { az: 52, el: -6, over: 0.7 }) }, run(2, 0), then(4.7, "The hand goes: it finishes the round and stops")] },
   ], at(1.1, [2.4, 0, 0]), 6.2, () => []),
   robot("stacker", [
     { s: 6.2, text: "Press at the right moment, and the block lands on the tray", acts: [{ readouts: true }, rate(1), run(PROJECTS.find(p => p.id === "stacker")!.programs[1].code.replace("[4, 3, 2, 1, 0]", "[4, 3, 2, 1]"), 0), then(2.7, "A hand puts in the next block"), then(4.7, "Press again at the right moment")] },

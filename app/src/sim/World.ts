@@ -13,7 +13,7 @@ import { Pen } from "./pen";
 import { Rain, type Blade } from "./rain";
 import { Senses } from "./sense";
 import { Loader } from "./loader";
-import { Drums } from "./drums";
+import { AWAY, Drums } from "./drums";
 import { Toast } from "./toast";
 
 /** Distance sensor limits, like the real one. */
@@ -141,7 +141,9 @@ export class World {
     if (!this.drums || !this.atWork) return;
     const list = this.project.drums!, far = list.map(d => {
       const p = new THREE.Vector3(...d.tip).applyMatrix4(placementMatrix(this.project.placements[d.by])).applyMatrix4(this.bodyMatrix(this.mech.bodyOf.get(`${d.by}:main`) ?? this.mech.root));
-      return p.distanceTo(new THREE.Vector3(...d.at).applyMatrix4(this.bodyMatrix(this.mech.root)));
+      const at = new THREE.Vector3(...d.at).applyMatrix4(this.bodyMatrix(this.mech.root)), far = p.distanceTo(at);
+      // nothing stops a stick, so it can go through its drum: down there it isn't lifted, and the way back up is no knock
+      return p.y < at.y ? Math.min(far, AWAY) : far;
     });
     for (const i of this.drums.step(this.hub.time, far)) this.hub.knock(list[i].tone);
   }

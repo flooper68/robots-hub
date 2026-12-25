@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { World } from "../sim/World";
 
 /** How many seconds back the strip shows. */
-const SPAN = 4, W = 260, ROW = 22, LEFT = 52, END = W - 12;
+const SPAN = 4, W = 260, ROW = 22, LEFT = 60, END = W - 12;
 
 /** The knocks of the last seconds, a row for each drum. They come in on the right and move left, so what was at the same time is one above the other. */
 export function Score({ world }: { world: World }) {

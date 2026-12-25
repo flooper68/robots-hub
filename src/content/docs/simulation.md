@@ -80,7 +80,7 @@ The [turtle](/app/#/robot/turtle)'s pen draws a line wherever its tip goes. Ever
 
 The cat and the hand at the [burglar alarm](/app/#/robot/alarm) follow a fixed path. The hand pulls back when a moving part of the robot touches it, and takes a biscuit when nothing does. The cats at the [sliding door](/app/#/robot/door) follow a fixed path too, and one that a door touches runs back. For the sensor they are all plain boxes. A real cat is soft, and its fur may send back too little sound for the sensor to notice it.
 
-At the [drummer](/app/#/robot/drummer) a knock counts when a stick comes down on its drum after it was lifted, while a program is at work. A slow touch counts as much as a hard one. The two sounds are made by the browser: a low one for the tyre and a high one for the beam. Your drummer will sound different.
+At the [drummer](/app/#/robot/drummer) a knock counts when a stick comes down on its drum, or to within about a millimetre of it, after it was lifted, while a program is at work. A slow touch counts as much as a hard one. The two sounds are made by the browser: a low one for the tyre and a high one for the beam. Your drummer will sound different.
 
 The bread in the [toaster](/app/#/robot/toaster) browns while a program is at work and the slice is down. It is golden after 3 seconds, dark after 7 and burnt after 10. Real bread takes a few minutes. We made those numbers up, and there is no heat in the simulator. A visitor's finger presses the button, unless you press it yourself on the page.
 
