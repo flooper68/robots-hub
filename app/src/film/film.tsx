@@ -34,18 +34,18 @@ const at = (m: { from: number; to: number; start: number; over: number; steady?:
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 // --- the model on the set ------------------------------------------------------------
-interface Set3D { key: string; project: Project; world: World; mech?: Mechanism; model?: Model; camera: { pos: V3; target: V3 }; ready: boolean; ball: THREE.Sphere | null; /** Measure nothing: look at this. */ keep?: THREE.Sphere | null; /** The build step it is shown at, if not finished. */ step?: number; trace: number }
+interface Set3D { key: string; project: Project; world: World; mech?: Mechanism; model?: Model; camera: { pos: V3; target: V3 }; ready: boolean; /** When the physics engine is there: it sets the hub back, so no program may start before. */ arrives?: Promise<void>; ball: THREE.Sphere | null; /** Measure nothing: look at this. */ keep?: THREE.Sphere | null; /** The build step it is shown at, if not finished. */ step?: number; trace: number }
 function place(show: string, step?: number): Set3D {
   const [kind, id] = show.split(":");
   if (kind === "mech") {
     const mech = mechanismById(id)!, model = modelOf(id)!, at = step ?? model.step;
     const set: Set3D = { key: `${show}/${at}`, project: model.project, world: new World(model.project, at, { solid: step === undefined }), mech, model, camera: model.camera, ready: mech.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
-    if (!set.ready) void loadRapier().then(R => { const P = model.project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, dynOptions(mech, model))); set.ready = true; });
+    if (!set.ready) set.arrives = loadRapier().then(R => { const P = model.project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, dynOptions(mech, model))); set.ready = true; });
     return set;
   }
   const project = PROJECTS.find(p => p.id === id)!, at = step ?? programStep(project);
   const set: Set3D = { key: `${show}/${at}`, step, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
-  if (!set.ready) void loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, robotOptions(project))); set.ready = true; });
+  if (!set.ready) set.arrives = loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, robotOptions(project))); set.ready = true; });
   return set;
 }
 /** The placements a tag or a robot's component stands for. */
@@ -279,7 +279,7 @@ function act(a: Act) {
   if (a.program !== undefined && st.set) {
     st.turns.clear();
     const set = st.set, code = typeof a.program === "string" ? a.program : (set.mech?.programs ?? set.project.programs)[a.program].code;
-    st.running = st.starting = true; void runProgram(code, set.world.hub, line => set.world.hub.print(line)).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
+    st.running = st.starting = true; void Promise.resolve(set.arrives).then(() => runProgram(code, set.world.hub, line => set.world.hub.print(line))).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
   }
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];

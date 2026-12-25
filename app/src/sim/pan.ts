@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Project } from "../projects/types";
 import type { Dynamics } from "./dynamics";
 
-/** Seconds a hand takes from the table to the pan or back, how high it lifts above the higher of the two, in holes, and how far above the pan it lets go. */
+/** Seconds a hand takes from the table to the pan or back, how high it lifts above the higher of the two (and above the pan, wherever that swings), in holes, and how far above the pan it lets go. */
 const CARRY = 1, LIFT = 3, DROP = 0.08;
 /** Slower than this, in degrees a second, a visitor takes the scale and its motors to be at rest. */
 const REST = 1.5;
@@ -41,11 +41,11 @@ export class Pan {
     this.rest = reading && !this.hand && !moving && spin < REST ? this.rest + dt : 0;
     if (this.hand) {
       const h = this.hand, t = h.gone = Math.min(CARRY, h.gone + dt), s = THREE.MathUtils.smoothstep(t / CARRY, 0, 1);
-      // up first, then over, then down: not through the side of the pan
+      // up first, then over, then down: not through the side of the pan.
       const over = THREE.MathUtils.smoothstep(t / CARRY, 0.25, 0.75), up = THREE.MathUtils.smoothstep(t / CARRY, 0, 0.35), down = THREE.MathUtils.smoothstep(t / CARRY, 0.65, 1);
-      const to = h.home ? this.homes[h.k] : new THREE.Vector3(...place).add(new THREE.Vector3(0, DROP, 0)).applyMatrix4(pan);
+      const there = new THREE.Vector3(...place).add(new THREE.Vector3(0, DROP, 0)).applyMatrix4(pan), to = h.home ? this.homes[h.k] : there;
       const level = new THREE.Quaternion(), end = h.home ? level : new THREE.Quaternion().setFromRotationMatrix(pan);
-      const top = Math.max(h.from.y, to.y) + LIFT;
+      const top = Math.max(h.from.y, to.y, there.y) + LIFT;
       dyn.hold(things[h.k].at, h.from.clone().lerp(to, over).setY(h.from.y + (top - h.from.y) * up + (to.y - top) * down), h.turn.clone().slerp(end, s));
       if (t < CARRY) return;
       dyn.letGo(things[h.k].at);

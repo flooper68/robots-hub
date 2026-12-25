@@ -88,8 +88,9 @@ test("a new start puts everything back, also what is in the hand, and visitors b
 }, 30000);
 test("the hand carries things over the side of the tray, not through it", () => {
   const w = make(), tray = scale.pan!.on, body = w.mech.bodyOf.get(`${tray}:main`)!, place = new Vector3(...scale.pan!.place);
-  turn(w, 33);
-  for (const k of [0, 1, 2]) for (const want of [k, null]) {
+  // each thing goes on when the empty scale is level, and comes off when it is level with that thing
+  for (const [k, off] of [[0, 13], [1, -21], [2, 3]]) for (const [want, arm] of [[k, 33], [null, off], [k, 0], [null, 0]] as [number | null, number][]) {
+    turn(w, arm); run(w, 3);
     w.pan!.put(want);
     run(w, 1.2, () => {
       // from the place on the tray, as the tray stands now: the block is 4 wide, the tray 5 by 11 with its rails
