@@ -21,6 +21,16 @@
    "motors": 1
   },
   {
+   "id": "pirateship",
+   "name": "Pirate ship",
+   "about": "A ship on a swing. The motor gives it only small nudges, but in the right rhythm they add up.",
+   "level": "Beginner",
+   "time": "about 30 min",
+   "parts": 42,
+   "steps": 7,
+   "motors": 1
+  },
+  {
    "id": "uselessbox",
    "name": "Useless box",
    "about": "Its only job is to be off. Flip the lever, and an arm comes over and flips it back.",

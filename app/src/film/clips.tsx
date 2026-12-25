@@ -111,6 +111,10 @@ runloop.run(main())
     { s: 6, text: "It turns round the pen: sharp corners", acts: [{ wait: 1.2, look: at(0.44, [9, 0, 3], { still: true, el: 58, az: 37, over: 0.8 }) }, rate(1.5, 2)] },
     { s: 4, text: "Five lines, five corners: a star" },
   ], at(0.95, [-2, 2, 0], { az: -25 }), 9.8),
+  robot("pirateship", [
+    { s: 5.6, text: "Small nudges in step make the ship swing higher", label: { tag: "lbeam@4", hole: [0, 3, 5.8], text: "The motor nudges here", by: [-270, 20] }, acts: [{ readouts: true }, run(0, 0.2), { wait: 2.2, unlabel: true }] },
+    { s: 4.2, text: "The same nudges, but too fast: the ship hardly swings", label: { tag: "lbeam@4", hole: [0, 3, 5.8], text: "The motor nudges here", by: [-270, 20] }, acts: [again, run(1, 0.2), { wait: 2.2, unlabel: true }] },
+  ], at(1.04, [0, -0.2, 0]), 4.75, w => [{ k: "Swings up to", v: PROJECTS.find(p => p.id === "pirateship")!.readouts!(w).find(r => r.label === "Swings up to")!.value, c: "out" }]),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop
