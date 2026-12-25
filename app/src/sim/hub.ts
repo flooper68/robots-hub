@@ -150,7 +150,7 @@ export class SimHub {
   // --- motor ---------------------------------------------------------------
   private limit(port: Port, v: number) { const top = this.devices.fastest?.(port) ?? 1110; return Math.max(-top, Math.min(top, v)); }
   /** Already turning, it goes on from the speed it has. */
-  run(port: Port, velocity: number, r: Ramp = {}) { const m = this.m(port); this.finish(m); m.told = true; m.mode = "run"; m.speed = this.limit(port, velocity); m.acc = m.dec = ramp(r.acc); }
+  run(port: Port, velocity: number, r: Ramp = {}) { const m = this.m(port); this.finish(m); m.told = true; m.stalledFor = 0; m.mode = "run"; m.speed = this.limit(port, velocity); m.acc = m.dec = ramp(r.acc); }
   stop(port: Port) { const m = this.m(port); this.finish(m); m.v = 0; }
   runForDegrees(port: Port, degrees: number, velocity = DEFAULT_SPEED, r: Ramp = {}) {
     const m = this.m(port);
@@ -173,7 +173,7 @@ export class SimHub {
   private toTarget(port: Port, target: number, speed: number, r: Ramp) {
     const m = this.m(port);
     this.finish(m);
-    m.told = true; m.mode = "target"; m.late = 0; m.target = target; m.speed = this.limit(port, speed || DEFAULT_SPEED); m.acc = ramp(r.acc); m.dec = ramp(r.dec);
+    m.told = true; m.stalledFor = 0; m.mode = "target"; m.late = 0; m.target = target; m.speed = this.limit(port, speed || DEFAULT_SPEED); m.acc = ramp(r.acc); m.dec = ramp(r.dec);
     this.asked++;
     return new Promise<void>(res => { m.done = res; });
   }

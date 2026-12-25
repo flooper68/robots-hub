@@ -109,5 +109,10 @@ test("a slow motor that is blocked gives up, whatever the length of a step", asy
     while (w.hub.time - from < 0.7 && !over) { w.tick(1 / hz); await Promise.resolve(); }
     expect(over).toBe(true);
     expect(w.hub.angles().A!).toBeGreaterThan(-60);
+    // however long it was blocked, it turns back when it is told to
+    w.hub.run("A", -60); for (let i = 0; i < hz / 2; i++) w.tick(1 / hz);
+    const shut = w.hub.angles().A!;
+    void w.hub.runForDegrees("A", 20, 60); for (let i = 0; i < hz / 2; i++) w.tick(1 / hz);
+    expect(w.hub.angles().A! - shut).toBeGreaterThan(18);
   }
 });
