@@ -16,6 +16,7 @@ import { Loader } from "./loader";
 import { Pan } from "./pan";
 import { Pusher } from "./pusher";
 import { AWAY, Drums } from "./drums";
+import { Tiles } from "./tiles";
 import { Toast } from "./toast";
 
 /** Distance sensor limits, like the real one. */
@@ -72,7 +73,7 @@ export class World {
     });
     this.hub = new SimHub({ motors, coasts: port => !!project.coasts?.includes(port), read: port => { this.asked.set(port, this.hub.time); const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => { this.leaned = this.hub.time; return this.tilt(); } });
     const here = (i: number) => project.placements[i].step <= step;
-    this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? undefined : null));
+    this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? this.tiles?.colour(i) : null));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
     if (opts.solid) this.collider = new Collider(this.mech, project.placements, i => project.placements[i].step <= step, project.drums?.map(d => [d.by, d.on]));
     this.setBoxes(this.solidBoxes(here));
@@ -87,6 +88,7 @@ export class World {
     if (project.pan) this.pan = new Pan(project.pan);
     if (project.push) this.pusher = new Pusher(project.push);
     if (project.passers) this.passers = new Passers(project.passers);
+    if (project.tiles) this.tiles = new Tiles(project.tiles);
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
@@ -133,6 +135,9 @@ export class World {
     const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix());
     this.pen.to(p.x, p.z);
   }
+
+  /** Coloured tiles on the floor. */
+  tiles: Tiles | null = null;
 
   /** Somebody who puts in the next block. */
   loader: Loader | null = null;

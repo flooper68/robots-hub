@@ -271,6 +271,16 @@
    "motors": 2
   },
   {
+   "id": "treasure",
+   "name": "Treasure hunter",
+   "about": "Coloured tiles on the floor tell it where to turn. What each colour means is up to your program, and with other rules it finds another treasure.",
+   "level": "Intermediate",
+   "time": "about 55 min",
+   "parts": 81,
+   "steps": 11,
+   "motors": 3
+  },
+  {
    "id": "frog",
    "name": "Hungry frog",
    "about": "Its mouth snaps shut when a fly comes near. It eats the green ones and lets the red ones go.",

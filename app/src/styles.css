@@ -229,6 +229,12 @@ input[type="range"] { accent-color: var(--blue); }
 .cardbuttons button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .cardbuttons button[aria-pressed="true"] { border-color: var(--text, #1b1d20); background: #f2f2f0; }
 .cardbuttons i { width: 16px; height: 11px; border-radius: 2px; }
+.cardbuttons.tiles { flex-direction: column; align-items: stretch; padding: 8px; }
+.cardbuttons.tiles > span { margin: 0; }
+.cardbuttons.tiles > div { display: grid; gap: 4px; justify-content: center; }
+.cardbuttons.tiles > div button { width: 24px; height: 24px; padding: 0; border-radius: 4px; }
+.cardbuttons.tiles > button { justify-content: center; }
+.cardbuttons button:disabled { color: var(--muted); }
 /* four buttons fit side by side on a phone */
 @media (max-width: 640px) { .cardbuttons { gap: 4px; padding: 6px; } .cardbuttons button { gap: 4px; padding: 0 7px; } .cardbuttons i { width: 10px; } }
 .goalcard { position: absolute; left: 14px; top: 12px; width: 280px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 4px; z-index: 2; }

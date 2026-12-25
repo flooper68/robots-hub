@@ -313,7 +313,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
           <Split id="code:out" dir="v" initial={232} min={110} max={640} hidden={!showOut}>
           <div style={{ flex: 1, position: "relative", background: "var(--canvas)", minHeight: 0 }}>
             <div className="viewport">
-              <Stage camera={bench.camera} resetKey="code" shadowAt={project.programCamera?.target}>
+              <Stage camera={bench.camera} resetKey="code" shadowAt={project.programCamera?.middle ?? project.programCamera?.target}>
                   <ModelView world={world} showProps={bench.props} highlight={false} />
                   <WorldTicker world={world} speed={+speed} />
                   <Watcher world={world} stats={stats} />
@@ -326,6 +326,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               <LiveGraph world={world} />
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
+              {project.tiles && <TileButtons world={world} tiles={project.tiles} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
               {project.push && <PushButtons world={world} push={project.push} />}
@@ -484,6 +485,20 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
       {cards.list.map((c, k) => (
         <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k && !cards.tap ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}
+    </div>
+  );
+}
+
+/** The tiles on the floor as a small map. A press lays the next colour at that place. */
+function TileButtons({ world, tiles }: { world: World; tiles: NonNullable<Project["tiles"]> }) {
+  const [, draw] = useState(0), t = world.tiles!, change = (what: () => void) => { what(); draw(n => n + 1); };
+  return (
+    <div className="cardbuttons tiles" role="group" aria-label={tiles.ask}>
+      <span>{tiles.ask}</span>
+      <div style={{ gridTemplateColumns: `repeat(${tiles.across}, auto)` }}>
+        {t.now.map((k, i) => { const what = k === null ? "empty" : tiles.kinds[k].name; return <button key={i} title={what} aria-label={`Row ${Math.floor(i / tiles.across) + 1}, place ${(i % tiles.across) + 1}: ${what}`} onClick={() => change(() => t.next(i))} style={{ background: k === null ? undefined : tiles.kinds[k].color }} />; })}
+      </div>
+      <button disabled={!t.moved} onClick={() => change(() => t.back())}>Put back</button>
     </div>
   );
 }

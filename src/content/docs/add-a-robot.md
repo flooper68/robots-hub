@@ -48,6 +48,7 @@ export default nodder;
 - `mistakes`, in a program, says that its code is broken on purpose: for each mistake what goes wrong, where to look and what belongs there. The check then mends them and looks whether the program reaches its goal. `cart.ts` has an example.
 - `lever` lets somebody flip a lever that stands on a motor. The program reads the motor's angle, and another part can push the lever back. `uselessbox.ts` has an example.
 - `cards` lets somebody hold coloured cards in front of a colour sensor: which cards there are, and when a visitor comes with one. `barrier.ts` has an example. A card can have a picture of a rock, a sheet of paper or scissors on the side that faces you, as in `rps.ts`. With a finger in place of the card, it presses a force sensor, as in `toaster.ts`.
+- `tiles` lays coloured tiles on the floor in rows, for a colour sensor that looks down. Visitors can change the colour at each place. `treasure.ts` has an example.
 
 ## 2. Describe it
 

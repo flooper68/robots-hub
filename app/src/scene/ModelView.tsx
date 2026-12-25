@@ -156,6 +156,15 @@ function HeldCard({ world, p, index }: { world: World; p: Placement; index: numb
   return <group ref={group}>{no !== null && <Placed p={{ ...p, args: { ...p.args, color: list[no].color, ...(list[no].sign && { sign: list[no].sign }) } }} index={index} />}</group>;
 }
 
+/** A tile on the floor in the colour that lies there now. An empty place has a thin outline. */
+function LaidTile({ world, p, index }: { world: World; p: Placement; index: number }) {
+  const [color, setColor] = useState(world.tiles?.colour(index));
+  useFrame(() => { const now = world.tiles?.colour(index); if (now !== color) setColor(now); });
+  if (color) return <Placed p={{ ...p, args: { ...p.args, color } }} index={index} />;
+  const { x, z } = p.args as { x: number; z: number }, [px, py, pz] = p.pos, line = (dx: number, dz: number, w: number, d: number) => <Placed key={`${dx},${dz}`} p={{ ...p, pos: [px + dx, py, pz + dz], args: { x: w, z: d, color: "#d6d5cf" } }} index={index} />;
+  return <>{[-1, 1].flatMap(s => [line((s * (x - 0.3)) / 2, 0, 0.3, z), line(0, (s * (z - 0.3)) / 2, x, 0.3)])}</>;
+}
+
 /** Somebody who comes past, or what they take away: drawn while it is there. */
 function Passing({ world, p, index }: { world: World; p: Placement; index: number }) {
   const group = useRef<THREE.Group>(null);
@@ -330,7 +339,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
       {showProps && props.filter(x => !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
-          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
+          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}
