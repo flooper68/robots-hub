@@ -148,6 +148,33 @@ export function Cat({ x, y, z, color }: { x: number; y: number; z: number; color
   );
 }
 
+/** A wooden peg person who looks along +x, as big as a block. */
+export function Person({ x, y, color }: { x: number; y: number; color?: string }) {
+  const coat = useMat(color ?? PLASTIC.blue, "matte"), wood = useMat("#ecc89a", "matte"), dark = useMat("#2b2f31", "matte"), r = x / 2, head = r * 0.86, neck = y / 2 - 2 * head;
+  return (
+    <group>
+      <mesh position={[0, (neck - y / 2) / 2, 0]} material={coat} castShadow><cylinderGeometry args={[r * 0.72, r, neck + y / 2, 32]} /></mesh>
+      <mesh position={[0, y / 2 - head, 0]} material={wood} castShadow><sphereGeometry args={[head, 32, 24]} /></mesh>
+      {[-1, 1].map(s => <mesh key={s} position={[head * 0.9, y / 2 - head * 0.9, s * head * 0.36]} material={dark}><sphereGeometry args={[head * 0.13, 12, 10]} /></mesh>)}
+    </group>
+  );
+}
+
+/** Which of the seven bars are lit in each digit: top, the two on the right, bottom, the two on the left, middle. */
+const BARS = ["111111", "011", "1101101", "1111001", "0110011"];
+/** The sign of a bus stop: a post with a square plate, and the stop's number on both sides (along x). */
+export function StopSign({ y, z, color, no }: { y: number; z: number; color?: string; no: number }) {
+  const post = useMat("#8d9499", "matte"), plate = useMat(color ?? PLASTIC.blue, "matte"), up = y / 2 - z / 2, a = z * 0.17, b = z * 0.3;
+  const bars: [number, number, boolean][] = [[0, b, false], [a, b / 2, true], [a, -b / 2, true], [0, -b, false], [-a, -b / 2, true], [-a, b / 2, true], [0, 0, false]];
+  return (
+    <group>
+      <mesh position={[0, -z / 2, 0]} material={post} castShadow><cylinderGeometry args={[0.18, 0.18, y - z, 12]} /></mesh>
+      <RoundedBox args={[0.4, z, z]} radius={0.15} position={[0, up, 0]} material={plate} castShadow />
+      {[-1, 1].map(s => <group key={s} position={[s * 0.22, up, 0]} rotation={[0, (s * Math.PI) / 2, 0]}>{bars.map(([h, v, tall], i) => BARS[no]?.[i] === "1" && <mesh key={i} position={[h, v, 0]}><planeGeometry args={tall ? [z * 0.09, b + z * 0.09] : [2 * a + z * 0.09, z * 0.09]} /><meshBasicMaterial color="#ffffff" /></mesh>)}</group>)}
+    </group>
+  );
+}
+
 /** A round biscuit with chocolate drops, lying flat. */
 export function Biscuit({ x, y }: { x: number; y: number }) {
   const dough = useMat("#d9a25f", "matte"), drop = useMat("#4a2a18", "matte");

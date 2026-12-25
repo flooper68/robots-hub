@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -46,6 +46,8 @@ export interface RobotDef {
   cards?: Omit<Cards, "at"> & { tag: string };
   /** Coloured tiles on the floor, that somebody can change. `tags`: the `tape` at each place, row by row, the farthest row first. */
   tiles?: Omit<TilesDef, "at"> & { tags: string[] };
+  /** Passengers who get on and off. `tag`: the `block` of scenery that is the passenger. */
+  riders?: Omit<RidersDef, "list"> & { list: (Omit<RidersDef["list"][number], "at"> & { tag: string })[] };
   /** Somebody who comes past: `tag` is the `block` of scenery, `takes` the tag of what they carry off. */
   passers?: Omit<PassersDef, "list"> & { list: (Omit<PasserDef, "at" | "takes"> & { tag: string; takes?: string })[] };
   camera: Project["camera"];
@@ -185,6 +187,7 @@ export function robot(def: RobotDef): Project {
     },
     cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, tap: def.cards.tap, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
     tiles: () => { if (!def.tiles) return undefined; const { tags, ...t } = def.tiles; return { ...t, at: tags.map(tagged) }; },
+    riders: () => def.riders && { ...def.riders, list: def.riders.list.map(({ tag, ...p }) => ({ ...p, at: tagged(tag) })) },
     passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2 },
