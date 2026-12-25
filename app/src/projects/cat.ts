@@ -61,7 +61,7 @@ const moody = (w: World) => {
     if (!number.test(t.before)) return `The lights showed ${lights(t.before)} when touch ${k + 1} came, not a number.`;
     const was = +t.before, hard = t.felt >= HARD, want = hard ? Math.max(was - 3, 0) : Math.min(was + 2, 9), name = hard ? "hard poke" : "gentle stroke";
     if (was < 0 || was > 9) return `The mood was ${was} when touch ${k + 1} came. It has to stay between 0 and 9.`;
-    if (want === was) { if (+next > 9 || +next < 0) return `The mood was ${was} when a ${name} came, and the lights showed ${next} next. It has to stay between 0 and 9.`; }
+    if (want === was) { if (next !== undefined && number.test(next) && +next !== was - 1) return `The mood was ${was} when a ${name} came. It should stay ${was}, and the lights showed ${next} next.${hasty(t) ? ` ${HASTE(t)}` : ""}`; }
     else if (texts.shift() !== `${want}`) return `The mood was ${was} when a ${name} came. The lights should show ${want} next, and they showed ${next === undefined ? "nothing new" : lights(next)}.${hasty(t) ? ` ${HASTE(t)}` : ""}`;
     const wrong = falls(`${want}`, texts);
     if (wrong) return wrong;

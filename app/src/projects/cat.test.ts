@@ -82,6 +82,10 @@ test("a program that measures too early is told so", () => {
   touch(w, STROKE); expect(touches(w)[3].felt).toBeCloseTo(3, 1);
   // nor is that of one the program never saw
   w.passers!.send(POKE); run(w, 2); expect(touches(w)).toHaveLength(4); expect(touches(w)[3].felt).toBeCloseTo(3, 1);
+  // also when it is the same hand again: this poke is read only while it lets go
+  const v = make(); let peak = 0; v.passers!.send(POKE); while (!(peak > 8 && v.force("E") < 5)) { v.frame(1 / 240); peak = Math.max(peak, v.force("E")); }
+  void v.hub.sleep(50); v.hub.force("E"); run(v, 1); const felt = touches(v)[0].felt; expect(felt).toBeLessThan(6);
+  v.passers!.send(POKE); run(v, 2); expect(touches(v)[0].felt).toBe(felt);
 });
 
 /** A cat whose lights show these numbers: first alone, then after each touch. */
@@ -129,7 +133,9 @@ test("Moods: jumps at the end and before the first touch are seen, and the words
   expect(end("img:ASLEEP")).toBe("The mood was 4, and then the lights showed a picture, not a number.");
   expect(mood(["5", "3"], [STROKE, "5"], [POKE, "2", "1", "0"])).toBe("Nobody touched the cat, and the mood went from 5 to 3.");
   expect(mood(["img:HAPPY", "5"], [STROKE, "7"], [POKE, "4", "3", "2", "1", "0"])).toBeUndefined();
-  expect(mood(["9"], [STROKE, "11"], [POKE, "8"])).toBe("The mood was 9 when a gentle stroke came, and the lights showed 11 next. It has to stay between 0 and 9.");
+  expect(mood(["9"], [STROKE, "11"], [POKE, "8"])).toBe("The mood was 9 when a gentle stroke came. It should stay 9, and the lights showed 11 next.");
+  expect(mood(["9"], [STROKE, "6"], [POKE, "3"])).toBe("The mood was 9 when a gentle stroke came. It should stay 9, and the lights showed 6 next.");
+  expect(mood(["9"], [STROKE, "8"], [POKE, "5", "4", "3", "2", "1", "0"])).toBeUndefined(); // that is only the time going by
   expect(mood(["12"], [STROKE, "9"], [POKE, "6"])).toBe("The mood was 12 when touch 1 came. It has to stay between 0 and 9.");
 });
 
@@ -141,6 +147,15 @@ test("two hands right after each other are one touch, unless the program has rea
     const t0 = w.hub.time; at(STROKE, t0); at(POKE, t0 + 2.0 - 0.42 + gap); at(POKE, t0 + 4); return touches(w).map(t => Math.round(t.felt));
   };
   expect(pair(0.05, true)).toEqual([3, 8]); expect(pair(0.05, false)).toEqual([8]); expect(pair(0.3, false)).toEqual([3, 8]);
+});
+
+test("a second hand that lands while the cat answers the first doesn't change what that one was", () => {
+  const w = make(); w.passers!.send(STROKE); run(w, 1.3, looks(w)); expect(touches(w)).toHaveLength(1);
+  w.passers!.send(POKE); knead(w); expect(touches(w)).toHaveLength(1); expect(touches(w)[0].felt).toBeCloseTo(3, 1);
+  // but a poke that the program does read, on top of the stroke, makes it a hard touch
+  const v = make(); v.passers!.send(STROKE); run(v, 1.3, looks(v)); v.passers!.send(POKE); run(v, 1, looks(v)); expect(touches(v)[0].felt).toBeCloseTo(8.4, 1);
+  // and the next touch starts anew
+  v.passers!.reset(); v.passers!.send(POKE); let seen = false; run(v, 1.5, () => { if (!seen) { if (!v.hub.busy) void v.hub.sleep(50); seen = v.hub.force("E") > 0; } }); expect(touches(v)[0].felt).toBeCloseTo(8.4, 1);
 });
 
 test("the next visitor waits until the sensor is free, also when both are late", () => {

@@ -8,7 +8,7 @@ export interface Touch {
   who: number;
   /** The strongest push that the program read, in newtons. */
   most: number;
-  /** The strongest push there was from then until the hand let go, read or not. */
+  /** The strongest push there was from then until the hand let go, read or not. If a second hand came meanwhile, only what was read. */
   felt: number;
   /** What was on the hub's lights when the program noticed it, and everything since. */
   before: string; shown: string[];
@@ -43,11 +43,13 @@ export class Passers {
   private newtons = 0;
   private saw = "";
   private away = 0;
+  /** A second hand has come while the first was still there. */
+  private other = false;
   private was: Record<string, number> = {};
 
   constructor(private def: PassersDef) { this.trips = def.list.map(() => null); }
 
-  reset() { this.trips.fill(null); this.next = 0; this.own = false; this.took.clear(); this.turned.clear(); this.left = []; this.touches = []; this.first = []; this.touching = false; this.newtons = 0; this.saw = ""; this.away = 0; this.was = {}; }
+  reset() { this.trips.fill(null); this.next = 0; this.own = false; this.took.clear(); this.turned.clear(); this.left = []; this.touches = []; this.first = []; this.touching = false; this.newtons = 0; this.saw = ""; this.away = 0; this.other = false; this.was = {}; }
   /** Sent by hand. The visits stop until the next start. Nothing happens when they are already there. */
   send(who: number) { if (this.start(who)) this.own = true; }
   there(who: number) { return this.trips[who] !== null; }
@@ -97,14 +99,15 @@ export class Passers {
   feel(dt: number, now: number, shows: string, angles: Record<string, number>) {
     const read = this.newtons; this.newtons = 0;
     const note = (text: string) => { const t = this.touches.at(-1), all = t ? t.shown : this.first; if (text !== (all.at(-1) ?? t?.before ?? "")) all.push(text); };
-    if (read > 0 && !this.touching) { note(this.saw); this.touching = true; this.touches.push({ who: this.trips.findIndex(t => t), most: 0, felt: 0, before: this.saw, shown: [], moved: {} }); }
+    if (read > 0 && !this.touching) { note(this.saw); this.touching = true; this.other = this.trips.filter(t => t).length > 1; this.touches.push({ who: this.trips.findIndex(t => t), most: 0, felt: 0, before: this.saw, shown: [], moved: {} }); }
     // two hands with less than this between them are one touch, unless the program has read the gap
     this.away = now > 0 ? 0 : this.away + dt; if (this.away > GAP) this.touching = false;
     note(shows);
     const last = this.touches.at(-1);
     if (last) {
       last.most = Math.max(last.most, read);
-      if (this.touching) last.felt = Math.max(last.felt, now, read);
+      if (this.trips.some((t, who) => t && who !== last.who)) this.other = true;
+      if (this.touching) last.felt = Math.max(last.felt, read, this.other ? 0 : now); // the program may be busy with its answer when the second one lands
       for (const [p, a] of Object.entries(angles)) last.moved[p] = (last.moved[p] ?? 0) + Math.abs(a - (this.was[p] ?? a));
     }
     this.was = { ...angles };
