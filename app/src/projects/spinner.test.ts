@@ -38,6 +38,21 @@ test("the card and the line on it turn with the wheel", () => {
   expect(Math.abs(side.x)).toBeLessThan(0.02); expect(Math.abs(side.z)).toBeCloseTo(1, 2);
 });
 
+test("at every moment the end of the line is under the pen, and the card turns the same way round as its motor", () => {
+  const w = make(), { at, paper } = spinner.pen!, tip = new THREE.Vector3(...spinner.placements[at].pos);
+  const body = (part: string) => w.bodyMatrix(w.mech.bodyOf.get(`${spinner.placements.findIndex(p => p.part === part)}:main`)!), side = (m: THREE.Matrix4) => new THREE.Vector3(1, 0, 0).transformDirection(m);
+  w.hub.run("E", 100); w.hub.run("A", 330);
+  for (let i = 0; i < 200; i++) {
+    w.tick(1 / 60);
+    const end = w.pen!.points.at(-1)!, line = new THREE.Vector3(end.x, tip.y, end.y).applyMatrix4(w.paperMatrix());
+    expect(line.distanceTo(tip.clone().applyMatrix4(w.propMatrix(at)!))).toBeLessThan(0.001);
+  }
+  // both rotors look up: at the same angle, the wheel with its card and the crank (the first beam) have turned alike
+  w.resetToStart(); w.turnTo("E", 70); w.turnTo("A", 70);
+  expect(side(body("wheel")).distanceTo(side(body("beam")))).toBeLessThan(0.01);
+  expect(side(w.propMatrix(paper!.at)!).distanceTo(side(body("wheel")))).toBeLessThan(0.001);
+});
+
 test("a pen that stands still draws a circle when the card turns", () => {
   const w = make();
   void w.hub.runForDegrees("E", 360, 200); wait(w, 4);

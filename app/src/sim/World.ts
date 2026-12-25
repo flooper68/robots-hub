@@ -136,7 +136,7 @@ export class World {
   paperMatrix() { const { mech, project } = this, on = project.pen?.paper?.on; return on === undefined ? new THREE.Matrix4() : this.bodyMatrix(mech.bodyOf.get(`${on}:main`) ?? mech.root); }
   private draw() {
     if (!this.pen) return;
-    const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix()).applyMatrix4(this.paperMatrix().invert());
+    const p = new THREE.Vector3(...this.project.placements[this.project.pen!.at].pos).applyMatrix4(this.penMatrix()).applyMatrix4(this.paperMatrix().clone().invert());
     this.pen.to(p.x, p.z);
   }
 

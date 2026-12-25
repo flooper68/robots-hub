@@ -159,10 +159,10 @@ runloop.run(main())
     { s: 6, text: "The robot plays alone: a leaning tower · 4 times as fast", acts: [again, rate(4), run(3, 0)] },
   ], at(1.08, [0, 0, 0]), 9.8, w => [{ k: "Tower", v: PROJECTS.find(p => p.id === "stacker")!.readouts!(w).find(r => r.label === "Tower of blocks")!.value, c: "out" }]),
   robot("spinner", [
-    { s: 6.7, text: "One motor turns the card, the other moves the pen", acts: [run(PROJECTS.find(p => p.id === "spinner")!.programs[0].code.replace("SPEED = 60", "SPEED = 90"), 0.2), then(2.7, "Five loops while the card turns once"), then(4.8, "The line ends where it began"), { wait: 4.8, focus: ["card"] }] },
-    { s: 7.3, text: "A new card: seven loops in two turns", acts: [again, { focus: null }, run(PROJECTS.find(p => p.id === "spinner")!.programs[1].code.replace("SPEED = 60", "SPEED = 180"), 0.1), then(2.4, "One turn: the line isn't closed yet"), rate(0, 2.4), { wait: 2.4, focus: ["card"] }, rate(1, 3.6), { wait: 3.6, focus: null }, then(5.6, "Two turns: now it is closed"), { wait: 5.6, focus: ["card"] }] },
-    { s: 5.8, text: "5.61 loops in each turn · 8 times as fast", acts: [again, { focus: null }, rate(8), run(2, 0), then(4.2, "Eight turns, and always a new line"), { wait: 4.2, focus: ["card"] }] },
-  ], at(1.22, [-2.9, 1.75, 0.4], { el: 20 }), 5.8),
+    { s: 6.7, text: "One motor turns the card, the other moves the pen", acts: [run(PROJECTS.find(p => p.id === "spinner")!.programs[0].code.replace("SPEED = 60", "SPEED = 90"), 0.2), then(2.7, "Five loops while the card turns once"), then(4.8, "The line ends where it began"), { wait: 4.8, focus: ["card"] }, { wait: 6.4, focus: null }] },
+    { s: 7.5, text: "A new card: seven loops in two turns", acts: [again, run(PROJECTS.find(p => p.id === "spinner")!.programs[1].code.replace("SPEED = 60", "SPEED = 180"), 0.1), then(2.3, "One turn: the line isn't closed yet"), rate(0, 2.3), { wait: 2.3, focus: ["card"] }, rate(1, 3.7), { wait: 3.7, focus: null }, then(3.7, "The second turn goes between the old loops"), then(5.8, "Two turns: now it is closed"), { wait: 5.8, focus: ["card"] }, { wait: 7.2, focus: null }] },
+    { s: 5.6, text: "5.61 loops in each turn · 8 times as fast", acts: [again, rate(8), run(2, 0), then(4.2, "Eight turns, and always a new line")] },
+  ], at(1.2, [-2.9, 2.2, 0.4], { el: 20 }), 4.65),
   robot("curling", [
     { s: 3.35, text: "A soft push: this curling stone won't get far", acts: [{ readouts: true, graph: { across: "seconds", up: "Speed, cm/s", to: [2, 60], lines: { 6: "soft push", 9: "hard push", 8: "in between" } } }, run(PROJECTS.find(p => p.id === "curling")!.programs[1].code.replace("sleep_ms(1500)", "sleep_ms(300)"), 0), { wait: 0.1, push: 0 }, then(1.3, "Its motor doesn't drive. It measures the speed")] },
     { s: 1.1, text: "Back to the line · 2 times as fast", acts: [rate(2), { push: 3 }] },
