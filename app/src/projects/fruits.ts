@@ -30,7 +30,7 @@ const pulled = (w: World, n: number) => {
 /** The motor put the lever back after the last play. Whoever has pulled it again since then doesn't spoil that. */
 const up = (w: World) => {
   const now = w.hub.angles().B ?? 0;
-  if (w.pulling || w.pulls > (plays(w).at(-1)?.pulls ?? 0)) return undefined;
+  if (w.pulls > (plays(w).at(-1)?.pulls ?? 0)) return undefined;
   return now < -5 ? "The lever is still down." : now > 5 ? "The motor pushed the lever past upright." : undefined;
 };
 

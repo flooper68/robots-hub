@@ -7,13 +7,13 @@ const TURNED = 30;
 
 export interface Play {
   at: number;
-  /** The picture in front on each reel, or null where a reel stopped between two. */
+  /** The picture in front on each reel, or null where a reel stopped between two. A turn of less than 30° afterwards, to put it right, changes this. */
   shown: (string | null)[];
   /** How many degrees each reel turned. */
   turned: number[];
   /** How often a hand had pulled the lever when the reels began to turn. */
   pulls: number;
-  /** The texts on the hub's lights from then until a reel turned again, in order. */
+  /** The texts on the hub's lights from then until a reel had turned by 30° again, in order. */
   said: string[];
 }
 
@@ -46,7 +46,7 @@ export class Reels {
     }
     // until they have turned that far, everything belongs to the play before, also a small turn that puts a reel right
     if (this.turned.some(t => t >= TURNED)) return;
-    this.begun = pulls;
+    if (still) this.begun = pulls;
     const play = this.plays[this.plays.length - 1];
     if (!play) return;
     if (still) play.shown = angles.map(a => this.picture(a));

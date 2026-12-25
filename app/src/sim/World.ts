@@ -331,15 +331,13 @@ export class World {
   // --- a lever for somebody to flip ----------------------------------------------------
   /** How long the lever was on each time, in seconds. The last one still counts while it is on. */
   leverOn: number[] = [];
-  /** How many of those times a hand did it, and not the motor. */
+  /** How often a hand has pulled it, counted from when the hand begins. When the motor turns it over, that is none. */
   pulls = 0;
-  /** A hand is moving the lever now. */
-  get pulling() { return this.flick.pulling; }
-  /** Whether the lever is over on its "on" side now, since when it has been so, when a program last looked, and what the hand is doing to it. */
-  private flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, held: 0 };
+  /** Whether the lever is over on its "on" side now, since when it has been so, when a program last looked, what the hand is doing to it, and how long ago the motor let go. */
+  private flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, rest: 1, held: 0 };
   /** Somebody flips the lever. The visitors stay away until the next start. */
   flip() { this.flick.own = true; this.flick.push = true; }
-  private noLever() { this.leverOn = []; this.pulls = 0; this.flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, held: 0 }; }
+  private noLever() { this.leverOn = []; this.pulls = 0; this.flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, rest: 1, held: 0 }; }
   /** Before a step: the visitor or the hand. Returns the port when nothing holds the lever's motor. */
   private leverBefore(dt: number): string | undefined {
     const l = this.project.lever, m = l && this.hub.motors[l.port as Port];
@@ -347,11 +345,14 @@ export class World {
     if (!l || !m || (this.dyn ? m.told : m.mode !== "idle")) {
       // the motor has taken over from the hand: that pull is done. One asked for since then waits until the motor stands still
       if (this.flick.pulling) this.flick.pulling = this.flick.push = false;
+      this.flick.rest = 0;
       return undefined;
     }
     const f = this.flick, turn = this.leverOn.length;
     if (f.read >= 0 && this.hub.time - f.read < 0.2 && !f.own && !f.on && !f.push && turn < l.visitors.length && this.hub.time - f.since >= l.visitors[turn]) f.push = true;
-    if (f.push) {
+    // nobody grabs a lever in the moment in which the motor lets go of it
+    if ((f.rest += dt) >= 0.2 && f.push) {
+      if (!f.pulling && !f.on) this.pulls++;
       f.pulling = true;
       const d = l.on - m.angle, by = 300 * dt;
       m.angle += Math.max(-by, Math.min(by, d)); f.held = 0.05;
@@ -364,7 +365,7 @@ export class World {
     if (!l || !m) return;
     const now = this.dyn ? this.dyn.at()[l.port] ?? 0 : m.angle, f = this.flick, on = now / l.on > 0.5;
     if (loose) m.angle = now;
-    if (on && !f.on) { this.leverOn.push(0); if (this.dyn || m.mode === "idle") this.pulls++; }
+    if (on && !f.on) this.leverOn.push(0);
     if (on) this.leverOn[this.leverOn.length - 1] += dt;
     if (on !== f.on) { f.on = on; f.since = this.hub.time; }
   }

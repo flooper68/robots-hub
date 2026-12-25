@@ -61,12 +61,16 @@ test("a pull counts for the play that starts after it, and only when a hand did 
   // the lever goes up first, then the reels turn, and the next pull comes while they do
   pull(w); back(w); for (const p of PORTS) turn(w, p, 720); run(w, 0.3); w.flip(); run(w, 2); expect(pulls()).toEqual([1]); expect(w.pulls).toBe(2);
   back(w); play(w, 7, 8, 9); expect(pulls()).toEqual([1, 2]);
+  pull(w); expect(w.pulls).toBe(3); pull(w); expect(w.pulls).toBe(3); // it is down already
   // the motor pulls the lever itself
   const m = make(); void m.hub.runToRelativePosition("B", -70, 400); run(m, 1); expect(lever(m)).toBe(-70); expect(m.leverOn).toHaveLength(1); expect(m.pulls).toBe(0); play(m, 7, 8, 9); expect(check(0, m)).toContain("Play 1 started without the lever");
   // the reels turn first, and the program waits for the lever afterwards
   const r = make(); for (let k = 0; k < 3; k++) { play(r, 7, 8, 9); pull(r); back(r); } expect(check(0, r)).toContain("Play 1 started without the lever");
-  // a hand that has only just begun to pull counts too
-  const e = make(); e.flip(); run(e, 0.07); expect(lever(e)).toBeGreaterThan(-35); expect(lever(e)).toBeLessThan(-10); play(e, 7, 8, 9); expect(e.reels!.plays[0].pulls).toBe(1);
+  // a hand that has only just begun to pull counts too, however fast the reels are
+  const e = make(); e.flip(); run(e, 0.04); expect(lever(e)).toBeGreaterThan(-20); expect(lever(e)).toBeLessThan(-5); PORTS.forEach(p => void e.hub.runForDegrees(p, 420, 1000, { acc: 10000, dec: 10000 })); run(e, 2); expect(e.reels!.plays[0].pulls).toBe(1);
+  // a pull while the motor still puts the lever back belongs to the next play, also when the reels turn at once after that
+  const n = make(); pull(n); void n.hub.runToRelativePosition("B", 0, 400); run(n, 0.1); n.flip(); while (n.hub.motors.B!.mode !== "idle") run(n, 1 / 60); run(n, 0.1); for (const p of PORTS) turn(n, p, 720); run(n, 2.5); back(n); play(n, 7, 8, 9);
+  expect(n.reels!.plays.map(p => p.pulls)).toEqual([1, 2]);
 });
 
 test("a robot that needs the physics engine waits for it with the lever", () => {
