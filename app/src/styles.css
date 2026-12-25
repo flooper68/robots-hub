@@ -213,6 +213,14 @@ input[type="range"] { accent-color: var(--blue); }
 .matrix.lights { display: grid; grid-template-columns: repeat(5, 7px); gap: 2px; }
 .matrix.lights i { width: 7px; height: 7px; border-radius: 1.5px; background: #ff9a3d; }
 .handson { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 2; }
+.score { width: 260px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+/* on a phone the strip goes to the top, where it doesn't cover the drums; between it and the buttons the model can still be dragged */
+@media (max-width: 640px) {
+  .handson:has(.score) { top: 12px; justify-content: flex-end; pointer-events: none; }
+  .handson:has(.score) > * { pointer-events: auto; }
+  .handson .score { width: 190px; margin-bottom: auto; font-size: 15px; }
+}
+.score text { fill: var(--muted); } .score line { stroke: var(--line); stroke-width: 1.5; }
 .cardbuttons { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; z-index: 2; }
 .cardbuttons > span { color: var(--muted); margin-right: 4px; }
 .cardbuttons button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }

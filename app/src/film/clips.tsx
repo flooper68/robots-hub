@@ -115,6 +115,33 @@ runloop.run(main())
     { s: 5.6, text: "Small nudges in step make the ship swing higher", label: { tag: "lbeam@4", hole: [0, 3, 5.8], text: "The motor nudges here", by: [-270, 20] }, acts: [{ readouts: true }, run(0, 0.2), { wait: 2.2, unlabel: true }] },
     { s: 4.2, text: "The same nudges, but too fast: the ship hardly swings", label: { tag: "lbeam@4", hole: [0, 3, 5.8], text: "The motor nudges here", by: [-270, 20] }, acts: [again, run(1, 0.2), { wait: 2.2, unlabel: true }] },
   ], at(1.04, [0, -0.2, 0]), 4.75, w => [{ k: "Swings up to", v: PROJECTS.find(p => p.id === "pirateship")!.readouts!(w).find(r => r.label === "Swings up to")!.value, c: "out" }]),
+  robot("drummer", [
+    { s: 2.1, text: "The right stick knocks three times", acts: [{ readouts: true }, run(PROJECTS.find(p => p.id === "drummer")!.programs[1].code.replace(/async def bar[^]*$/, `async def bar(drum, side):
+    for count in range(6):
+        light_matrix.write(str(count + 1))
+        if drum and count % 2 == 0:
+            right(DOWN)
+        if side and count % 3 == 0:
+            left(DOWN)
+        await runloop.sleep_ms(COUNT // 2)
+        right(UP)
+        left(UP)
+        await runloop.sleep_ms(COUNT // 2)
+
+async def main():
+    right(UP)
+    await left(UP)
+    await runloop.sleep_ms(150)
+    await bar(True, False)
+    await bar(False, True)
+    await bar(True, True)
+    await bar(True, True)
+runloop.run(main())
+`), 0)] },
+    { s: 1.6, text: "The left stick knocks twice" },
+    { s: 3.6, text: "Both at once: three against two" },
+    { s: 7, text: "It waits for a hand, then plays", acts: [again, { look: at(0.86, [1, 3.6, 5], { az: 52, el: -6, over: 0.7 }) }, run(2, 0), then(4.7, "The hand goes: it finishes the round and stops")] },
+  ], at(1.1, [2.4, 0, 0]), 6.2, () => []),
   robot("stacker", [
     { s: 6.2, text: "Press at the right moment, and the block lands on the tray", acts: [{ readouts: true }, rate(1), run(PROJECTS.find(p => p.id === "stacker")!.programs[1].code.replace("[4, 3, 2, 1, 0]", "[4, 3, 2, 1]"), 0), then(2.7, "A hand puts in the next block"), then(4.7, "Press again at the right moment")] },
     { s: 4.9, text: "The lights draw the tower · 2 times as fast", acts: [rate(2), then(3.6, "Four blocks, and the tower stands")] },

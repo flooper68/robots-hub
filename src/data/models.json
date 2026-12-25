@@ -41,6 +41,16 @@
    "motors": 2
   },
   {
+   "id": "drummer",
+   "name": "Drummer",
+   "about": "One stick knocks three times while the other knocks twice. Hold a hand in front of the drummer's eyes, and it plays for you.",
+   "level": "Beginner+",
+   "time": "about 30 min",
+   "parts": 48,
+   "steps": 7,
+   "motors": 2
+  },
+  {
    "id": "gate",
    "name": "Level-crossing gate",
    "about": "A 20 cm barrier that two wheels hold in balance, and a sensor that opens it for whoever comes.",

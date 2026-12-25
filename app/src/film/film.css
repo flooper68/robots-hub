@@ -7,6 +7,8 @@ html, body, #root { margin: 0; width: 1280px; height: 720px; overflow: hidden; b
 .film .head b { font-weight: 700; } .film .head span { font-weight: 600; color: #5f636b; }
 .film .open { position: absolute; left: 0; bottom: 92px; padding: 26px 44px 30px 48px; background: #18191b; color: #fff; max-width: 860px; border-radius: 0 16px 16px 0; }
 .film .open span { display: block; font-weight: 600; font-size: 24px; color: var(--yellow); margin-bottom: 6px; } .film .open b { display: block; font-weight: 800; font-size: 60px; line-height: 1.02; letter-spacing: -.03em; }
+.film .strip { position: absolute; right: 36px; top: 26px; padding: 8px 14px; border-radius: 12px; background: rgb(255 255 255 / .92); }
+.film .score { width: 480px; display: block; border: 0; background: none; font-size: 12px; } .film .score text { fill: #4a4d53; } .film .score line { stroke: #cfd2d8; stroke-width: 1.5; }
 .film .reads { position: absolute; right: 36px; top: 26px; margin: 0; padding: 8px 18px; border-radius: 12px; background: rgb(255 255 255 / .92); display: grid; grid-template-columns: auto auto; column-gap: 22px; }
 .film .reads dt { font-size: 19px; padding: 5px 0; color: #4a4d53; } .film .reads dd { margin: 0; padding: 5px 0; text-align: right; font: 600 20px/1.35 var(--mono); min-width: 130px; white-space: nowrap; }
 .film svg.lines { position: absolute; inset: 0; width: 1280px; height: 720px; pointer-events: none; }
