@@ -262,6 +262,22 @@ export interface PushDef {
   first: number;
 }
 
+/** A dial on a motor that somebody turns: the lock of a safe. Needs a robot without the physics engine. */
+export interface DialDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** The motor under the dial. A program reads it, and may turn it too. */
+  port: string;
+  /** How many numbers are on the dial, from 0 up, clockwise, evenly spread. 0 is at the motor's zero. */
+  numbers: number;
+  /** What visitors dial, one number after the other. They come while a program reads the motor, and wait at each number until it has read it for `wait` seconds. */
+  visitors: number[]; wait: number;
+  /** Before the first one they wait this long, so that whoever uses the page can turn the dial instead. */
+  first: number;
+  /** The motor of the door, and the angle where it is open. */
+  door: { port: string; open: number };
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -322,6 +338,10 @@ export interface Project {
   coasts?: string[];
   /** Somebody who pushes the robot. */
   push?: PushDef;
+  /** Placements that stop each other: a motor that turns one of them into another stalls. For a robot without the physics engine. */
+  solid?: number[];
+  /** A dial for somebody to turn. */
+  dial?: DialDef;
   /** What the sticks knock on. */
   drums?: DrumDef[];
   /** A lever for somebody to flip. */

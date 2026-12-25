@@ -330,6 +330,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               {project.riders && <RiderButtons world={world} riders={project.riders} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
+              {project.dial && <DialButtons world={world} dial={project.dial} />}
               {project.push && <PushButtons world={world} push={project.push} />}
             </div>
           </div>
@@ -548,6 +549,19 @@ function PushButtons({ world, push }: { world: World; push: NonNullable<Project[
     <div className="cardbuttons" role="group" aria-label={push.ask}>
       <span>{push.ask}</span>
       {push.by.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pusher?.push(k)}><i style={{ background: c.color }} />{c.name}</button>)}
+    </div>
+  );
+}
+
+/** Turn a dial to a number. The buttons stay down until the hand has been there. */
+function DialButtons({ world, dial }: { world: World; dial: NonNullable<Project["dial"]> }) {
+  const [now, setNow] = useState("");
+  useEffect(() => { const t = setInterval(() => setNow(world.dial?.want.join() ?? ""), 60); return () => clearInterval(t); }, [world]);
+  const want = now ? now.split(",").map(Number) : [];
+  return (
+    <div className="cardbuttons digits" role="group" aria-label={dial.ask}>
+      <span>{dial.ask}</span>
+      {Array.from({ length: dial.numbers }, (_, k) => <button key={k} aria-pressed={want.includes(k)} onClick={() => world.dial?.to(k)}>{k}</button>)}
     </div>
   );
 }

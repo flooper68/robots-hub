@@ -161,16 +161,42 @@ export function Person({ x, y, color }: { x: number; y: number; color?: string }
 }
 
 /** Which of the seven bars are lit in each digit: top, the two on the right, bottom, the two on the left, middle. */
-const BARS = ["111111", "011", "1101101", "1111001", "0110011"];
+const BARS = ["111111", "011", "1101101", "1111001", "0110011", "1011011", "1011111", "111", "1111111", "1111011"];
+/** A digit out of bars, upright, facing along z: `a` is half its width and `b` half its height. */
+function Digit({ no, a, b, w, color }: { no: number; a: number; b: number; w: number; color: string }) {
+  const bars: [number, number, boolean][] = [[0, b, false], [a, b / 2, true], [a, -b / 2, true], [0, -b, false], [-a, -b / 2, true], [-a, b / 2, true], [0, 0, false]];
+  return <>{bars.map(([h, v, tall], i) => BARS[no]?.[i] === "1" && <mesh key={i} position={[h, v, 0]}><planeGeometry args={tall ? [w, b + w] : [2 * a + w, w]} /><meshBasicMaterial color={color} /></mesh>)}</>;
+}
+/** A paper ring with the numbers from 0 to `n` − 1, clockwise, 0 at the top. Upright, facing along z, `r` its radius and `hole` that of the hole in it. */
+export function Numbers({ r, hole, n }: { r: number; hole: number; n: number }) {
+  const paper = useMat("#ffffff", "matte"), at = r - 0.45;
+  return (
+    <group>
+      <mesh material={paper} receiveShadow><ringGeometry args={[hole, r, 64]} /></mesh>
+      {Array.from({ length: n }, (_, k) => { const t = (2 * Math.PI * k) / n; return <group key={k} position={[Math.sin(t) * at, Math.cos(t) * at, 0.02]}><Digit no={k} a={0.2} b={0.32} w={0.12} color="#1b1d20" /></group>; })}
+    </group>
+  );
+}
+/** A small wooden chest with a gold clasp, as big as a block. Its front looks along z. */
+export function Chest({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const wood = useMat(color ?? "#a86a3a", "matte"), gold = useMat("#e8b923", "plastic"), low = y - z / 2;
+  return (
+    <group>
+      <RoundedBox args={[x, low, z]} radius={0.1} position={[0, (low - y) / 2, 0]} material={wood} castShadow receiveShadow />
+      <mesh position={[0, low - y / 2, 0]} rotation={[0, 0, Math.PI / 2]} material={wood} castShadow><cylinderGeometry args={[z / 2, z / 2, x, 32, 1, false, 0, Math.PI]} /></mesh>
+      {[-0.36, 0.36].map(k => <group key={k}><mesh position={[k * x, low - y / 2, 0]} rotation={[0, 0, Math.PI / 2]} material={gold}><cylinderGeometry args={[z / 2 + 0.05, z / 2 + 0.05, 0.4, 32, 1, false, 0, Math.PI]} /></mesh><mesh position={[k * x, (low - y) / 2, z / 2 + 0.02]} material={gold}><boxGeometry args={[0.4, low, 0.06]} /></mesh></group>)}
+      <RoundedBox args={[0.9, 1, 0.3]} radius={0.1} position={[0, low - y / 2, z / 2 + 0.05]} material={gold} />
+    </group>
+  );
+}
 /** The sign of a bus stop: a post with a square plate, and the stop's number on both sides (along x). */
 export function StopSign({ y, z, color, no }: { y: number; z: number; color?: string; no: number }) {
   const post = useMat("#8d9499", "matte"), plate = useMat(color ?? PLASTIC.blue, "matte"), up = y / 2 - z / 2, a = z * 0.17, b = z * 0.3;
-  const bars: [number, number, boolean][] = [[0, b, false], [a, b / 2, true], [a, -b / 2, true], [0, -b, false], [-a, -b / 2, true], [-a, b / 2, true], [0, 0, false]];
   return (
     <group>
       <mesh position={[0, -z / 2, 0]} material={post} castShadow><cylinderGeometry args={[0.18, 0.18, y - z, 12]} /></mesh>
       <RoundedBox args={[0.4, z, z]} radius={0.15} position={[0, up, 0]} material={plate} castShadow />
-      {[-1, 1].map(s => <group key={s} position={[s * 0.22, up, 0]} rotation={[0, (s * Math.PI) / 2, 0]}>{bars.map(([h, v, tall], i) => BARS[no]?.[i] === "1" && <mesh key={i} position={[h, v, 0]}><planeGeometry args={tall ? [z * 0.09, b + z * 0.09] : [2 * a + z * 0.09, z * 0.09]} /><meshBasicMaterial color="#ffffff" /></mesh>)}</group>)}
+      {[-1, 1].map(s => <group key={s} position={[s * 0.22, up, 0]} rotation={[0, (s * Math.PI) / 2, 0]}><Digit no={no} a={a} b={b} w={z * 0.09} color="#ffffff" /></group>)}
     </group>
   );
 }

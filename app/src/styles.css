@@ -238,9 +238,12 @@ input[type="range"] { accent-color: var(--blue); }
 .cardbuttons.riders > div button { min-width: 28px; padding: 0 8px; justify-content: center; }
 .cardbuttons.riders > div i { width: 12px; height: 12px; border-radius: 50%; }
 .cardbuttons.riders > div span { color: var(--muted); }
+.cardbuttons.digits { gap: 4px; } .cardbuttons.digits button { min-width: 28px; padding: 0; justify-content: center; }
 .cardbuttons button[aria-disabled="true"] { color: var(--muted); cursor: default; }
 /* four buttons fit side by side on a phone */
 @media (max-width: 640px) { .cardbuttons { gap: 4px; padding: 6px; } .cardbuttons button { gap: 4px; padding: 0 7px; } .cardbuttons i { width: 10px; } }
+/* the ten numbers of a dial share one row across the picture. The words before them only a screen reader still reads, so that they cover less of it */
+@media (max-width: 640px) { .handson:has(.digits) { left: 6px; right: 6px; bottom: 6px; } .cardbuttons.digits { align-self: stretch; gap: 3px; padding: 4px; } .cardbuttons.digits > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cardbuttons.digits button { flex: 1; min-width: 0; } }
 /* three passengers and "Put back" fit in one row, without the words before them, which only a screen reader still reads. They come back above the row when a choice counts from the next run */
 @media (max-width: 640px) { .handson:has(.riders) { left: 6px; right: 6px; bottom: 6px; } .cardbuttons.riders { flex-wrap: wrap; } .cardbuttons.riders:not(.later) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cardbuttons.riders.later > span { flex-basis: 100%; } .cardbuttons.riders button { white-space: nowrap; font-size: 12px; } .cardbuttons.riders > div { gap: 3px; margin-right: 4px; } .cardbuttons.riders > div button { min-width: 24px; padding: 0 5px; } }
 /* on a short phone the map stands alone in one corner, and its button in the other, so that they cover little */
