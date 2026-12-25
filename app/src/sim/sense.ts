@@ -75,7 +75,7 @@ export function rayShape(s: Shape, o: THREE.Vector3, d: THREE.Vector3): number {
 function wayOut(s: Shape, q: THREE.Vector3, d: THREE.Vector3, up: THREE.Vector3): { deep: number; n: THREE.Vector3 } | null {
   const p = q.clone().sub(s.c);
   if (s.kind === "sphere") { const r = p.length(); return r < s.r && r > 1e-6 ? { deep: s.r - r, n: p.divideScalar(r) } : null; }
-  if (s.kind === "cyl" || Math.abs(p.x) >= s.h.x || Math.abs(p.y) >= s.h.y || Math.abs(p.z) >= s.h.z) return null; // a bumper feels no ball and no round card
+  if (s.kind === "cyl" || Math.abs(p.x) >= s.h.x || Math.abs(p.y) >= s.h.y || Math.abs(p.z) >= s.h.z) return null; // a bumper doesn't feel a round card
   let best: { deep: number; n: THREE.Vector3 } | null = null, least = Infinity;
   for (const k of ["x", "y", "z"] as const) for (const side of [-1, 1]) {
     if (Math.abs(up[k]) > 0.72 || side * d[k] > 0.3) continue;

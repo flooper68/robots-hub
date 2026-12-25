@@ -24,8 +24,11 @@ test("the door can't open while the bolt is in front of it", () => {
 });
 
 test("a motor that is held up has only turned as far as it got", () => {
-  const w = make(); void w.hub.runForDegrees("B", -900, 300); run(w, 4);
-  expect(Math.abs(w.hub.angles().B!)).toBeLessThan(6); expect(w.hub.gone().B).toBeLessThan(12);
+  // also when it turns slowly, and takes several steps to get half a degree ahead
+  for (const speed of [300, 30]) {
+    const w = make(); w.hub.run("B", -speed); run(w, 10);
+    expect(Math.abs(w.hub.angles().B!)).toBeLessThan(6); expect(w.hub.gone().B).toBeLessThan(6);
+  }
   const free = make(); open(free); expect(free.hub.gone().B).toBeCloseTo(90, 0);
 });
 

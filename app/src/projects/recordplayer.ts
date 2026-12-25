@@ -42,13 +42,14 @@ const played = (w: World, rings: (typeof OUTER)[]) => {
     if (other) return `Note ${i + 1} belongs to a ${colour} brick, and it sounded like a ${NOTES[other[0]].colour} one.`;
     tone.set(kind, b.freq);
   }
-  // how long one place lasts, from each note to the next one: the same all through a ring. Two bricks side by side say it best
+  // how long one place lasts, from each note to the next one: the same all through a ring. Two bricks side by side say it best.
+  // Every wait of a program ends a little late, so many empty places in a row may be a little more off
   for (const [part, of] of rings.entries()) {
     const lie = ring(w, of), notes = want.flatMap((q, i) => (q.part === part ? [{ ...q, i, t: heard[i].t, long: heard[i].ms / 1000 }] : []));
     const gaps = notes.slice(1).map((q, k) => ({ i: q.i, places: q.place - notes[k].place, long: q.t - notes[k].t })), near = gaps.filter(g => g.places === 1);
     const each = (near.length ? near : gaps).map(g => g.long / g.places).sort((a, b) => a - b), usual = each[Math.floor(each.length / 2)];
     if (usual < 0.05) return "The notes start all at once. Each brick needs its own time.";
-    const odd = gaps.find(g => Math.abs(g.long - g.places * usual) > usual / 4), early = odd && odd.long < odd.places * usual;
+    const odd = gaps.find(g => Math.abs(g.long - g.places * usual) > usual * (0.25 + 0.1 * Math.max(0, g.places - 2))), early = odd && odd.long < odd.places * usual;
     if (odd) return odd.places > 1 ? `The rest before note ${odd.i + 1} is too ${early ? "short" : "long"}. An empty place lasts as long as a brick.` : `Note ${odd.i + 1} came too ${early ? "early" : "late"}. Every brick lasts equally long.`;
     const over = notes.find(q => lie[q.place + 1] === null && q.long > usual * 1.75);
     if (over) return `Note ${over.i + 1} goes on through the empty place after it. There should be a rest.`;

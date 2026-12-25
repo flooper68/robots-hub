@@ -129,6 +129,9 @@ test("a rest is as long as a note, and every note as long as the others", () => 
   const pause = (share: number) => { const w = make(); turn(w, 1); for (const f of OUTER) { if (f) void w.hub.beep(f, 100); run(w, f ? 0.4 : 0.4 * share); } return once(w); };
   expect(pause(1)).toBeUndefined(); expect(pause(1.5)).toContain("The rest before note 8 is too long"); expect(pause(0.5)).toContain("The rest before note 8 is too short");
   const on = make(); turn(on, 1); for (const f of OUTER) { if (f) void on.hub.beep(f, 700); run(on, 0.35); } expect(once(on)).toBe("Note 7 goes on through the empty place after it. There should be a rest.");
+  // a wait ends a little late, and a brick with two of them lasts longer than an empty place with one
+  const bare = make(); bare.tiles!.now.fill(null); for (const k of [0, 1, 8, 9, 10]) bare.tiles!.now[k] = RED;
+  turn(bare, 1); for (const k of bare.tiles!.now.slice(0, 16)) { if (k !== null) void bare.hub.beep(C, 100); run(bare, k !== null ? 17 / 60 : 16 / 60); } expect(once(bare)).toBeUndefined();
   const abit = make(); turn(abit, 1); for (const f of OUTER) { if (f) void abit.hub.beep(f, 500); run(abit, 0.35); } expect(once(abit)).toBeUndefined();
   const none = make(); turn(none, 1); for (const f of OUTER) { if (f) void none.hub.beep(f, 0); run(none, 0.35); } expect(once(none)).toBe("The hub hasn't played a note.");
   // the reason is the rest, also when most of the notes have one before them
