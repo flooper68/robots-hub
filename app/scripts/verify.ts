@@ -9,7 +9,7 @@ import type { Mechanism } from "../src/library/mech/kit";
 import { nameOf } from "../src/plans/parts";
 import { SPECS } from "../src/parts/specs";
 import type { Project } from "../src/projects/types";
-import { Dynamics, loadRapier } from "../src/sim/dynamics";
+import { Dynamics, loadRapier, robotOptions } from "../src/sim/dynamics";
 import { usePython } from "../src/sim/python";
 import { World } from "../src/sim/World";
 import { strict, type Finding } from "../src/verify/strict";
@@ -38,7 +38,7 @@ for (const n of names) {
     findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: mech ? (mech.free ?? []).map(t => model!.tags[t]) : project.free, still: mech ? undefined : project.still }));
     const make = (solid = false) => { // the sweep above has already looked for collisions
       const w = new World(project, step, { atStart: !mech, solid });
-      if (dynamic) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : { freeRoot: true, start: project.start }));
+      if (dynamic) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : robotOptions(project)));
       return w;
     };
     const read = (w: World) => (mech ? mech.readouts(w, model!).map(r => `${r.k} ${r.v}`).join(" · ") : robotLine(w));

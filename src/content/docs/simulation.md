@@ -55,12 +55,13 @@ There is no weight, no friction and no force in any of this. The numbers on some
 
 ## Rigid-body physics
 
-Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the big wheel, the useless box, the gate, the motorbike, the woodpecker, the grabber, the colour sorter and the walker.
+Some things only work because of gravity and contact: a catapult, a ratchet, a slipping clutch, a robot that pushes or walks. Those run on [Rapier](https://rapier.rs/), a physics engine. A mechanism that does says **Gravity + contact** at the top of its page. The robots that do are the big wheel, the pirate ship, the useless box, the gate, the scale, the motorbike, the stacking game, the woodpecker, the grabber, the colour sorter and the walker.
 
 - The hinges and slides come from the same connections.
 - Every part is solid, made of simple boxes, cylinders and balls. Parts collide with each other and the floor.
 - Parts have about their real weight: the hub 160 g, a large motor 64 g, a beam a quarter of a gram for each hole.
 - Motors turn with a limited torque, 18 N·cm for the large one and 8 for the medium one, and less the faster they already turn. A heavy load slows them, and a jam holds them.
+- Pins and axles turn almost without friction in their holes. The scale's pivot is the exception, see [below](#the-hub).
 - Wheels grip by friction, so a robot skids a little when it turns on the spot.
 - The 56 and 88 mm tyres are round from side to side, like the real ones. Something that stands on two of them, one behind the other, falls over.
 - Gears and belts are still pushed to their ratio, not driven tooth by tooth. In the slipping clutch, the belt slips above a set torque.
@@ -85,6 +86,8 @@ At the [drummer](/app/#/robot/drummer) a knock counts when a stick comes down on
 The bread in the [toaster](/app/#/robot/toaster) browns while a program is at work and the slice is down. It is golden after 3 seconds, dark after 7 and burnt after 10. Real bread takes a few minutes. We made those numbers up, and there is no heat in the simulator. A visitor's finger presses the button, unless you press it yourself on the page.
 
 At the [stacking game](/app/#/robot/stacker) a hand has to put in the next block, so somebody in the simulation does that. They come when a program has opened both fingers, and let go when the fingers have closed. Until then the block passes through everything. After that it falls, slides and tips over like any loose thing. The blocks are plain boxes with the weight of the real part, so they have no holes that could catch on each other.
+
+The [scale](/app/#/robot/scale) hangs on two smooth pins that rub a little, 0.2 N·cm together, so it comes to rest after two or three swings. That number is our estimate for a smooth pin that carries 300 g. When the hub hardly moves, the simulated pins let go, and the scale always settles at the right angle. Real pins hold it a little to one side, so a real scale can be a gram or two out. Tap the table and it settles better. Somebody in the simulation puts the blocks on the tray, exactly in the middle. They wait until the hub and the arm have been at rest for a second and a half. A thing that lies nearer to the hub counts as lighter, and one further out as heavier.
 
 ## The parts on screen
 

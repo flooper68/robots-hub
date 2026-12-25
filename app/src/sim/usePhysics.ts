@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Project } from "../projects/types";
-import { Dynamics, loadRapier } from "./dynamics";
+import { Dynamics, loadRapier, robotOptions } from "./dynamics";
 import type { World } from "./World";
 
 /**
@@ -18,7 +18,7 @@ export function usePhysics(world: World, project: Project, step: number): "off" 
     loadRapier().then(R => {
       if (dead) return;
       const P = project.placements;
-      world.useDynamics(new Dynamics(R, world.mech, P, i => P[i].step <= step, { freeRoot: true, start: project.start }));
+      world.useDynamics(new Dynamics(R, world.mech, P, i => P[i].step <= step, robotOptions(project)));
       setState("on");
     });
     return () => { dead = true; world.useDynamics(null); };

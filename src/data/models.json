@@ -61,6 +61,16 @@
    "motors": 1
   },
   {
+   "id": "scale",
+   "name": "Scale",
+   "about": "The hub hangs like the beam of a balance. An arm with two wheels brings it level, and the angle of the arm tells you how many grams are on the tray.",
+   "level": "Beginner+",
+   "time": "about 40 min",
+   "parts": 54,
+   "steps": 8,
+   "motors": 1
+  },
+  {
    "id": "motorbike",
    "name": "Motorbike",
    "about": "A motorbike with a driven rear wheel. One motor drives it, the other lifts the training wheels, so you can see what happens without them. The hub measures how far the bike leans.",

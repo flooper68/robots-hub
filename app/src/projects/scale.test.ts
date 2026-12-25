@@ -1,0 +1,76 @@
+import { beforeAll, expect, test } from "bun:test";
+import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
+import { World } from "../sim/World";
+import scale, { THINGS } from "./scale";
+
+const step = scale.steps.length - 1, P = scale.placements;
+let R: Awaited<ReturnType<typeof loadRapier>>;
+beforeAll(async () => { R = await loadRapier(); });
+
+function make(rubs = scale.rubs) {
+  const w = new World(scale, step, { atStart: true });
+  w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, { ...robotOptions(scale), rubs }));
+  return w;
+}
+const lean = (w: World) => w.tilt()[1];
+const run = (w: World, seconds: number, each = () => {}, hz = 60) => { for (const end = w.hub.time + seconds; w.hub.time < end;) { each(); w.frame(1 / hz); } };
+/** How far it still swings to and fro. */
+const swing = (w: World) => { let lo = Infinity, hi = -Infinity; run(w, 2, () => { lo = Math.min(lo, lean(w)); hi = Math.max(hi, lean(w)); }); return hi - lo; };
+const turn = (w: World, deg: number) => { void w.hub.runToRelativePosition("B", deg, 100); run(w, 4); };
+/** A program at work that reads the tilt, as long as it runs. */
+const reading = (w: World) => () => { if (!w.hub.busy) void w.hub.sleep(50); w.hub.tilt(); };
+
+test("a pin that rubs brings the scale to rest, and one that doesn't lets it swing on", () => {
+  const rubs = make(), free = make([]);
+  run(rubs, 5); run(free, 5);
+  expect(swing(rubs)).toBeLessThan(0.3);
+  expect(swing(free)).toBeGreaterThan(5);
+});
+test("only a hinge can rub", () => { expect(() => make([[P.findIndex(p => p.part === "pin"), 0.2]])).toThrow("no hinge"); });
+
+test("empty it is level with the arm at 33 degrees, and every gram takes about 2.5 degrees", () => {
+  for (const [k, t] of [[null, { grams: 0 }], ...THINGS.map((t, k) => [k, t] as const)] as const) {
+    const w = make();
+    w.pan!.put(k); turn(w, 33 - 2.5 * t.grams);
+    expect(w.pan!.on).toBe(k);
+    expect(Math.abs(lean(w))).toBeLessThan(0.4);
+  }
+});
+test("a gram more tips it to the side of the tray", () => {
+  const w = make();
+  w.pan!.put(0); turn(w, 33);
+  expect(lean(w) / THINGS[0].grams).toBeGreaterThan(0.6);
+});
+
+test("visitors come only while a program reads how the hub leans, and wait until it is at rest", () => {
+  const w = make();
+  run(w, 8);
+  expect(w.pan!.chosen).toBe(null);
+  const busy = make();
+  run(busy, 8, () => { if (!busy.hub.busy) void busy.hub.sleep(50); });
+  expect(busy.pan!.chosen).toBe(null);
+  const seen: (number | null)[] = [];
+  w.resetToStart(); run(w, 40, () => { reading(w)(); const c = w.pan!.on; if (seen.at(-1) !== c) seen.push(c); });
+  expect(seen).toEqual([null, 0, null, 1, null, 2, null]);
+  expect(w.pan!.was).toEqual([0, 1, 2]);
+  // as long as the motor turns, nobody comes
+  const turning = make();
+  void turning.hub.runForDegrees("B", 3000, 100);
+  run(turning, 10, reading(turning));
+  expect(turning.pan!.chosen).toBe(null);
+});
+test("what is on the tray goes back before the next thing comes, and visitors stay away from somebody's own things", () => {
+  const w = make(), at = (k: number) => w.dyn!.propAt(scale.pan!.things[k].at), home = at(1);
+  w.pan!.put(1); run(w, 2, reading(w));
+  expect(w.pan!.on).toBe(1); expect(at(1).y).toBeGreaterThan(12);
+  w.pan!.put(2); run(w, 0.5, reading(w));
+  expect(w.pan!.on).toBe(null);
+  run(w, 2.5, reading(w));
+  expect(w.pan!.on).toBe(2); expect(at(1).distanceTo(home)).toBeLessThan(0.1);
+  run(w, 12, reading(w));
+  expect(w.pan!.on).toBe(2);
+  w.pan!.put(null); run(w, 12, reading(w));
+  expect(w.pan!.chosen).toBe(null);
+  w.resetToStart();
+  expect(w.pan!.was).toEqual([]);
+});

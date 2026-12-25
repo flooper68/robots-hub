@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { placementMatrix, type Mechanism, type TreeJoint } from "../kinematics/assemble";
 import { shapesOf as solidShapes } from "../kinematics/collide";
 import { FASTENERS } from "../parts/more";
-import type { Placement } from "../projects/types";
+import type { Placement, Project } from "../projects/types";
 import { grams, MOTORS } from "../verify/weights";
 
 type R = typeof RAPIER_NS;
@@ -42,6 +42,8 @@ const SLACK = 0.5;
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
 const DRAG = 1 * NCM, STICK = 0.02;
+/** Slower than this (rad/s) a rubbing pin rubs less. */
+const GLIDE = 0.2;
 /** How far (radians) a motor's set point may run ahead of its rotor. */
 const LEAD = 0.35;
 /** A clutch gear slips above a set torque: the real one at about 4 N·cm. */
@@ -64,7 +66,11 @@ export interface DynOptions {
   friction?: number;
   /** Where the robot starts (a free root): x, z along the floor, yaw about the vertical. */
   start?: { x?: number; z?: number; yaw?: number };
+  /** Pins that rub, by placement, and how hard in N·cm. */
+  rubs?: [pin: number, by: number][];
 }
+/** A robot stands freely, at its start. */
+export const robotOptions = (p: Project): DynOptions => ({ freeRoot: true, start: p.start, rubs: p.rubs });
 
 /**
  * The tread of the 56 and 88 mm tyres is round from side to side: so many mm from the middle, the tyre is so many mm
@@ -106,6 +112,7 @@ export class Dynamics {
   readonly world: RAPIER_NS.World;
   private bodies = new Map<number, RAPIER_NS.RigidBody>();
   private motors: { j: TreeJoint; joint: RAPIER_NS.UnitImpulseJoint; set: number; told: number; can: { hold: number; stall: number; fastest: number }; stalled: boolean; since: number; from: number; dir: number }[] = [];
+  private rubbing: { j: TreeJoint; joint: RAPIER_NS.UnitImpulseJoint; most: number }[] = [];
   private clock = 0;
   /** Ports whose motor is jammed right now. */
   stalledPorts() { return Object.fromEntries(this.motors.filter(m => m.j.port).map(m => [m.j.port!, m.stalled])); }
@@ -238,6 +245,15 @@ export class Dynamics {
         joint.configureMotorModel(R.MotorModel.ForceBased);
         this.motors.push({ j, joint, set: 0, told: 0, can: MOTORS[[...(mech.members.get(j.child) ?? []), ...(mech.members.get(j.parent) ?? [])].map(i => placements[i]).find(p => p.part in MOTORS && (!j.port || p.args?.port === j.port))?.part ?? "motorL"], stalled: false, since: 0, from: 0, dir: 0 });
       }
+    }
+    // a pin that rubs: against any turn with the same torque, less when it hardly turns, so that it comes to rest without a jolt
+    for (const [pin, by] of opts.rubs ?? []) {
+      if (!include(pin)) continue;
+      const at = new THREE.Vector3(...placements[pin].pos), body = mech.bodyOf.get(`${pin}:main`);
+      const j = mech.joints.find(j => j.type === "revolute" && (j.child === body || j.parent === body) && at.clone().sub(j.p).cross(j.dir).length() < 0.1), joint = j && jointOf.get(j.child);
+      if (!j || !joint) throw new Error("rubs: this pin is no hinge");
+      joint.configureMotorModel(R.MotorModel.ForceBased);
+      this.rubbing.push({ j, joint, most: by * NCM });
     }
     for (const l of mech.loops) add(l.type, l.a, l.b, l.p, l.dir);
     // gears, belts, racks: the follower is servoed to the driver
@@ -373,6 +389,7 @@ export class Dynamics {
         this.twist(f.j, tau);
         this.twist(f.driver, -f.k * tau);
       }
+      for (const { j, joint, most } of this.rubbing) joint.configureMotorVelocity(0, most / Math.max(GLIDE, Math.abs(this.relVel(j))));
       this.world.step();
       this.readPoses();
     }
@@ -437,6 +454,8 @@ export class Dynamics {
   }
   /** Where the middle of a loose prop is. */
   propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
+  /** How a loose prop is turned from how it was put into the scene. */
+  propTurn(i: number) { const { body, q } = this.props.get(i)!, r = body.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w).multiply(q.clone().invert()); }
   /** A hand holds a loose prop at this place, turned by `turn` from how it was put into the scene. It passes through everything until the hand lets go. */
   hold(i: number, at: THREE.Vector3, turn: THREE.Quaternion) {
     const { body, q } = this.props.get(i)!;

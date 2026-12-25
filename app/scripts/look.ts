@@ -13,7 +13,7 @@ import { chromium } from "playwright-core";
 import * as THREE from "three";
 import { dynOptions, pointAt, type Mechanism } from "../src/library/mech/kit";
 import type { Project, V3 } from "../src/projects/types";
-import { Dynamics, loadRapier } from "../src/sim/dynamics";
+import { Dynamics, loadRapier, robotOptions } from "../src/sim/dynamics";
 import { World } from "../src/sim/World";
 
 const args = process.argv.slice(2), opt = (k: string) => args.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3), root = new URL("../", import.meta.url).pathname, [n, outArg] = args.filter(a => !a.startsWith("--"));
@@ -27,7 +27,7 @@ if (!file) { console.error(`${n}: no such mechanism or robot`); process.exit(1);
 const mod = await import(resolve(file)), def = mod.default ?? Object.values(mod).find(x => x && typeof x === "object" && "placements" in (x as object));
 const mech = "build" in def ? (def as Mechanism) : null, model = mech?.build(), project = (model?.project ?? def) as Project, P = project.placements;
 const prog = project.steps.findIndex(s => s.program), step = model?.step ?? (prog > 0 ? prog - 1 : project.steps.length - 1), dynamic = (mech?.engine ?? project.engine) === "dynamic", R = dynamic ? await loadRapier() : null;
-const make = () => { const w = new World(project, step, { atStart: !mech }); if (R) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : { freeRoot: true, start: project.start })); return w; };
+const make = () => { const w = new World(project, step, { atStart: !mech }); if (R) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : robotOptions(project))); return w; };
 const turned = (at: Record<string, number>) => { const w = make(); for (const [p, a] of Object.entries(at)) { if (!dynamic) w.turnTo(p, a); else for (let k = 1; k <= 90; k++) { w.setMotor(p, (a * k) / 90); w.tick(1 / 60); } } return w; };
 const snap = (w: World) => ({ poses: w.mech.bodies.map(b => [b, w.bodyMatrix(b).toArray()]), props: P.flatMap((p, i) => { const m = p.prop ? w.propMatrix(i) : null; return m ? [[i, m.toArray()]] : []; }), payload: w.payload.toArray(), pen: w.pen?.points.map(p => [p.x, p.y]), toast: w.toast?.seconds, card: w.cardNo(), gone: P.flatMap((p, i) => (p.prop && !w.shows(i) ? [i] : [])) });
 

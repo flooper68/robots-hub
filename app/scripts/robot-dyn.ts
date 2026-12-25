@@ -3,14 +3,14 @@ import * as THREE from "three";
 // where the robot and its loose props end up.
 import { PROJECTS } from "../src/projects";
 import { World } from "../src/sim/World";
-import { Dynamics, loadRapier } from "../src/sim/dynamics";
+import { Dynamics, loadRapier, robotOptions } from "../src/sim/dynamics";
 import type { Port } from "../src/sim/hub";
 const R = await loadRapier();
 const [id, ...steps] = process.argv.slice(2);
 const pr = PROJECTS.find(p => p.id === id)!;
 const step = pr.steps.length - 2;
 const w = new World(pr, step, { atStart: true });
-const d = new Dynamics(R, w.mech, pr.placements, i => pr.placements[i].step <= step, { freeRoot: true, start: pr.start });
+const d = new Dynamics(R, w.mech, pr.placements, i => pr.placements[i].step <= step, robotOptions(pr));
 w.useDynamics(d);
 const ball = pr.placements.findIndex(p => p.part === "ball");
 let t = 0;

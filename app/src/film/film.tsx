@@ -18,7 +18,7 @@ import { programStep } from "../screens/common";
 import { ModelView } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
 import { Trace } from "../scene/Trace";
-import { Dynamics, loadRapier } from "../sim/dynamics";
+import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
 import { World } from "../sim/World";
 import { preloadRealParts } from "../parts/real";
@@ -45,7 +45,7 @@ function place(show: string, step?: number): Set3D {
   }
   const project = PROJECTS.find(p => p.id === id)!, at = step ?? programStep(project);
   const set: Set3D = { key: `${show}/${at}`, step, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
-  if (!set.ready) void loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, { freeRoot: true, start: project.start })); set.ready = true; });
+  if (!set.ready) void loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, robotOptions(project))); set.ready = true; });
   return set;
 }
 /** The placements a tag or a robot's component stands for. */
