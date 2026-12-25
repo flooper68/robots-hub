@@ -1,0 +1,103 @@
+import { expect, test } from "bun:test";
+import { picture } from "../parts/font5x5";
+import { World } from "../sim/World";
+import alarm from "./alarm";
+import cat from "./cat";
+
+const STROKE = 0, POKE = 1;
+const make = (step = cat.steps.length - 1) => { const w = new World(cat, step, { atStart: true }); w.resetToStart(); return w; };
+const run = (w: World, s: number, each?: () => void) => { for (let k = 0; k < Math.round(s * 60); k++) { each?.(); w.frame(1 / 60); } };
+/** A program that only looks at the sensor. */
+const looks = (w: World) => () => { if (!w.hub.busy) void w.hub.sleep(50); w.hub.force("E"); };
+const touches = (w: World) => w.passers!.touches, check = (k: number, w: World) => cat.programs[k].check!(w);
+const turn = (w: World, port: "A" | "C", deg: number) => { void w.hub.runToRelativePosition(port, deg, 600); run(w, 0.4); };
+const knead = (w: World) => { for (const a of [10, -10, 10, -10, 0]) turn(w, "A", a); }, lash = (w: World) => { for (const a of [35, 0]) turn(w, "C", a); };
+/** Somebody touches the cat, the program sees it, shows this and answers. */
+const touch = (w: World, who: number, answer?: (w: World) => void, shows?: string) => { w.passers!.send(who); run(w, 2.7, looks(w)); if (shows !== undefined) w.hub.write(shows); answer?.(w); run(w, 0.1); };
+
+test("a stroke presses gently and a poke hard, and both let go", () => {
+  for (const [who, newtons] of [[STROKE, 3], [POKE, 8.4]]) {
+    const w = make(); let most = 0; w.passers!.send(who); run(w, 3, () => { most = Math.max(most, w.force("E")); });
+    expect(most).toBeCloseTo(newtons, 1); expect(w.force("E")).toBe(0);
+  }
+});
+
+test("visitors come once a program looks at the force sensor, and not before", () => {
+  const w = make(); run(w, 4); expect(w.passers!.there(STROKE)).toBe(false);
+  run(w, 1, looks(w)); expect(w.passers!.there(STROKE)).toBe(true);
+  run(w, 14, looks(w)); expect(touches(w).map(t => t.who)).toEqual([STROKE, STROKE, POKE]); expect(touches(w).map(t => Math.round(t.most))).toEqual([3, 3, 8]);
+  w.resetToStart(); expect(touches(w)).toEqual([]); run(w, 4); expect(w.passers!.there(STROKE)).toBe(false);
+  // a robot whose visitors come for a distance sensor takes no notice of a force sensor
+  expect(alarm.passers!.touch).toBeUndefined();
+});
+
+test("a touch counts when the program reads it, and what follows counts for it", () => {
+  const w = make(); w.passers!.send(POKE); run(w, 2); expect(touches(w)).toEqual([]); // nobody looked
+  w.hub.write("5"); touch(w, STROKE, knead, "7"); w.hub.write("6"); run(w, 0.1);
+  expect(touches(w)).toHaveLength(1); expect(touches(w)[0]).toMatchObject({ who: STROKE, before: "5", shown: ["7", "6"] });
+  expect(touches(w)[0].moved.A).toBeCloseTo(80, 0); expect(touches(w)[0].moved.C ?? 0).toBeCloseTo(0, 1);
+  // two readings of one touch are one touch, and a second touch without a look in between is a second one
+  w.passers!.send(STROKE); run(w, 1.5, looks(w)); run(w, 2); w.passers!.send(STROKE); run(w, 1.5); run(w, 0.2, looks(w)); expect(touches(w)).toHaveLength(3);
+});
+
+test("the paws rock against each other and stay above the cushion", () => {
+  const w = make(), P = cat.placements, low = (tag: string) => { const i = P.findIndex(p => p.part === "tbeam" && p.pos[1] < 5 && (tag === "L" ? p.pos[0] < 0 : p.pos[0] > 0)); return Math.min(...w.boxes.filter(b => b.placement === i).map(b => b.box.clone().applyMatrix4(w.bodyMatrix(b.body)).min.y)); };
+  const flat = [low("L"), low("R")]; expect(flat[0]).toBeCloseTo(flat[1], 3);
+  w.setMotor("A", cat.controls![0].max); run(w, 0.1); expect(low("R")).toBeLessThan(flat[0] - 0.5); expect(low("L")).toBeGreaterThan(flat[0] + 0.2); expect(low("R")).toBeGreaterThan(1);
+});
+
+test("Stroke it: three touches, three answers, and level paws", () => {
+  const w = make(); for (let k = 0; k < 3; k++) touch(w, STROKE, knead); expect(check(0, w)).toBeUndefined();
+  touch(w, POKE); expect(check(0, w)).toBeUndefined(); // one more at the very end
+  const once = make(); touch(once, STROKE, knead); touch(once, STROKE); touch(once, STROKE); expect(check(0, once)).toContain("kneaded after 1 of them");
+  const blind = make(); for (let k = 0; k < 3; k++) knead(blind); expect(check(0, blind)).toContain("noticed: 0");
+  const crooked = make(); for (let k = 0; k < 3; k++) touch(crooked, STROKE, knead); turn(crooked, "A", 10); expect(check(0, crooked)).toContain("paws stopped at 10");
+});
+
+test("Not so hard!: the right answer to every touch", () => {
+  const right = () => { const w = make(); touch(w, STROKE, knead); touch(w, POKE, lash); touch(w, STROKE, knead); return w; };
+  expect(check(1, right())).toBeUndefined();
+  const late = right(); touch(late, POKE); expect(check(1, late)).toBeUndefined();
+  const wrong = make(); touch(wrong, STROKE, knead); touch(wrong, POKE, knead); touch(wrong, STROKE, knead); expect(check(1, wrong)).toBe("Touch 2 was a hard poke, and the paws kneaded.");
+  const cross = make(); touch(cross, STROKE, lash); touch(cross, POKE, lash); touch(cross, POKE, lash); expect(check(1, cross)).toBe("Touch 1 was a gentle stroke, and the tail lashed.");
+  const both = make(); for (const k of [STROKE, POKE, STROKE]) touch(both, k, w => { knead(w); lash(w); }); expect(check(1, both)).toContain("Touch 1");
+  const deaf = make(); touch(deaf, STROKE, knead); touch(deaf, POKE); touch(deaf, STROKE, knead); expect(check(1, deaf)).toBe("Nothing happened after touch 2, a hard poke.");
+  const none = make(); touch(none, STROKE, knead); touch(none, POKE, lash); touch(none, STROKE); expect(check(1, none)).toBe("Nothing happened after touch 3, a gentle stroke.");
+  const two = make(); touch(two, STROKE, knead); touch(two, POKE, lash); expect(check(1, two)).toContain("noticed: 2. It takes 3");
+  const same = make(); for (let k = 0; k < 3; k++) touch(same, STROKE, knead); expect(check(1, same)).toContain("It takes a gentle stroke and a hard poke");
+  const tail = right(); turn(tail, "C", 20); expect(check(1, tail)).toContain("tail stopped at 20");
+});
+
+test("a program that measures too early is told so", () => {
+  const w = make(); touch(w, STROKE, knead); touch(w, STROKE, knead);
+  w.passers!.send(POKE); let seen = false; run(w, 2, () => { if (!seen) { if (!w.hub.busy) void w.hub.sleep(50); seen = w.hub.force("E") > 0; } });
+  expect(touches(w)[2].felt).toBeCloseTo(8.4, 1); expect(touches(w)[2].most).toBeLessThan(6);
+  knead(w); expect(check(1, w)).toContain("hard poke of 8.4 newtons. The program stopped measuring at");
+  // the strength of the next touch isn't added to this one
+  touch(w, STROKE); expect(touches(w)[3].felt).toBeCloseTo(3, 1);
+  // nor is that of one the program never saw
+  w.passers!.send(POKE); run(w, 2); expect(touches(w)).toHaveLength(4); expect(touches(w)[3].felt).toBeCloseTo(3, 1);
+});
+
+/** A cat whose lights show these numbers: first alone, then after each touch. */
+const mood = (first: string[], ...then: [number, ...string[]][]) => {
+  const w = make(), show = (n: string) => { w.hub.write(n); run(w, 0.1); };
+  first.forEach(show); for (const [who, ...ns] of then) { touch(w, who); ns.forEach(show); }
+  return check(2, w);
+};
+test("Moods: every number on the lights has to follow from the one before", () => {
+  expect(mood(["5", "4"], [STROKE, "6", "5"], [POKE, "2", "1", "0"])).toBeUndefined();
+  expect(mood(["8"], [STROKE, "9"], [STROKE, "8", "7"], [POKE, "4", "3", "2"], [POKE, "0"])).toBeUndefined(); // never above 9, never below 0
+  expect(mood(["5"], [STROKE, "6", "5"], [POKE, "2", "1", "0"])).toBe("The mood was 5 when a gentle stroke came. The lights should show 7 next, and they showed 6.");
+  expect(mood(["5"], [STROKE, "7"], [POKE, "5", "4", "3", "2", "1", "0"])).toContain("should show 4 next, and they showed 5");
+  expect(mood(["5"], [STROKE], [POKE, "2", "1", "0"])).toContain("nothing new");
+  expect(mood(["5"], [STROKE, "7", "5"], [POKE, "2", "1", "0"])).toBe("Nobody touched the cat, and the mood went from 7 to 5.");
+  expect(mood(["5"], [STROKE, "7"], [POKE, "4", "3"])).toBe("At the end the lights show 3, not 0.");
+  expect(mood([], [STROKE, "7"], [POKE, "4"])).toContain("showed nothing when touch 1 came");
+  expect(mood(["5"], [STROKE, "7", "6", "5", "4", "3", "2", "1", "0"])).toContain("It takes a gentle touch and a hard one");
+});
+
+test("the two new faces are pictures, and every program uses the limit the check uses", () => {
+  for (const f of ["ANGRY", "ASLEEP"]) expect(picture(`img:${f}`)?.filter(b => b > 0).length).toBeGreaterThan(5);
+  for (const k of [1, 2]) expect(cat.programs[k].code).toContain("HARD = 60 ");
+});

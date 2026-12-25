@@ -38,7 +38,7 @@ export default nodder;
 - Scenery, such as a box, takes `prop: true` and stays out of the parts list.
 - `rain` puts drops on a pane of `glass`, and names the beams that wipe them off. `wipers.ts` has an example.
 - `pen` leaves a line on the floor. It names the `pen` and the part that carries it. `turtle.ts` has an example. With `paper` it draws on a sheet that lies on another part and moves with it, as in `spinner.ts`.
-- `passers` lets somebody come past the robot for a distance sensor to notice: a cat, a hand that takes something. `alarm.ts` has an example.
+- `passers` lets somebody come past the robot for a distance sensor to notice: a cat, a hand that takes something. `alarm.ts` has an example. With `touch` they come to press a force sensor instead, gently or hard, as in `cat.ts`.
 - `drums` counts the knocks of a stick on a drum: each one makes a sound and a ring, and the program page draws them as a strip of dots. `drummer.ts` has an example.
 - `toast` makes a slice of bread brown while a part that carries it is down. `toaster.ts` has an example.
 - `loader` lets somebody put the next loose block between two fingers when a program has opened them. It works with `engine: "dynamic"`. `stacker.ts` has an example.

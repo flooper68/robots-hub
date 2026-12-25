@@ -261,6 +261,16 @@
    "motors": 1
   },
   {
+   "id": "cat",
+   "name": "Purring cat",
+   "about": "Stroke its head, and it purrs and kneads its cushion. Poke it, and its tail lashes. Its mood is a number in the program that goes up and down.",
+   "level": "Beginner+",
+   "time": "about 45 min",
+   "parts": 67,
+   "steps": 9,
+   "motors": 2
+  },
+  {
    "id": "rover",
    "name": "Rover",
    "about": "Drives until its distance sensor sees something ahead, then stops or turns away.",

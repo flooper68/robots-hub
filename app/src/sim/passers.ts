@@ -3,6 +3,18 @@ import type { PassersDef } from "../projects/types";
 type At = [x: number, y: number, z: number];
 /** Somebody on the way: how far along the path (seconds), which way, how long they still stay at its end, and whether they carry something off. */
 interface Trip { u: number; dir: 1 | -1; stay: number; has?: true }
+/** One touch of the force sensor that a program has noticed. What follows it counts for it until the program notices the next one. */
+export interface Touch {
+  who: number;
+  /** The strongest push that the program read, in newtons. */
+  most: number;
+  /** The strongest push there was from then until the hand let go, read or not. */
+  felt: number;
+  /** What was on the hub's lights when the program noticed it, and everything since. */
+  before: string; shown: string[];
+  /** How far each motor has turned since, in degrees, there and back added up. */
+  moved: Record<string, number>;
+}
 /** Somebody the robot touches pulls back this many times as fast as they came. */
 const FLINCH = 30;
 
@@ -21,9 +33,15 @@ export class Passers {
   /** Everybody who has left, and where the motors were just then. */
   left: { who: number; angles: Record<string, number> }[] = [];
 
+  /** The touches of the force sensor that a program has noticed, for `touch`. */
+  touches: Touch[] = [];
+  private touching = false;
+  private newtons = 0;
+  private was: Record<string, number> = {};
+
   constructor(private def: PassersDef) { this.trips = def.list.map(() => null); }
 
-  reset() { this.trips.fill(null); this.next = 0; this.own = false; this.took.clear(); this.turned.clear(); this.left = []; }
+  reset() { this.trips.fill(null); this.next = 0; this.own = false; this.took.clear(); this.turned.clear(); this.left = []; this.touches = []; this.touching = false; this.newtons = 0; this.was = {}; }
   /** Sent by hand. The visits stop until the next start. Nothing happens when they are already there. */
   send(who: number) { if (this.start(who)) this.own = true; }
   there(who: number) { return this.trips[who] !== null; }
@@ -61,6 +79,22 @@ export class Passers {
       } else t.u = Math.min(end, t.u + t.dir * dt);
       if (t.u <= 0 && t.dir < 0) this.leave(who, angles);
     });
+  }
+  /** A program has read this many newtons. */
+  read(newtons: number) { this.newtons = Math.max(this.newtons, newtons); return newtons; }
+  /** After each step: notes a touch that a program has read, and what the robot does from then on. `now`: what the sensor feels, read or not. */
+  feel(now: number, shows: string, angles: Record<string, number>) {
+    const read = this.newtons; this.newtons = 0;
+    if (read > 0 && !this.touching) { this.touching = true; this.touches.push({ who: this.trips.findIndex(t => t), most: 0, felt: 0, before: shows, shown: [], moved: {} }); }
+    if (now <= 0) this.touching = false;
+    const last = this.touches.at(-1);
+    if (last) {
+      last.most = Math.max(last.most, read);
+      if (this.touching) last.felt = Math.max(last.felt, now, read);
+      if (shows !== (last.shown.at(-1) ?? last.before)) last.shown.push(shows);
+      for (const [p, a] of Object.entries(angles)) last.moved[p] = (last.moved[p] ?? 0) + Math.abs(a - (this.was[p] ?? a));
+    }
+    this.was = { ...angles };
   }
   private leave(who: number, angles: Record<string, number>) { this.trips[who] = null; this.left.push({ who, angles: { ...angles } }); }
 }

@@ -74,7 +74,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, coasts: port => !!project.coasts?.includes(port), read: port => { this.asked.set(port, this.hub.time); const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; return this.force(port); }, tilt: () => { this.leaned = this.hub.time; return this.tilt(); } });
+    this.hub = new SimHub({ motors, coasts: port => !!project.coasts?.includes(port), read: port => { this.asked.set(port, this.hub.time); const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; if (port === project.passers?.touch) { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.passers!.read(this.force(port)); } return this.force(port); }, tilt: () => { this.leaned = this.hub.time; return this.tilt(); } });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? this.tiles?.colour(i) : null));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -250,6 +250,8 @@ export class World {
   private pass(dt: number) {
     this.riders?.step(dt, this.bodyMatrix(this.mech.root), this.hub.angles()[this.project.riders!.door.port as Port] ?? 0);
     this.passers?.step(dt, this.lookedOut === null || this.hub.time - this.looksOut > 1 ? null : this.hub.time - this.lookedOut, this.hub.angles(), (who, at) => this.inTheWay(this.project.passers!.list[who].at, at));
+    const touch = this.project.passers?.touch as Port | undefined;
+    if (touch && this.project.placements.some(p => p.part === "force" && p.args?.port === touch && p.step <= this.step)) this.passers!.feel(this.force(touch), this.hub.matrix, this.hub.angles());
   }
   /** Whether a moving part of the robot is where this block of scenery would be. */
   private inTheWay(i: number, by: [number, number, number]) {

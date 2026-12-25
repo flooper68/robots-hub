@@ -17,6 +17,8 @@ export type Act = When & {
   dial?: number[];
   /** Somebody flips the lever. Nobody else flips it then. */
   flip?: true;
+  /** Somebody comes past, by their place in the list. Nobody else comes then. */
+  visit?: number;
   /** How fast the model's time goes: 0 stands still, 0.5 is slow motion (then say so in the text). */
   rate?: number;
   /** Draw only this many of the lines a mechanism draws. */

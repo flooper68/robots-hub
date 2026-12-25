@@ -220,6 +220,8 @@ export interface PassersDef {
   list: PasserDef[];
   /** So many seconds after the program first looks at the distance sensor, this one of the list comes. */
   visits: [after: number, who: number][];
+  /** They come to touch the force sensor on this port, and the visits start when the program first looks at that one. */
+  touch?: string;
 }
 
 /** Somebody who gives the machine the next block, once a program has opened the fingers that hold it. */
