@@ -218,7 +218,7 @@ input[type="range"] { accent-color: var(--blue); }
 @media (max-width: 640px) {
   .handson:has(.score) { top: 12px; justify-content: flex-end; pointer-events: none; }
   .handson:has(.score) > * { pointer-events: auto; }
-  .handson .score { width: 170px; margin-bottom: auto; }
+  .handson .score { width: 190px; margin-bottom: auto; font-size: 15px; }
 }
 .score text { fill: var(--muted); } .score line { stroke: var(--line); stroke-width: 1.5; }
 .cardbuttons { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; z-index: 2; }

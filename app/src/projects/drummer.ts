@@ -134,7 +134,7 @@ export const drummer = robot({
         "Slide a yellow half bush onto it, then a 56 mm wheel, lying flat. That is the drum.",
         "The left end of the hub has two columns of three holes. Push a black pin into the top and one into the middle hole of the front column.",
         "Hold an azure L-beam 3×5 with its corner at the top and its long leg pointing down. Its short leg points away from you. Press the last two holes of the long leg onto the pins. That is the beam."],
-      { check: "Turn both arms down a little by hand. The right stick meets the tyre and the left one meets the beam.", tip: "<b>Two sounds.</b> The rubber tyre sounds dull, the hard beam clicks. So you can hear which stick it was." });
+      { check: "Turn both arms down by hand until they touch. The right stick meets the tyre and the left one meets the beam.", tip: "<b>Two sounds.</b> The rubber tyre sounds dull, the hard beam clicks. So you can hear which stick it was." });
     const up = (part: string, y: number) => b.add(part, [DRUM.x, y, DRUM.z], { rot: [-Math.PI / 2, 0, 0] });
     up("axlePin3", 4.5); up("halfBush", 4.25);
     b.add("wheel", [DRUM.x, 5, DRUM.z], { rot: [Math.PI / 2, 0, 0], args: { d: 56, w: 14 } }, "drum");
