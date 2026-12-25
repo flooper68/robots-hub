@@ -18,14 +18,14 @@ const beats = (list: Beat[], show: string, look?: Look, reads?: string[]): Video
 const mech = (id: string, list: Beat[], more: { look?: Look; reads?: string[]; poster?: number } = {}): [string, Video] =>
   [`mech-${id}`, { silent: true, poster: more.poster, id: `mech-${id}`, kicker: "", title: MECHANISMS.find(m => m.id === id)!.name, scenes: beats(list, `mech:${id}`, more.look, more.reads) }];
 
-/** The finished robot, then its build in fast motion, then the finished robot again. */
+/** The finished robot, then its build in fast motion, then the finished robot again. `more`: what it needs besides the parts of the sets. */
 const DONE = 0.6, REST = 0.9;
-const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"]): [string, Video] => {
+const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"], more = ""): [string, Video] => {
   const p = PROJECTS.find(p => p.id === id)!, steps = buildSteps(p), last = steps[steps.length - 1], n = p.placements.filter(x => !x.prop && x.part !== "cable").length;
   const build = Math.min(5, steps.length * 0.42), grow: Act[] = [{ step: last }, ...steps.map((k, i): Act => ({ wait: DONE + (build * i) / steps.length, step: k, keep: true }))];
   return [`robot-${id}`, { silent: true, poster, reads, id: `robot-${id}`, kicker: "", title: p.name, scenes: [
     ...beats(list, `robot:${id}`, look),
-    { say: "", hold: DONE + build + REST, acts: [{ look: { zoom: 1, over: 0 }, readouts: false, focus: null }, { big: `${n} parts · ${steps.length} steps · ${p.time}` }, ...grow] },
+    { say: "", hold: DONE + build + REST, acts: [{ look: { zoom: 1, over: 0 }, readouts: false, focus: null }, { big: `${n} parts${more} · ${steps.length} steps · ${p.time}` }, ...grow] },
   ] }];
 };
 /** The camera, from the middle of the model or from its frame: the working parts fill the picture, not the foot. */
@@ -53,6 +53,10 @@ const once = (id: string, k: number) => PROJECTS.find(p => p.id === id)!.program
 const then = (at: number, text: string): Act => ({ wait: at, big: text });
 const rate = (rate: number, at = 0): Act => ({ wait: at, rate });
 
+/** One of the record player's programs at this many milliseconds for each place. */
+const disc = (k: number, beat: number) => PROJECTS.find(p => p.id === "recordplayer")!.programs[k].code.replace(/BEAT = \d+/, `BEAT = ${beat}`).replace("BEAT - 50", "BEAT - 80");
+/** Another tune for the record's outer ring: up the notes and down again. */
+const STAIRS = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, null, 4, 4, 0, null];
 /** The two cranks by their names, as long as they stand up: lower down the words would cover them. */
 const CRANKS = (one: string, two: string): Label[] => [{ tag: "c1Arm", hole: [2, 0, 0.6], text: one, by: [-190, -60] }, { tag: "c2", hole: [2, 0, 0.6], text: two, by: [210, -60] }];
 
@@ -328,6 +332,12 @@ runloop.run(main())
     { s: 2.8, text: "Red wants to get off, and leans on the button", acts: [{ look: { ...INSIDE, over: 0.5 } }, rate(0.2), { label: { tag: "BU-08", hole: [3.1, 0.7, 0], text: "Stop button", by: [430, -110] } }, { wait: 1.3, unlabel: true }, { wait: 1.3, label: { tag: "BU-08", hole: [3.1, 0.7, 0], text: "Pressed", by: [430, -110] } }] },
     { s: 4, text: "So the bus stops at stop 3, and red gets off", acts: [{ look: { ...STREET, over: 0.6 } }, rate(1)] },
   ], STREET, 2.4),
+  robot("recordplayer", [
+    { s: 7.3, text: "Every colour is a note, an empty place is a rest", label: { tag: "colour@5", hole: [1.2, -1.45, 0], text: "Colour sensor", by: [-260, 20] }, acts: [{ readouts: true }, run(disc(0, 430), 0), { wait: 2.8, unlabel: true }] },
+    { s: 3.1, text: "Lay other bricks …", acts: [again, ...STAIRS.flatMap((kind, place): Act[] => [{ wait: 0.1 + place * 0.045, lay: [place, null] }, { wait: 1 + place * 0.125, lay: [place, kind] }]).sort((a, b) => a.wait! - b.wait!)] },
+    { s: 4.9, text: "… and it plays another tune · faster", acts: [run(disc(0, 260), 0)] },
+    { s: 5.1, text: "The arm swings to the inner ring", acts: [run(disc(2, 390).replace(/    await play\(OUTER, 16\)\n/g, "").replace("    await play(INNER, 8)\n", "").replace("ARM, ring, 100", "ARM, ring, 25"), 0.8), then(2.1, "That ring has a tune of its own")] },
+  ], at(1.25, [1.4, 4, 0]), 5, undefined, " + 21 bricks"),
   robot("frog", [
     { s: 1.5, text: "One motor and two gears open both jaws", acts: [run(`from hub import port, light_matrix
 import color, color_sensor, motor, runloop

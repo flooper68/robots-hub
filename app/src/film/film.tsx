@@ -6,7 +6,8 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import * as THREE from "three";
 import { Graph } from "../components/Graph";
-import { Score } from "../components/Score";
+import { Notes, Score } from "../components/Score";
+import { hands } from "./hands";
 import "../styles.css";
 import "./film.css";
 import { mechanismById, type Mechanism } from "../library/mechanisms";
@@ -178,6 +179,7 @@ function Picture({ v }: { v: Video }) {
       </>}
       {reads.length > 0 && <dl className="reads">{reads.map(r => [<dt key={r.k}>{r.k}</dt>, <dd key={r.k + "v"} style={{ color: COLOURS[r.c] }}>{r.v}</dd>])}</dl>}
       {s && !!st.readouts && s.world.drums && <div className="strip"><Score world={s.world} /></div>}
+      {s && !!st.readouts && s.world.project.notes && <div className="strip"><Notes world={s.world} /></div>}
       {s && !!st.readouts && s.world.hub.graph && <div className="strip"><Graph world={s.world} names={st.graph} /></div>}
       {st.code && <div className="codebox"><h4>{st.code.file ?? "program.py"}</h4><pre className={st.mark.length ? "dim" : ""}>{st.code.text.trimEnd().split("\n").map((l, i) => <div key={i} className={st.mark.includes(i + 1) ? "on" : ""}>{l ? paint(l) : " "}</div>)}</pre></div>}
       {box && <div className="spot" style={{ left: box.x - 8, top: box.y - 8, width: box.w + 16, height: box.h + 16 }} />}
@@ -283,10 +285,7 @@ function act(a: Act) {
     const set = st.set, code = typeof a.program === "string" ? a.program : (set.mech?.programs ?? set.project.programs)[a.program].code;
     st.running = st.starting = true; void Promise.resolve(set.arrives).then(() => runProgram(code, set.world.hub, line => set.world.hub.print(line))).then(h => { st.handle = h; st.starting = false; return h.done; }).then(() => { st.running = false; st.ended = st.t; }).catch(e => { st.starting = false; console.error("program", String(e)); });
   }
-  if (a.push !== undefined) st.set?.world.pusher?.push(a.push);
-  a.dial?.forEach(n => st.set?.world.dial?.to(n));
-  if (a.flip) st.set?.world.flip();
-  if (a.visit !== undefined) st.set?.world.passers?.send(a.visit);
+  if (st.set) hands(st.set.world, a);
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];
   if (a.focus !== undefined) st.focus = a.focus;

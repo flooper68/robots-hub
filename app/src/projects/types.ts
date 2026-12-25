@@ -118,17 +118,19 @@ export interface Component {
   match: (p: Placement, index: number) => boolean;
 }
 
-/** Coloured tiles on the floor in rows and columns. On the program page somebody can press each place to lay another colour there. */
+/** Coloured tiles on the floor in rows and columns, or bricks that lie on a part of the robot. On the program page somebody can press each place to lay another colour there. */
 export interface TilesDef {
   /** The words before the buttons. */
   ask: string;
   /** The colours to choose from. */
   kinds: { name: string; color: string }[];
-  /** How many places are in one row. */
-  across: number;
+  /** How many places are in one row. Without it, the buttons lie as the places do, seen from above. */
+  across?: number;
+  /** What to call each place, for a screen reader. Without it: its row and its place in the row. */
+  names?: string[];
   /** The point of the robot, as it was built, that has to come to the middle of a tile to stand on it. */
-  point: V3;
-  /** The `tape` at each place (its placement), row by row, the farthest row first. */
+  point?: V3;
+  /** The `tape` or the `block` at each place (its placement). In rows: row by row, the farthest row first. */
   at: number[];
   /** Which kind lies at each place at first, or null for none. */
   lie: (number | null)[];
@@ -312,6 +314,14 @@ export interface DrumDef {
   tone: number;
 }
 
+/** A note the hub can beep, for the strip that shows what it plays. */
+export interface NoteDef {
+  name: string;
+  color: string;
+  /** How high it sounds, in hertz. */
+  tone: number;
+}
+
 /** A pen that leaves a line wherever its tip goes: on the floor, or on a sheet of paper that moves. */
 export interface PenDef {
   /** The placement that is the pen: `pen`, scenery, its tip on the floor or on the paper. */
@@ -358,6 +368,8 @@ export interface Project {
   dial?: DialDef;
   /** What the sticks knock on. */
   drums?: DrumDef[];
+  /** The notes this robot plays, from low to high: a strip shows every beep of the hub, each in its row. */
+  notes?: NoteDef[];
   /** A lever for somebody to flip. */
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */

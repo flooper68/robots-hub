@@ -54,6 +54,8 @@ export interface RobotDef {
   cards?: Omit<Cards, "at"> & { tag: string };
   /** Coloured tiles on the floor, that somebody can change. `tags`: the `tape` at each place, row by row, the farthest row first. */
   tiles?: Omit<TilesDef, "at"> & { tags: string[] };
+  /** The notes it plays, from low to high, for the strip that shows what the hub beeps. */
+  notes?: Project["notes"];
   /** Passengers who get on and off. `tag`: the `block` of scenery that is the passenger. */
   riders?: Omit<RidersDef, "list"> & { list: (Omit<RidersDef["list"][number], "at"> & { tag: string })[] };
   /** Somebody who comes past: `tag` is the `block` of scenery, `takes` the tag of what they carry off. */
@@ -213,7 +215,7 @@ export function robot(def: RobotDef): Project {
     stuck: () => def.stuck && Object.entries(def.stuck).map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, notes: def.notes, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;

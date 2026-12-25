@@ -20,7 +20,7 @@ We are not affiliated with the LEGO Group in any way. LEGO® is a trademark of t
 
 ## What is in it
 
-- **41 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
+- **42 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
 - **50 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
 - **A course**: the same robots and mechanisms as 37 short lessons, in the order to learn them. Each has a video of about a minute. See [how it is ordered](/docs/course/).
 - **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
@@ -64,6 +64,7 @@ The robots, in the order of the course:
 | [Line follower](/app/#/robot/linefollower) | 9 | 47 | 2 | colour | 30 min |
 | [Treasure hunter](/app/#/robot/treasure) | 11 | 81 | 3 | colour | 55 min |
 | [Little bus](/app/#/robot/bus) | 15 | 109 | 2 | colour, distance, force | 60 min |
+| [Brick record player](/app/#/robot/recordplayer) | 7 | 27 | 2 | colour | 40 min |
 | [Hungry frog](/app/#/robot/frog) | 7 | 43 | 1 | colour | 35 min |
 | [Grabber](/app/#/robot/grabber) | 16 | 66 | 3 | none | 50 min |
 | [Barrier and turnstile](/app/#/robot/barrier) | 6 | 31 | 2 | colour | 20 min |
