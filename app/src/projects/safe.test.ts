@@ -64,6 +64,12 @@ test("the hand stays away from the dial while the motor turns it, and comes when
   const zero = make(); void zero.hub.runToRelativePosition("C", 0, 300); run(zero, 5, looks(zero)); expect(numbers(zero)[0]).toBe(safe.dial!.visitors[0]);
 });
 
+test("only numbers that a hand dialled count for the code, and nobody helps a motor that dials", () => {
+  const w = make(); dial(w, 1, 2, 3); void w.hub.runToRelativePosition("C", 0, 300); run(w, 1.2, away(w)); run(w, 0.5, looks(w)); expect(numbers(w)).toEqual([1, 2, 3, 0]);
+  dial(w, 5, 8, 3); open(w); shut(w); expect(w.dial!.opened).toEqual([6]); expect(check(1, w)).toBeUndefined();
+  const thief = make(); move(thief, "C", 36); run(thief, 5, looks(thief)); expect(numbers(thief)).toEqual([1]);
+});
+
 test("numbers chosen while the page starts Python wait for the program", () => {
   const w = make(); w.starting = true; [5, 8, 3].forEach(k => w.dial!.to(k)); run(w, 4); expect(w.hub.angles().C).toBe(0); expect(w.dial!.want).toEqual([5, 8, 3]);
   run(w, 9, looks(w)); expect(numbers(w)).toEqual([5, 8, 3]); expect(w.starting).toBe(false);
@@ -116,6 +122,6 @@ test("the thief: the motor turns the dial, and the lights show how often", () =>
   expect(check(3, steal(4, "5"))).toContain("4 numbers");
   expect(check(3, steal(0, "0"))).toContain("didn't stand still");
   expect(check(3, steal(11, "11"))).toContain("1 twice");
-  const zero = make(); run(zero, 0.6, looks(zero)); expect(numbers(zero)).toEqual([]); for (let k = 0; k < 2; k++) move(zero, "C", 36, 1.3); zero.hub.write("3"); open(zero); expect(check(3, zero)).toBeUndefined();
+  const zero = make(); run(zero, 0.05, looks(zero)); expect(numbers(zero)).toEqual([]); for (let k = 0; k < 2; k++) move(zero, "C", 36, 1.3); zero.hub.write("3"); open(zero); expect(check(3, zero)).toBeUndefined();
   const hand = make(); dial(hand, 1, 2); hand.hub.write("2"); open(hand); expect(check(3, hand)).toContain("A hand");
 });

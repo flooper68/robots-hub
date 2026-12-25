@@ -176,7 +176,7 @@ export const safe = robot({
   programs: [
     {
       title: "One number", goal: "A wrong number leaves the door shut. The right one opens it, and then it locks again.",
-      desc: "The program turns the angle of the dial into a number from 0 to 9. A number counts when the dial has stood still for a second. On screen somebody turns the dial for you. You can also do it yourself: press Run, and within two seconds choose a number under the picture. The hand on the screen rests about a second and a half at each number, so a safe that waits longer than that never gets one. Then change CODE.",
+      desc: "The program turns the angle of the dial into a number from 0 to 9. A number counts when the dial has stood still for a second. On screen somebody turns the dial for you. You can also do it yourself: press Run, and within two seconds choose a number under the picture. The hand on the screen rests about a second and a half at each number, so a safe that waits longer than that gets only the last one. Then change CODE.",
       ideas: ["function", "while", "if"],
       uses: [{ sig: "motor.absolute_position(DIAL)", desc: "the angle of the motor from its zero, also when a hand has turned it" }, { sig: "round(angle / 36) % 10", desc: "how many steps of 36° that is, as a number from 0 to 9" }, { sig: "motor.run_for_degrees(DOOR, -90, 150)", desc: "a quarter of a turn, anticlockwise seen from above" }],
       code: `${PRE}CODE = 3
@@ -230,7 +230,7 @@ ${SHOW}`,
       },
     },
     {
-      title: "The motor as a thief", type: "Challenge", goal: "The motor turns the dial by itself until the door opens. The lights show how many numbers it tried.",
+      title: "The motor as a thief", type: "Challenge", goal: "The motor tries each number at most once until the door opens. The lights show how many numbers it tried.",
       desc: "Here the motor of the dial plays the thief. The safe has one secret number, a new one in every run, and the motor tries 1, 2, 3 and so on. At the end the program works out how long 1000 codes with three numbers would take: under an hour, because this safe never rests. With the rests from Three wrong codes it would be more than 2700 years by the 99th wrong code. Can you make the thief faster? The dial has to stand still for a quarter of a second at each number.",
       ideas: ["random", "break", "time"],
       uses: [{ sig: "random.randint(0, 9)", desc: "a number from 0 to 9, a different one each time" }, { sig: "break", desc: "leave the loop" }, { sig: "time.ticks_diff(now, start)", desc: "how many milliseconds have gone by" }],

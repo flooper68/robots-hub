@@ -15,14 +15,14 @@ const STOOD = 0.25;
  * Somebody who turns a dial on a motor. The dial has numbers all round it, 0 at the motor's zero. A hand turns it from
  * number to number, the short way round, and rests at each. Visitors do it by themselves while a program reads the motor;
  * whoever uses the page can choose the numbers instead. The hand waits while a program at work doesn't look at the dial,
- * and stays away while a program drives the motor.
+ * and stays away while a program drives the motor. Once the motor has dialled a number other than 0 itself, no visitors come.
  */
 export class Dial {
   /** The numbers the dial has stood at since the start, whoever turned it, and when it came to stand there. The 0 where it starts doesn't count, and neither does one that a program at work didn't look at. */
   was: { no: number; at: number; hand: boolean }[] = [];
-  /** The times of a second or more in which a program at work didn't look at the dial, once it had: after how many numbers, and how many seconds. */
+  /** The times of a second or more in which a program at work didn't look at the dial, once it had: after how many numbers dialled by hand, and how many seconds. */
   away: { after: number; s: number }[] = [];
-  /** How many numbers had been dialled each time the door opened. */
+  /** How many numbers a hand had dialled each time the door opened. */
   opened: number[] = [];
   /** The numbers somebody at the page still wants, the one on its way first. */
   want: number[] = [];
@@ -39,11 +39,13 @@ export class Dial {
   private open = false;
   /** Whether a hand or a slider turned the dial last, and not the motor. */
   private hand = true;
-  /** Seconds a program at work has left the dial where it was at the start, or -1 once it has moved. */
-  private start = 0;
-  /** A program at work left the dial at its first 0 for as long as a number needs, and looked at it. */
+  /** Nothing has turned the dial since the start. */
+  private fresh = true;
+  /** A program at work looked at the dial's first 0, before anything turned it. */
   zero = false;
   constructor(private readonly def: DialDef) {}
+  /** How many numbers a hand has dialled. */
+  private get dialled() { return this.was.filter(x => x.hand).length; }
 
   /** Which number it points at, or null between two. */
   number(angle: number): number | null {
@@ -57,9 +59,9 @@ export class Dial {
   step(dt: number, time: number, angle: number, work: boolean, read: boolean, driven: boolean, door: number): { angle: number; v: number } {
     const { def } = this, step = 360 / def.numbers;
     this.rest = read ? this.rest + dt : 0;
-    if (read) { if (this.unread >= 1) this.away.push({ after: this.was.length, s: this.unread }); this.unread = SEEN; }
+    if (read) { if (this.unread >= 1) this.away.push({ after: this.dialled, s: this.unread }); this.unread = SEEN; }
     else if (this.unread > 0 && work) this.unread += dt;
-    if (!this.own && !this.want.length && this.rest >= (this.visits ? def.wait : def.first) && this.visits < def.visitors.length) this.want = [def.visitors[this.visits++]];
+    if (!this.own && !this.want.length && this.rest >= (this.visits ? def.wait : def.first) && this.visits < def.visitors.length && !this.was.some(x => !x.hand && x.no)) this.want = [def.visitors[this.visits++]];
     let v = 0;
     this.hold -= dt;
     if (driven) { this.v = 0; this.moving = false; this.hand = false; this.rest = 0; this.hold = def.wait; } // what somebody chose waits until the motor has stopped
@@ -77,13 +79,13 @@ export class Dial {
       this.at.for += dt; this.at.seen ||= !work || read || !this.hand;
       if (!this.at.told && this.at.seen && this.at.for >= STOOD) { this.at.told = true; this.was.push({ no, at: time - this.at.for, hand: this.hand }); }
     } else this.at = { no: no ?? -1, for: 0, told: no === null, seen: false };
-    if (no !== 0 || this.was.length) this.start = -1;
-    else if (this.start >= 0 && work) { this.start += dt; this.zero ||= read && this.start >= STOOD; }
+    if (no !== 0 || this.was.length) this.fresh = false;
+    else if (this.fresh && work && read) this.zero = true;
     const open = door / def.door.open > 0.8;
-    if (open && !this.open) this.opened.push(this.was.length);
+    if (open && !this.open) this.opened.push(this.dialled);
     this.open = open ? true : door / def.door.open > 0.1 && this.open;
     return { angle, v };
   }
 
-  reset() { this.was = []; this.away = []; this.unread = -1; this.opened = []; this.want = []; this.own = false; this.visits = 0; this.rest = 0; this.v = 0; this.hold = 0; this.moving = false; this.at = { no: 0, for: 0, told: true, seen: false }; this.open = false; this.hand = true; this.start = 0; this.zero = false; }
+  reset() { this.was = []; this.away = []; this.unread = -1; this.opened = []; this.want = []; this.own = false; this.visits = 0; this.rest = 0; this.v = 0; this.hold = 0; this.moving = false; this.at = { no: 0, for: 0, told: true, seen: false }; this.open = false; this.hand = true; this.fresh = true; this.zero = false; }
 }
