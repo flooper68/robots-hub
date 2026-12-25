@@ -1,5 +1,7 @@
 import { beforeAll, expect, test } from "bun:test";
+import { Matrix4 } from "three";
 import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
+import { Pan } from "../sim/pan";
 import { World } from "../sim/World";
 import scale, { THINGS } from "./scale";
 
@@ -53,12 +55,37 @@ test("visitors come only while a program reads how the hub leans, and wait until
   w.resetToStart(); run(w, 40, () => { reading(w)(); const c = w.pan!.on; if (seen.at(-1) !== c) seen.push(c); });
   expect(seen).toEqual([null, 0, null, 1, null, 2, null]);
   expect(w.pan!.was).toEqual([0, 1, 2]);
-  // as long as the motor turns, nobody comes
-  const turning = make();
-  void turning.hub.runForDegrees("B", 3000, 100);
-  run(turning, 10, reading(turning));
-  expect(turning.pan!.chosen).toBe(null);
+  // nobody comes any more once the program has ended
+  const ended = make();
+  run(ended, 40, () => { if (ended.pan!.was.length < 1) reading(ended)(); });
+  expect(ended.pan!.was).toEqual([0]);
+  expect(ended.pan!.on).toBe(0);
+  // after a new start they wait until the new program reads the lean
+  ended.resetToStart(); run(ended, 8, () => { if (!ended.hub.busy) void ended.hub.sleep(50); });
+  expect(ended.pan!.chosen).toBe(null);
+}, 30000);
+test("a visitor waits as long as the motor turns, and as long as the pan swings", () => {
+  const pan = () => new Pan(scale.pan!), w = make(), at = new Matrix4(), wait = (p: Pan, motor: (t: number) => number, spin: number) => { for (let t = 0; t < 2; t += 1 / 60) p.step(1 / 60, true, { B: motor(t) }, w.dyn!, at, spin); return p.chosen; };
+  expect(wait(pan(), () => 0, 0)).toBe(0);
+  expect(wait(pan(), t => 10 * t, 0)).toBe(null);
+  expect(wait(pan(), () => 0, 5)).toBe(null);
 });
+test("a new start puts everything back, also what is in the hand, and visitors begin again", () => {
+  const w = make(), places = () => scale.pan!.things.map(t => w.dyn!.propAt(t.at)), home = places();
+  for (const seconds of [0.5, 2]) { // in the hand, on the tray
+    w.pan!.put(1); run(w, seconds, reading(w));
+    expect(w.pan!.chosen).toBe(1);
+    w.resetToStart();
+    expect([w.pan!.on, w.pan!.chosen, w.pan!.was]).toEqual([null, null, []]);
+    places().forEach((p, k) => expect(p.distanceTo(home[k])).toBeLessThan(0.01));
+    run(w, 1, reading(w));
+    expect(w.pan!.chosen).toBe(null);
+  }
+  run(w, 40, reading(w));
+  expect(w.pan!.was).toEqual([0, 1, 2]);
+  w.resetToStart(); run(w, 40, reading(w));
+  expect(w.pan!.was).toEqual([0, 1, 2]);
+}, 30000);
 test("what is on the tray goes back before the next thing comes, and visitors stay away from somebody's own things", () => {
   const w = make(), at = (k: number) => w.dyn!.propAt(scale.pan!.things[k].at), home = at(1);
   w.pan!.put(1); run(w, 2, reading(w));
@@ -71,6 +98,5 @@ test("what is on the tray goes back before the next thing comes, and visitors st
   expect(w.pan!.on).toBe(2);
   w.pan!.put(null); run(w, 12, reading(w));
   expect(w.pan!.chosen).toBe(null);
-  w.resetToStart();
-  expect(w.pan!.was).toEqual([]);
-});
+  expect(w.pan!.was).toEqual([1, 2]);
+}, 30000);

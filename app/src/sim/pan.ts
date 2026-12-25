@@ -41,9 +41,10 @@ export class Pan {
     this.rest = reading && !this.hand && !moving && spin < REST ? this.rest + dt : 0;
     if (this.hand) {
       const h = this.hand, t = h.gone = Math.min(CARRY, h.gone + dt), s = THREE.MathUtils.smoothstep(t / CARRY, 0, 1);
+      const over = THREE.MathUtils.smoothstep(t / CARRY, 0.25, 0.75); // up first, then over, then down: not through the side of the pan
       const to = h.home ? this.homes[h.k] : new THREE.Vector3(...place).add(new THREE.Vector3(0, DROP, 0)).applyMatrix4(pan);
       const level = new THREE.Quaternion(), end = h.home ? level : new THREE.Quaternion().setFromRotationMatrix(pan);
-      dyn.hold(things[h.k].at, h.from.clone().lerp(to, s).add(new THREE.Vector3(0, LIFT * Math.sin(Math.PI * s), 0)), h.turn.clone().slerp(end, s));
+      dyn.hold(things[h.k].at, h.from.clone().lerp(to, over).add(new THREE.Vector3(0, LIFT * Math.sin(Math.PI * s), 0)), h.turn.clone().slerp(end, s));
       if (t < CARRY) return;
       dyn.letGo(things[h.k].at);
       if (!h.home) { this.on = h.k; this.was.push(h.k); }

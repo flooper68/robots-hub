@@ -67,7 +67,7 @@ export const scale = robot({
     for (const s of [1, -1]) for (const x of [-4, -2, 2, 4]) long(x, s);
 
     b.step("Frames and hooks", "A frame hangs down on each side. The front one will hold the motor. The two azure L-beams are the hooks that the scale hangs by.",
-      ["Take a magenta frame 7×11. Counted from the left, press the first, second, fourth and fifth hole of its long side onto the four front pins. The rest of the frame hangs below the hub.", "Lay the long leg of an azure L-beam 3×5 along the top of the frame, its short leg on the left, pointing up. The corner counts as the first hole: press the third and the fifth hole of the long leg onto the two pins on the right.", "Put the other frame and the other L-beam on the back in the same places. They sit right behind the front ones."],
+      ["Take a magenta frame 7×11. Counted from the left, press the first, second, fourth and fifth hole of its long side, the corner included, onto the four front pins. The rest of the frame hangs below the hub.", "Lay the long leg of an azure L-beam 3×5 along the top of the frame, its short leg on the left, pointing up. The corner counts as the first hole: press the third and the fifth hole of the long leg onto the two pins on the right.", "Put the other frame and the other L-beam on the back in the same places. They sit right behind the front ones."],
       { check: "Both short legs stand upright, one behind the other, in the middle of the hub. The two pins on the left still stick out 1 hole on each side." });
     for (const s of [1, -1]) {
       b.add("frame", [1, ROW - 3, 4 * s], { args: { l: 11, w: 7 } }, s < 0 ? "backFrame" : "frontFrame");
@@ -75,7 +75,7 @@ export const scale = robot({
     }
 
     b.step("Motor", "The motor hangs under the hub. Its weight pulls the scale back when it leans.",
-      ["From behind, push three black pins into the front frame. On its right side, count the holes from the top: the second and the fourth, which is the corner. On the bottom side, take the hole next to that corner.", "Hold the large motor level behind the frame, its rotor facing you and its cable on the right. Press it onto the three pins."],
+      ["Look from the front. On the right side of the front frame, count the holes from the top, the corner included: you need the second and the fourth. You also need the hole to the left of the fourth, in the bottom side. Push a black pin into each of the three from behind.", "Hold the large motor level behind the frame, its rotor facing you and its cable on the right. Press it onto the three pins."],
       { check: "The rotor looks out through the frame, straight below the short leg of the L-beam.", tip: "<b>Heavy at the bottom.</b> Most of the weight hangs below the pivot, the point that the scale turns on. So it swings back like a pendulum and doesn't tip over." });
     for (const [x, y] of [[6, 2], [6, -2], [4, -2]]) b.pin([x, ROTOR + y, 3.5]);
     b.add("motorL", [0, ROTOR, 3.5], { rot: orient([-1, 0, 0], [0, -1, 0]), args: { port: "B" } }, "motor");
@@ -99,7 +99,7 @@ export const scale = robot({
     b.add("smoothPin", [0, PIVOT, -5.5], {}, "backPivot");
 
     b.step("Front stand", "The second upright. When it is on, the scale hangs freely between the two.",
-      ["Push three black pins into the front edge of the plate, in the same places as at the back.", "Lay the other azure frame 11×15 in front of you, a short side towards you. On its left side and on its right side, count the holes from the bottom, the corner included: push a black pin into the fifth and the sixth. Press the second and the fourth hole of a magenta Beam 5 onto each pair of pins.", "Push a smooth pin into the fourth hole from the left of the upper side, on the same side of the frame as the magenta beams.", "Hang the hub on the back stand: the smooth pin goes into the middle hole of the short leg of the back L-beam. Hold it there.", "Bring the frame to the front, the magenta beams on the inside. Its smooth pin goes into the short leg of the front L-beam, and its lower side onto the three pins."],
+      ["Push three black pins into the front edge of the plate, in the same places as at the back.", "Lay the other azure frame 11×15 in front of you, a short side towards you. On its left side and on its right side, count the holes from the bottom, the corner included: push a black pin into the fifth and the sixth. Press the second and the fourth hole of a magenta Beam 5 onto each pair of pins.", "Push a smooth pin into the third hole from the left of the upper side, the corner included, on the same side of the frame as the magenta beams. When you turn the frame round, it is the fourth from the left.", "Hang the hub on the back stand: the smooth pin goes into the middle hole of the short leg of the back L-beam. Hold it there.", "Bring the frame to the front, the magenta beams on the inside. Its smooth pin goes into the middle hole of the short leg of the front L-beam, and its lower side onto the three pins."],
       { check: "Push the tray down with a finger. It stops when a black rail lies on a magenta beam. Let go, and the hub swings back.", tip: "<b>Smooth pins</b> turn easily. Black pins would hold the hub wherever you put it, and it couldn't feel a few grams." });
     for (const x of [-6, 0, 4]) b.pin([x, 0.5, 5.5]);
     b.add("frame", [-1, 7.5, 6], { rot: orient(UP, [-1, 0, 0]), args: { l: 15, w: 11 } }, "stand");
@@ -107,8 +107,8 @@ export const scale = robot({
     for (const x of [-6, 4]) { for (const y of [8.5, 10.5]) b.pin([x, y, 5.5]); b.beam(5, [x, 7.5, 5], orient(UP, [-1, 0, 0]), PLASTIC.magenta, x < 0 ? "stop" : "rightStop"); }
 
     b.step("Arm", "An arm with two wheels as a weight. The motor swings it to the side that needs more.",
-      ["Turn the rotor until the mark on it is in line with the one on the motor. That is the motor's zero.", "Push an Axle 5 through the open frame into the rotor, until three and a half holes stick out. Slide on two grey bushes.", "Push the cross hole of a yellow L-beam 2×4 onto the axle, its long leg pointing straight down, its short leg to the left.", "Push two black pins into the front of that L-beam: one into the corner and one into the hole above it.", "Take another L-beam 2×4 and turn it so that its corner is at the top, its short leg to the right. Press the corner and the hole below it onto the two pins. Its cross hole is now at the bottom.", "Push another Axle 5 through that cross hole until half a hole sticks out at the back, and put a yellow half bush on that end. Push two 56 mm wheels onto the front, one against the other."],
-      { mechanism: "balance", check: "The arm hangs straight down and the wheels are clear of the table. The right side of the hub is lower, because the motor is heavier on that side.", tip: "<b>Weight times distance.</b> The further out the arm brings the wheels, the more they push their side down. That is how two wheels can balance many different weights." });
+      ["Turn the rotor until the mark on it is in line with the one on the motor. That is the motor's zero.", "Push an Axle 5 through the open frame into the rotor, until three and a half holes stick out. Slide on two grey bushes.", "Push the cross hole of a yellow L-beam 2×4 onto the axle, its long leg pointing down from the hub, its short leg to the left.", "Push two black pins into the front of that L-beam: one into the corner and one into the hole above it.", "Take another L-beam 2×4 and push an Axle 5 through its cross hole until half a hole sticks out at the back. Put a yellow half bush on that end.", "Turn this L-beam so that its corner is at the top, its short leg to the right and the long end of the axle towards you. Press the corner and the hole below it onto the two pins.", "Push two 56 mm wheels onto the axle, one against the other."],
+      { mechanism: "balance", check: "The right side of the hub is lower, because the motor is heavier on that side. The arm leans with the hub. The wheels are clear of the table.", tip: "<b>Weight times distance.</b> The further out the arm brings the wheels, the more they push their side down. That is how two wheels can balance many different weights." });
     b.axle(5, [0, ROTOR, 5.4]).bush([0, ROTOR, 5]).bush([0, ROTOR, 6]);
     b.add("lbeam", [0, ROTOR - 3, 7], { rot: orient([-1, 0, 0], UP), args: { a: 2, b: 4 } }, "arm");
     for (const y of [2, 3]) b.pin([0, ROTOR - y, 7.5]);
@@ -120,7 +120,7 @@ export const scale = robot({
   rubs: { pivot: 0.2 },
   pan: { ask: "Put on the tray", on: "tray", place: [TRAY, ROW + 0.5 + SIDE / 2, 0], things: THINGS.map(({ grams: _, ...t }) => t), visitors: [0, 1, 2], wait: 1.5 },
   camera: { pos: [-2, 32, 44], target: [-5, 8.5, 0] },
-  done: "Every part is in. Before you run a program, put a finger on the tray and press very lightly: the hub leans at once. Then swing the wheels out by hand and look for the place where the empty scale is level. The blocks on screen are only scenery. Weigh small things of your own, such as an eraser or a few coins.",
+  done: "Every part is in. Before you run a program, put a finger on the tray and press very lightly: the hub moves at once. Tuck the cable up so that it touches neither the stand nor the arm. Then swing the wheels out to the left by hand and look for the place where the empty scale is level. The blocks on screen are only scenery. The tray is open in the middle, so lay a piece of card on it before you start a program, and then weigh small things of your own, such as an eraser or a few coins. If the hub sticks, tap the table.",
   controls: [{ port: "B", label: "Arm, motor B", min: -75, max: 75, from: "Arm" }],
   demos: [
     { caption: "The arm swings to the left until the empty hub is level, and back.", code: "await motor.run_for_degrees(port.B, 33, 60)\nawait runloop.sleep_ms(1500)\nawait motor.run_for_degrees(port.B, -33, 60)", from: "Arm" },
@@ -131,7 +131,7 @@ export const scale = robot({
     { name: "Motor", group: "Beam", port: "B", job: "Swings the arm and knows its angle to a degree. Its own weight keeps the scale from tipping over.", tags: ["motor"] },
     { name: "Arm", group: "Beam", job: "Two wheels, 36 g together, 5 holes from the rotor. Further out they push their side down more.", steps: ["Arm"] },
     { name: "Hooks", group: "Pivot", job: "Two L-beams that the scale hangs by, each on one smooth pin.", tags: ["hook", "backHook"] },
-    { name: "Stands", group: "Pivot", job: "Two uprights on a wide plate. The magenta beams stop the scale when it leans about 10 degrees.", steps: ["Back stand", "Front stand"] },
+    { name: "Stands", group: "Pivot", job: "Two uprights on a wide plate. The magenta beams stop the scale when the tray is about 10 degrees down, or the other side about 20.", steps: ["Back stand", "Front stand"] },
   ],
   readouts: w => [{ label: "On the tray", value: w.pan?.on === null || !w.pan ? "nothing" : `${THINGS[w.pan.on].grams} g` }, { label: "Arm", value: `${r0(arm(w))}°` }, { label: "Hub", value: Math.abs(lean(w)) < 0.5 ? "level" : `${r1(Math.abs(lean(w)))}° down on the ${lean(w) > 0 ? "left" : "right"}` }],
   programs: [
@@ -139,7 +139,7 @@ export const scale = robot({
       title: "Bring it level", goal: "The arm brings the empty hub level, and again each time a block goes onto the tray or comes off.",
       desc: "The program reads how the hub leans, twenty times a second. The more it leans, the faster the arm goes to the other side, so it slows down by itself as the hub comes level. The smile means that it is level. On screen somebody puts three blocks on the tray, one at a time. You can do it yourself with the buttons under the picture.",
       ideas: ["feedback", "function", "while"],
-      uses: [{ sig: "motion_sensor.tilt_angles()[1]", desc: "how far the hub leans, in tenths of a degree. When the tray is down it is more than 0, when the motor's side is down it is less" }, { sig: "motor.run(port.B, -lean() // 2)", desc: "the arm's speed is half that number, in degrees a second. The minus makes it go away from the side that is down. If your arm goes the wrong way, take the minus out" }],
+      uses: [{ sig: "motion_sensor.tilt_angles()[1]", desc: "how far the hub leans, in tenths of a degree. When the tray is down it is more than 0, when the motor's side is down it is less" }, { sig: "motor.run(port.B, -lean() // 2)", desc: "the arm's speed is half that number, in degrees a second. The minus sends the arm away from the side that is down. If your arm goes the wrong way, put a minus in front of motion_sensor, where lean() is made" }],
       code: program(`    await level()
     light_matrix.show_image(light_matrix.IMAGE_HAPPY)
     for thing in range(3):
@@ -153,7 +153,7 @@ export const scale = robot({
     },
     {
       title: "How many grams", goal: "The lights show the weight of each block, to within 1 gram.",
-      desc: "First the scale finds out where the arm stands when the tray is empty. A block makes the arm turn from there, about 2.5 degrees for every gram, so the program divides the turn by 2.5. For your own scale, weigh something on a kitchen scale first, then change GRAM until both say the same. It can weigh up to about 30 grams. With more, the arm goes right round and never gets the hub level.",
+      desc: "First the scale finds out where the arm stands when the tray is empty. A block makes the arm turn from there, about 2.5 degrees for every gram, so the program divides the turn by 2.5. For your own scale, weigh something on a kitchen scale first, then change GRAM until both say the same. It can weigh from about 4 to 30 grams. It doesn't notice less than that. A little more than 30 comes out too high, and from about 38 grams the arm goes right round and never gets the hub level.",
       ideas: ["measuring", "variable", "division"],
       uses: [{ sig: "return motor.relative_position(port.B)", desc: "level() gives back the angle of the arm once the hub is level" }, { sig: "round((empty - await level()) / GRAM)", desc: "how far the arm turned, divided by the degrees for one gram, to the nearest whole number" }],
       code: program(`    empty = await level()
@@ -191,7 +191,7 @@ GRAM = 2.5      # degrees of the arm for one gram
       check: w => { const all = weighed(w); return shows(w, all.indexOf(Math.max(...all)) + 1); },
     },
     {
-      title: "Without the arm", type: "Challenge", goal: "The arm stays still. The lean alone tells the weight, to within 1 gram, or the lights show ! for too heavy.",
+      title: "Without the arm", type: "Challenge", goal: "Once the empty hub is level, the arm stays still. The lean alone tells the weight, to within 1 gram, or the lights show ! for too heavy.",
       desc: "The heavier the thing, the further the hub leans: about 0.65 degrees for every gram. That is quicker, but the stops end it at 10 degrees, so anything over 14 grams is too heavy. The arm can weigh twice as much. Try the same thing both ways on your own scale. Which one is closer to a kitchen scale?",
       ideas: ["measuring", "if", "comparing"],
       uses: [{ sig: "await runloop.sleep_ms(1500)", desc: "wait until the hub has stopped swinging" }, { sig: "lean() / GRAM", desc: "GRAM is now the lean for one gram, in tenths of a degree" }],
