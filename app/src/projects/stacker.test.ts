@@ -93,3 +93,17 @@ test("the tray stays level while it swings, and a finger on the button doesn't p
   expect(Math.abs(w.bodyMatrix(w.mech.root).elements[1])).toBeLessThan(0.01);
   expect(e[12]).toBeLessThan(-2.5);                // to the left
 });
+
+// Where one drop ends hangs on a hundredth of a hole, so this looks at many: other heights, other tilts.
+test("blocks that come down a little askew are seldom pushed out sideways", () => {
+  const w = start(), i = stacker.loader!.blocks[0], off: number[] = [];
+  fingers(w, 35); run(w, 0.4); // out of the way
+  for (let h = 0; h < 10; h++) for (const deg of [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4]) {
+    w.dyn!.hold(i, new Vector3(0, 13.3 + h * 0.024, 0), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), deg * Math.PI / 180)); run(w, 0.05);
+    w.dyn!.letGo(i); run(w, 0.45);
+    off.push(Math.abs(place(w, 0).z));
+  }
+  off.sort((a, b) => a - b);
+  expect(off[Math.floor(off.length * 0.9)]).toBeLessThan(0.45); // nine out of ten
+  expect(off[off.length - 1]).toBeLessThan(0.75);               // at 0.9 the next block falls off behind
+}, 30000);
