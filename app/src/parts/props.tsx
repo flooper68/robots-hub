@@ -1,8 +1,8 @@
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { PLASTIC, useMat } from "./materials";
+import { LookContext, PLASTIC, useMat } from "./materials";
 
 /** Wooden pallet, 6 deep × 14.5 wide studs, centred on x/z, deck underside 2.2 above the floor. */
 export function Pallet() {
@@ -202,23 +202,27 @@ const FRUIT: Record<string, () => [color: string, shapes: THREE.Shape[]][]> = {
 };
 /** One picture on a reel. */
 function Fruit({ name, size }: { name: string; size: number }) {
+  const faint = useContext(LookContext) === "ghost";
   const parts = useMemo(() => (FRUIT[name]?.() ?? []).map(([color, shapes]) => ({ color, flat: new THREE.ShapeGeometry(shapes, 20) })), [name]);
   useEffect(() => () => parts.forEach(p => p.flat.dispose()), [parts]);
-  return <group scale={size}>{parts.map((p, k) => <mesh key={k} geometry={p.flat} position={[0, 0, k * 0.012]}><meshBasicMaterial color={p.color} /></mesh>)}</group>;
+  return <group scale={size}>{parts.map((p, k) => <mesh key={k} geometry={p.flat} position={[0, 0, k * 0.012]}><meshBasicMaterial key={String(faint)} color={p.color} transparent={faint} opacity={faint ? 0.12 : 1} depthWrite={!faint} /></mesh>)}</group>;
 }
 /**
  * A strip of paper round a wheel, its axis along z, with pictures on the outside. The first picture is at the side that
  * looks along y, its top towards x; each next one comes to that place when the wheel has turned on clockwise.
  */
 export function Reel({ r, w, pictures }: { r: number; w: number; pictures: string[] }) {
-  const paper = useMat("#ffffff", "matte"), line = useMat("#9aa3ab", "matte"), step = (2 * Math.PI) / pictures.length;
+  const white = useMat("#ffffff", "matte"), line = useMat("#9aa3ab", "matte"), step = (2 * Math.PI) / pictures.length;
+  // the strip is wider than the tyre, so its inside shows at the edges
+  const paper = useMemo(() => { const m = white.clone(); m.side = THREE.DoubleSide; return m; }, [white]);
+  useEffect(() => () => paper.dispose(), [paper]);
   return (
     <group>
       <mesh rotation={[Math.PI / 2, 0, 0]} material={paper} castShadow receiveShadow><cylinderGeometry args={[r, r, w, 96, 1, true]} /></mesh>
       {pictures.map((name, k) => (
         <group key={k} rotation={[0, 0, k * step]}>
           <group position={[0, r + 0.1, 0]} rotation={new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)))}><Fruit name={name} size={w * 0.86} /></group>
-          <mesh rotation={[0, 0, step / 2]} material={line}><boxGeometry args={[0.08, 2 * r + 0.03, w]} /></mesh>
+          <group rotation={[0, 0, step / 2]}><mesh position={[0, r + 0.01, 0]} material={line}><boxGeometry args={[0.08, 0.03, w]} /></mesh></group>
         </group>
       ))}
     </group>

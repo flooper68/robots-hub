@@ -21,13 +21,18 @@ const plays = (w: World) => w.reels?.plays ?? [], same = (p: Play) => p.shown[0]
 const times = (n: number) => `${n} play${n === 1 ? "" : "s"}`;
 /** A reel stopped between two pictures. */
 const between = (w: World) => { const k = plays(w).findIndex(p => p.shown.includes(null)); return k < 0 ? undefined : `In play ${k + 1} the ${["left", "middle", "right"][plays(w)[k].shown.indexOf(null)]} reel stopped between two pictures.`; };
-/** The lever was pulled before each of at least `n` plays, and all reels stopped at a picture. */
+/** A hand pulled the lever before each of at least `n` plays, and all reels stopped at a picture. */
 const pulled = (w: World, n: number) => {
   const all = plays(w), k = all.findIndex((p, i) => p.pulls <= (all[i - 1]?.pulls ?? 0));
   if (k >= 0) return `Play ${k + 1} started without the lever.`;
   return all.length < n ? `The reels turned ${all.length} times. Pull the lever ${n} times.` : between(w);
 };
-const up = (w: World) => ((w.hub.angles().B ?? 0) < -5 ? "The lever is still down." : undefined);
+/** The motor put the lever back after the last play. Whoever has pulled it again since then doesn't spoil that. */
+const up = (w: World) => {
+  const now = w.hub.angles().B ?? 0;
+  if (w.pulling || w.pulls > (plays(w).at(-1)?.pulls ?? 0)) return undefined;
+  return now < -5 ? "The lever is still down." : now > 5 ? "The motor pushed the lever past upright." : undefined;
+};
 
 const PRE = `from hub import light_matrix, port, sound
 import motor, orientation, random, runloop
@@ -170,11 +175,11 @@ export const fruits = robot({
   ],
   readouts: w => [
     { label: "Between the bars", value: ["A", "C", "E"].map(p => w.reels?.picture(w.hub.angles()[p] ?? 0) ?? "…").join(", ") },
-    { label: "Plays", value: String(plays(w).length) }, { label: "Three the same", value: String(plays(w).filter(same).length) }, { label: "Lever pulled", value: `${w.leverOn.length} times` },
+    { label: "Plays", value: String(plays(w).length) }, { label: "Three the same", value: String(plays(w).filter(same).length) }, { label: "Lever pulled", value: `${w.pulls} times` },
   ],
   programs: [
     {
-      title: "Pull the lever", goal: "The lever is pulled three times. Each time the reels turn at least once round and stop at a picture, and the motor pushes the lever back up.",
+      title: "Pull the lever", goal: "The lever is pulled three times or more. Each time the reels turn at least once round and stop at a picture, and the motor pushes the lever back up.",
       desc: "Each reel turns one, two or three times round, and then by chance 1 to 6 pictures further. So any of the six fields can end up in front, and each is as likely as the others. In the simulation somebody pulls the lever for you. You can also do it yourself: press Run, and then the button under the picture.",
       ideas: ["random", "for", "while"],
       uses: [{ sig: "random.randint(1, 6)", desc: "a whole number from 1 to 6, like a dice" }, { sig: "motor.absolute_position(LEVER) > -45", desc: "true while the lever is up. Towards you is minus" }, { sig: "for move in moves: await move", desc: "wait until all three reels have stopped" }],
@@ -254,7 +259,7 @@ runloop.run(main())
       check: w => {
         const all = plays(w), n = all.filter(same).length, shown = w.hub.matrix;
         const bad = between(w); if (bad) return bad;
-        if (all.length < 100) return `That was ${times(all.length)}, not 100.`;
+        if (all.length !== 100) return `That was ${times(all.length)}, not 100.`;
         return shown !== String(n) ? `The lights show ${shown || "nothing"}, but three were the same ${n} times in ${times(all.length)}.` : undefined;
       },
     },
@@ -284,14 +289,15 @@ runloop.run(main())
 `,
       check: w => {
         const bad = pulled(w, 10); if (bad) return bad;
+        if (plays(w).length > 10) return `That was ${times(plays(w).length)}, not 10.`;
         let coins = 10;
         for (const [k, p] of plays(w).entries()) {
           coins += (same(p) ? PAYS[p.shown[0]!] : 0) - 1;
           // a program may take the coin for the next play as soon as the lever is pulled, so any number after the play will do, and at the end it is the last
-          const showed = p.said.at(-1) || "nothing", right = p === plays(w).at(-1) ? showed === String(coins) : p.said.includes(String(coins));
+          const last = k === plays(w).length - 1, showed = (last ? w.hub.matrix : p.said.at(-1)) || "nothing", right = last ? showed === String(coins) : p.said.includes(String(coins));
           if (!right) return `After play ${k + 1} (${p.shown.join(", ")}) there are ${coins} coins left. The lights showed ${showed}.`;
         }
-        return up(w);
+        return undefined;
       },
     },
   ],

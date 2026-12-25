@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Euler, Vector3 } from "three";
+import uselessbox from "./uselessbox";
 import { World } from "../sim/World";
 import fruits from "./fruits";
 
@@ -45,13 +46,41 @@ test("a play knows what the lights showed from then until a reel turned again", 
   turn(w, "A", 60); run(w, 0.3); w.hub.write("d"); run(w, 1); expect(w.reels!.plays[0].said).toEqual(["a", "b", "c"]);
 });
 
+test("a reel that is put right after it stopped shows the picture it ends on", () => {
+  const w = make(); PORTS.forEach(p => turn(w, p, 385)); run(w, 2); expect(shown(w)).toEqual([" ".repeat(2)]);
+  PORTS.forEach(p => turn(w, p, -25)); run(w, 1); w.hub.write("7"); run(w, 0.1); expect(shown(w)).toEqual(["cherry cherry cherry"]); expect(w.reels!.plays[0].said).toEqual(["", "7"]);
+  play(w, 1, 1, 1); expect(shown(w)).toEqual(["cherry cherry cherry", "lemon lemon lemon"]);
+});
+
+test("a text written just as the reels start to turn belongs to the play before", () => {
+  const w = make(); play(w, 1, 1, 1); w.hub.write("5"); play(w, 1, 1, 1); expect(w.reels!.plays[0].said).toEqual(["", "5"]);
+});
+
+test("a pull counts for the play that starts after it, and only when a hand did it", () => {
+  const w = make(), pulls = () => w.reels!.plays.map(p => p.pulls);
+  // the lever goes up first, then the reels turn, and the next pull comes while they do
+  pull(w); back(w); for (const p of PORTS) turn(w, p, 720); run(w, 0.3); w.flip(); run(w, 2); expect(pulls()).toEqual([1]); expect(w.pulls).toBe(2);
+  back(w); play(w, 7, 8, 9); expect(pulls()).toEqual([1, 2]);
+  // the motor pulls the lever itself
+  const m = make(); void m.hub.runToRelativePosition("B", -70, 400); run(m, 1); expect(lever(m)).toBe(-70); expect(m.leverOn).toHaveLength(1); expect(m.pulls).toBe(0); play(m, 7, 8, 9); expect(check(0, m)).toContain("Play 1 started without the lever");
+  // the reels turn first, and the program waits for the lever afterwards
+  const r = make(); for (let k = 0; k < 3; k++) { play(r, 7, 8, 9); pull(r); back(r); } expect(check(0, r)).toContain("Play 1 started without the lever");
+  // a hand that has only just begun to pull counts too
+  const e = make(); e.flip(); run(e, 0.07); expect(lever(e)).toBeGreaterThan(-35); expect(lever(e)).toBeLessThan(-10); play(e, 7, 8, 9); expect(e.reels!.plays[0].pulls).toBe(1);
+});
+
+test("a robot that needs the physics engine waits for it with the lever", () => {
+  const w = new World(uselessbox, uselessbox.steps.length - 1, { atStart: true }); w.resetToStart(); w.flip(); run(w, 1);
+  expect(w.leverOn).toEqual([]); expect(w.hub.angles()[uselessbox.lever!.port as "C"] ?? 0).toBe(0);
+});
+
 test("a visitor pulls the lever while a program looks at it, and again after the motor has put it back", () => {
   const w = make(); run(w, 3); expect(lever(w)).toBe(0);
   run(w, 0.9, look(w)); expect(lever(w)).toBe(0); run(w, 0.5, look(w)); expect(lever(w)).toBe(-70); expect(w.leverOn).toHaveLength(1);
   run(w, 5, look(w)); expect(lever(w)).toBe(-70); expect(w.leverOn).toHaveLength(1);
   back(w); expect(lever(w)).toBe(0); run(w, 5); expect(w.leverOn).toHaveLength(1); // nobody is looking
   run(w, 1.4, look(w)); expect(w.leverOn).toHaveLength(2);
-  w.resetToStart(); expect(w.leverOn).toEqual([]); expect(lever(w)).toBe(0);
+  w.resetToStart(); expect(w.leverOn).toEqual([]); expect(w.pulls).toBe(0); expect(lever(w)).toBe(0);
 });
 
 test("the hand lets go when the motor takes over, and a pull asked for meanwhile comes afterwards", () => {
@@ -66,6 +95,10 @@ test("the first program: three pulls, three plays, at least once round", () => {
   expect(go(3)).toBeUndefined(); expect(go(4)).toBeUndefined(); expect(go(2)).toContain("2 times"); expect(go(3, 0)).toContain("less than once round");
   expect(go(3, 6, false)).toContain("still down"); expect(go(3, 6, true, 0.5)).toContain("left reel stopped between");
   const w = make(); pull(w); for (let k = 0; k < 3; k++) play(w, 7, 8, 9); expect(check(0, w)).toContain("Play 2 started without the lever");
+  // the motor has to put it back, but not too far, and whoever pulls once more at the end spoils nothing
+  const end = (f: (w: World) => void) => { const w = make(); for (let k = 0; k < 3; k++) { pull(w); play(w, 7, 8, 9); if (k < 2) back(w); } f(w); return check(0, w); };
+  expect(end(w => { void w.hub.runToRelativePosition("B", 90, 400); run(w, 1); })).toContain("past upright");
+  expect(end(w => { back(w); w.flip(); run(w, 0.05); })).toBeUndefined(); expect(end(w => { back(w); pull(w); })).toBeUndefined();
 });
 
 test("the second program stops at the first three the same and shows how many plays that took", () => {
@@ -78,12 +111,13 @@ test("the second program stops at the first three the same and shows how many pl
 test("a hundred plays are counted from what the reels did", () => {
   const w = make(); let n = 0, at = [0, 0, 0];
   const all = fruits.reels!.pictures;
-  for (let k = 0; k < 100; k++) {
+  for (let k = 0; k < 101; k++) {
     const by = [1 + (k % 6), 1 + ((k * 5) % 6), 1 + ((k * 7 + (k >> 2)) % 6)]; at = at.map((x, i) => (x + by[i]) % 6); if (all[at[0]] === all[at[1]] && all[at[1]] === all[at[2]]) n++;
     PORTS.forEach((p, i) => void w.hub.runForDegrees(p, 60 * by[i], 1000, { acc: 10000, dec: 10000 })); while (w.hub.busy) w.frame(1 / 60);
+    if (k === 99) { w.hub.write(String(n)); expect(check(2, w)).toBeUndefined(); w.hub.write(String(n + 1)); expect(check(2, w)).toContain(`${n} times in 100 plays`); }
     if (k === 98) { w.hub.write(String(n)); expect(check(2, w)).toContain("99 plays, not 100"); }
   }
-  expect(n).toBeGreaterThan(3); w.hub.write(String(n)); expect(check(2, w)).toBeUndefined(); w.hub.write(String(n + 1)); expect(check(2, w)).toContain(`${n} times in 100 plays`);
+  expect(n).toBeGreaterThan(3); w.hub.write(String(n)); expect(check(2, w)).toContain("101 plays, not 100");
 });
 
 test("one play in six ends with three the same, and the coins come out as the page says", () => {
@@ -93,7 +127,7 @@ test("one play in six ends with three the same, and the coins come out as the pa
 
 test("ten coins: the lights have to show the right number after every play", () => {
   // the third play is three cherries, the sixth three lemons, the ninth three blueberries
-  const stops = [[1, 2, 3], [0, 1, 2], [2, 4, 0], [1, 2, 1], [3, 4, 5], [1, 5, 1], [0, 0, 1], [2, 1, 2], [3, 3, 3], [4, 3, 2]], gain = [-1, -1, 3, -1, -1, 8, -1, -1, 19, -1];
+  const stops = [[1, 2, 3], [0, 1, 2], [2, 4, 0], [1, 2, 1], [3, 4, 5], [1, 5, 1], [0, 0, 1], [2, 1, 2], [3, 3, 3], [4, 3, 2], [0, 1, 3]], gain = [-1, -1, 3, -1, -1, 8, -1, -1, 19, -1, -1];
   const go = (n: number, wrong = -1, early = false, start = 10, then?: string) => {
     const w = make(); let at = [0, 0, 0], coins = start; w.hub.write(String(coins));
     for (let k = 0; k < n; k++) {
@@ -101,11 +135,11 @@ test("ten coins: the lights have to show the right number after every play", () 
       const by = stops[k].map((x, i) => ((x - at[i] + 5) % 6) + 1); at = stops[k]; play(w, by[0], by[1], by[2]);
       coins += gain[k]; if (k !== wrong) w.hub.write(String(coins)); run(w, 0.05); back(w);
     }
-    if (then) { w.hub.write(then); run(w, 0.1); }
+    if (then) w.hub.write(then); // the very last thing, with no time after it
     return check(3, w);
   };
   expect(go(10)).toBeUndefined(); expect(go(10, -1, true)).toBeUndefined(); expect(go(9)).toContain("9 times"); expect(go(10, 2)).toContain("After play 3 (cherry, cherry, cherry) there are 11 coins left. The lights showed 8");
-  expect(go(10, 5)).toContain("play 6"); expect(go(10, 8)).toContain("play 9"); expect(go(10, -1, false, 9)).toContain("coins left"); expect(go(10, -1, false, 10, "34")).toContain("After play 10");
+  expect(go(10, 5)).toContain("play 6"); expect(go(10, 8)).toContain("play 9"); expect(go(10, -1, false, 9)).toContain("coins left"); expect(go(10, -1, false, 10, "34")).toContain("After play 10"); expect(go(10, 9)).toContain("After play 10"); expect(go(10, 9, false, 10, "33")).toBeUndefined(); expect(go(11)).toContain("11 plays, not 10");
 }, 30000);
 
 test("a strip of paper comes in the step that puts its wheel on", () => {

@@ -262,7 +262,6 @@ export interface PushDef {
   first: number;
 }
 
-/** A dial on a motor that somebody turns: the lock of a safe. Needs a robot without the physics engine. */
 /** Reels with pictures round them, each on its own motor. */
 export interface ReelsDef {
   /** The motors, from left to right. */
@@ -270,6 +269,8 @@ export interface ReelsDef {
   /** The names of the pictures round a reel, evenly spread. The first is in front at the motor's zero, and the next ones follow as the motor turns forwards. */
   pictures: string[];
 }
+
+/** A dial on a motor that somebody turns: the lock of a safe. Needs a robot without the physics engine. */
 export interface DialDef {
   /** The words before the buttons. */
   ask: string;

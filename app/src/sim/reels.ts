@@ -11,7 +11,7 @@ export interface Play {
   shown: (string | null)[];
   /** How many degrees each reel turned. */
   turned: number[];
-  /** How often the lever had been pulled by then. */
+  /** How often a hand had pulled the lever when the reels began to turn. */
   pulls: number;
   /** The texts on the hub's lights from then until a reel turned again, in order. */
   said: string[];
@@ -25,6 +25,8 @@ export class Reels {
   plays: Play[] = [];
   private turned: number[];
   private last: number[] | null = null;
+  /** The pulls when they last began to turn. */
+  private begun = 0;
   constructor(private readonly def: ReelsDef) { this.turned = def.ports.map(() => 0); }
 
   /** The picture in front when the motor is at this angle, or null between two. */
@@ -38,14 +40,18 @@ export class Reels {
     // a slider or a reset turns a reel too, but that is no play
     if (work && this.last) angles.forEach((a, k) => { this.turned[k] += Math.abs(a - this.last![k]); });
     this.last = angles;
-    if (!still) return;
-    if (this.turned.every(t => t >= TURNED)) {
-      this.plays.push({ at: time, shown: angles.map(a => this.picture(a)), turned: this.turned, pulls, said: [] });
+    if (still && this.turned.every(t => t >= TURNED)) {
+      this.plays.push({ at: time, shown: [], turned: this.turned, pulls: this.begun, said: [] });
       this.turned = angles.map(() => 0);
     }
+    // until they have turned that far, everything belongs to the play before, also a small turn that puts a reel right
+    if (this.turned.some(t => t >= TURNED)) return;
+    this.begun = pulls;
     const play = this.plays[this.plays.length - 1];
-    if (play && this.turned.every(t => t < 1) && play.said[play.said.length - 1] !== text) play.said.push(text);
+    if (!play) return;
+    if (still) play.shown = angles.map(a => this.picture(a));
+    if (play.said[play.said.length - 1] !== text) play.said.push(text);
   }
 
-  reset() { this.plays = []; this.last = null; this.turned = this.def.ports.map(() => 0); }
+  reset() { this.plays = []; this.last = null; this.begun = 0; this.turned = this.def.ports.map(() => 0); }
 }

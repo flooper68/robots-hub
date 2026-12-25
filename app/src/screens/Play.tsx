@@ -83,7 +83,7 @@ export function Play({ step: asked }: { step: number }) {
       <div className="content">
         <Split id="play" initial={380} min={300} max={620}>
           <section style={{ position: "relative", background: "var(--canvas)", flex: 1, minHeight: 0 }} aria-label="3D model">
-            <div className="toolbar3d" ref={sliders}>
+            <div className="toolbar3d sliders" ref={sliders}>
               {controls.map(c => (
                 <label key={c.port} className="slider-chip">
                   {c.label}

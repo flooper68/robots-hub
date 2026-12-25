@@ -208,7 +208,7 @@ export class World {
     const { reels, hub } = this;
     if (!reels) return;
     const m = this.project.reels!.ports.map(p => hub.motors[p as Port]);
-    reels.step(hub.time, m.map(x => x?.angle ?? 0), m.every(x => !x || x.mode === "idle"), this.atWork, this.leverOn.length, hub.matrix);
+    reels.step(hub.time, m.map(x => x?.angle ?? 0), m.every(x => !x || x.mode === "idle"), this.atWork, this.pulls, hub.matrix);
   }
   /** Scenery that is stuck to a part, by placement. */
   private stuck = new Map<number, number>();
@@ -331,11 +331,15 @@ export class World {
   // --- a lever for somebody to flip ----------------------------------------------------
   /** How long the lever was on each time, in seconds. The last one still counts while it is on. */
   leverOn: number[] = [];
+  /** How many of those times a hand did it, and not the motor. */
+  pulls = 0;
+  /** A hand is moving the lever now. */
+  get pulling() { return this.flick.pulling; }
   /** Whether the lever is over on its "on" side now, since when it has been so, when a program last looked, and what the hand is doing to it. */
   private flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, held: 0 };
   /** Somebody flips the lever. The visitors stay away until the next start. */
   flip() { this.flick.own = true; this.flick.push = true; }
-  private noLever() { this.leverOn = []; this.flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, held: 0 }; }
+  private noLever() { this.leverOn = []; this.pulls = 0; this.flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, held: 0 }; }
   /** Before a step: the visitor or the hand. Returns the port when nothing holds the lever's motor. */
   private leverBefore(dt: number): string | undefined {
     const l = this.project.lever, m = l && this.hub.motors[l.port as Port];
@@ -360,7 +364,7 @@ export class World {
     if (!l || !m) return;
     const now = this.dyn ? this.dyn.at()[l.port] ?? 0 : m.angle, f = this.flick, on = now / l.on > 0.5;
     if (loose) m.angle = now;
-    if (on && !f.on) this.leverOn.push(0);
+    if (on && !f.on) { this.leverOn.push(0); if (this.dyn || m.mode === "idle") this.pulls++; }
     if (on) this.leverOn[this.leverOn.length - 1] += dt;
     if (on !== f.on) { f.on = on; f.since = this.hub.time; }
   }
@@ -444,7 +448,8 @@ export class World {
     }
     this.hub.tick(dt, this.reached);
     this.turnDial(dt);
-    this.leverAfter(dt, this.leverBefore(dt));
+    // a robot that needs the physics engine waits for it: a flip asked for before that comes afterwards
+    if (this.project.engine !== "dynamic") this.leverAfter(dt, this.leverBefore(dt));
     this.countPlays();
     const want = this.hub.angles(), last = this.lastGood;
     this.reached = this.solver.update(want);
