@@ -7,7 +7,7 @@ const ON = 2.5, HOME = 6.25;
 export class Tiles {
   /** The kind at each place, or null where the floor is bare. */
   now: (number | null)[];
-  /** Where the robot has stood since the program started, in order: the place, and the kind that lay there. Place -1 is where it started, once it has been away. */
+  /** Where the robot has stood since the program started, in order: the place, and the kind that lay there. Place -1 is where it started, when it comes back after it stood on a tile. */
   was: { place: number; kind: number | null }[] = [];
   private start: [number, number] | null = null;
   /** `middles`: where each place is on the floor. */
