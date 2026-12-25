@@ -176,8 +176,8 @@ export interface Cards {
 }
 
 /**
- * A lever on a motor that no program drives, for somebody to flip. The program reads it from the motor's angle: 0 is off.
- * Visitors flip it by themselves, and so can whoever uses the page. Needs `engine: "dynamic"`, so that it can be pushed back.
+ * A lever on a motor, for somebody to flip. The program reads it from the motor's angle: 0 is off.
+ * Visitors flip it by themselves, and so can whoever uses the page. With `engine: "dynamic"` another part can push it back; without it the program turns it back with its motor.
  */
 export interface LeverDef {
   port: string;
@@ -263,6 +263,13 @@ export interface PushDef {
 }
 
 /** A dial on a motor that somebody turns: the lock of a safe. Needs a robot without the physics engine. */
+/** Reels with pictures round them, each on its own motor. */
+export interface ReelsDef {
+  /** The motors, from left to right. */
+  ports: string[];
+  /** The names of the pictures round a reel, evenly spread. The first is in front at the motor's zero, and the next ones follow as the motor turns forwards. */
+  pictures: string[];
+}
 export interface DialDef {
   /** The words before the buttons. */
   ask: string;
@@ -340,6 +347,10 @@ export interface Project {
   push?: PushDef;
   /** Placements that stop each other: a motor that turns one of them into another stalls. For a robot without the physics engine. */
   solid?: number[];
+  /** Scenery that is stuck to a part and goes where it goes: [scenery, part], by placement. */
+  stuck?: [prop: number, part: number][];
+  /** Reels with pictures round them. */
+  reels?: ReelsDef;
   /** A dial for somebody to turn. */
   dial?: DialDef;
   /** What the sticks knock on. */

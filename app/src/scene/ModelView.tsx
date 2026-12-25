@@ -281,7 +281,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
     propRefs.current.forEach((g, i) => { const m = world.propMatrix(i); if (m) g.matrix.copy(m); else g.matrix.identity(); });
   });
 
-  const props = project.placements.map((p, i) => ({ p, i })).filter(x => x.p.prop);
+  const props = project.placements.map((p, i) => ({ p, i })).filter(x => x.p.prop), stuck = new Set(project.stuck?.map(([prop]) => prop));
   // parts of steps not built yet, shown as ghosts where they will go
   const futureParts = useMemo(() => options.future === undefined ? [] :
     project.placements.map((p, i) => ({ p, i })).filter(x => !x.p.prop && x.p.step > step && x.p.step <= options.future! && x.p.part !== "cable").map(x => x.i),
@@ -337,8 +337,12 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
           </LookContext.Provider>
         </group>
       )}
+      {/* what is stuck to a part is there as soon as that part is, also on the pages without scenery */}
+      {props.filter(x => stuck.has(x.i) && x.p.step <= step).map(({ p, i }) => (
+        <group key={"g" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}><Placed p={p} index={i} /></group>
+      ))}
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
-      {showProps && props.filter(x => !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
+      {showProps && props.filter(x => !stuck.has(x.i) && !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
           {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.riders?.list.some(x => x.at === i) || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}

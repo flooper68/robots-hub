@@ -93,7 +93,7 @@ function Director({ set }: { set: Set3D }) {
     scene.background = new THREE.Color("#ece6e1"); gl.toneMappingExposure = 1.75;
     scene.traverse(o => { if (o.userData.floor) o.visible = false; });
     // while a clip shows the build, the ball or the box that comes with the robot isn't there yet: it would hang in the air
-    if (video.silent && set.step !== undefined) scene.traverse(o => { const p = set.project.placements[o.userData.placement ?? -1]; if (p?.prop) o.visible = false; });
+    if (video.silent && set.step !== undefined) scene.traverse(o => { const p = set.project.placements[o.userData.placement ?? -1]; if (p?.prop && !set.project.stuck?.some(([prop]) => prop === o.userData.placement)) o.visible = false; });
     const dt = lastT.current < 0 ? 0 : st.t - lastT.current; lastT.current = st.t;
     for (const [port, m] of st.turns) set.world.setMotor(port, at(m));
     if (dt > 0 && set.ready && st.rate) { const n = Math.max(8, Math.ceil(dt * st.rate * 240 - 1e-6)); for (let i = 0; i < n; i++) set.world.tick((dt * st.rate) / n); } // in fast motion too, steps as short as on the page
@@ -285,6 +285,7 @@ function act(a: Act) {
   }
   if (a.push !== undefined) st.set?.world.pusher?.push(a.push);
   a.dial?.forEach(n => st.set?.world.dial?.to(n));
+  if (a.flip) st.set?.world.flip();
   if (a.unlabel) st.labels = [];
   if (a.label) st.labels = [...st.labels, ...[a.label].flat().map(l => ({ ...l, since: st.t }))];
   if (a.focus !== undefined) st.focus = a.focus;

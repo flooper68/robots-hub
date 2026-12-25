@@ -74,7 +74,7 @@ The simulated hub keeps the angle of each motor and a clock. Each frame it moves
 
 The distance sensor sends a ray from each eye into the scene and reports the nearer hit. The colour sensor looks at the first surface in front of it. The force sensor reports how far something has pushed its button in, or the bumper on it: beams locked to an axle in the button count in their whole width, so the tips of the beetle's feelers feel a wall too. A real button feels a push far out at a tip less than one in the middle. The motion sensor reads which way the hub faces and how it leans.
 
-A motor that no program has turned yet holds its place, as if a brake were on. There are two exceptions. A hand or the arm can turn the motor under the lever of the useless box, and the friction in the motor keeps the lever where it was put. The wheels of the curling stone turn its motor, and the same friction slows the stone down. How strong that friction is in a real motor is our guess: 1 N·cm.
+A motor that no program has turned yet holds its place, as if a brake were on. There are three exceptions. A hand can pull the lever of the fruit machine, and it stays where the hand leaves it until the motor turns it back. A hand or the arm can turn the motor under the lever of the useless box, and the friction in the motor keeps the lever where it was put. The wheels of the curling stone turn its motor, and the same friction slows the stone down. How strong that friction is in a real motor is our guess: 1 N·cm.
 
 The rain on the windscreen of the car wipers is only for looking at. Drops land while a program is at work, the same ones each time, and a wiper clears the ones it passes over. No sensor sees them.
 
@@ -95,6 +95,8 @@ The [scale](/app/#/robot/scale) hangs on two smooth pins that rub a little, 0.2 
 The [curling stone](/app/#/robot/curling) is pushed by somebody in the simulation. Their hand comes when the stone has stood still for a moment while a program reads the motor. It carries the stone back to the line and pushes it 5 cm along, faster and faster, up to the speed of that push: 25, 40, 50 or 60 cm a second. After that only friction counts. The drag of the motor, a third of it behind the gears, takes away about 36 cm per second in each second, whether the stone is fast or slow. The wheels themselves roll without friction. So the distances on your floor will be different, and on a carpet much shorter. No two pushes of a real hand are the same.
 
 At the [safe](/app/#/robot/safe) somebody in the simulation turns the dial by hand, at most three quarters of a turn a second, and stops exactly at each number. A real hand stops a little beside it, and the program rounds to the nearest number. They wait at a number until the program has read the motor for about a second and a half, and while the program looks away they wait too. The bolt and the door can't pass through each other, so a door motor that pushes against the bolt stalls. How hard it could push before a real beam bends is not simulated.
+
+The reels of the [fruit machine](/app/#/robot/fruits) stop exactly where the program sends them. A real reel can stop a degree or two beside that, so before each play the program measures how far off it is and makes up for it. Which pictures come is decided by `random`, in the simulation and on a real hub. Somebody in the simulation pulls the lever a second after it is back up, but only while the program looks at its motor.
 
 ## The parts on screen
 

@@ -15,7 +15,7 @@ Without an agent, [make one from your own things](#make-one-from-your-own-things
 
 The tools are the same everywhere. With them the agent can:
 
-- copy one of the 50 mechanisms and 39 robots of the app, and change it (a copied robot comes without its scenery, and without gravity and contact)
+- copy one of the 50 mechanisms and 40 robots of the app, and change it (a copied robot comes without its scenery, and without gravity and contact)
 - find out where a part fits, and put it there
 - check what isn't joined, and what is in the same place as something else
 - turn a motor and read what moves, how far, and what gets in the way
