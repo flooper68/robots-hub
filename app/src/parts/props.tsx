@@ -1,8 +1,8 @@
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { PLASTIC, useMat } from "./materials";
+import { LookContext, PLASTIC, useMat } from "./materials";
 
 /** Wooden pallet, 6 deep × 14.5 wide studs, centred on x/z, deck underside 2.2 above the floor. */
 export function Pallet() {
@@ -174,6 +174,57 @@ export function Numbers({ r, hole, n }: { r: number; hole: number; n: number }) 
     <group>
       <mesh material={paper} receiveShadow><ringGeometry args={[hole, r, 64]} /></mesh>
       {Array.from({ length: n }, (_, k) => { const t = (2 * Math.PI * k) / n; return <group key={k} position={[Math.sin(t) * at, Math.cos(t) * at, 0.02]}><Digit no={k} a={0.2} b={0.32} w={0.12} color="#1b1d20" /></group>; })}
+    </group>
+  );
+}
+const circle = (x: number, y: number, r: number) => new THREE.Shape().absarc(x, y, r, 0, Math.PI * 2, false) as THREE.Shape;
+/** A line from one point to another, as a flat shape. */
+const stroke = (a: [number, number], b: [number, number], w: number) => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / l) * (w / 2), ny = ((b[0] - a[0]) / l) * (w / 2);
+  return new THREE.Shape([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]].map(([x, y]) => new THREE.Vector2(x, y)));
+};
+/** The fruit on a reel, one hole high and wide: flat shapes with their colours, the one at the back first. */
+const FRUIT: Record<string, () => [color: string, shapes: THREE.Shape[]][]> = {
+  cherry: () => [
+    ["#2f7d3b", [stroke([-0.24, -0.1], [0.08, 0.46], 0.07), stroke([0.25, -0.16], [0.08, 0.46], 0.07), new THREE.Shape().moveTo(0.08, 0.46).quadraticCurveTo(0.26, 0.62, 0.48, 0.42).quadraticCurveTo(0.26, 0.28, 0.08, 0.46) as THREE.Shape]],
+    ["#d3202c", [circle(-0.25, -0.2, 0.24), circle(0.25, -0.27, 0.24)]],
+    ["#ffffff", [circle(-0.33, -0.12, 0.055), circle(0.17, -0.19, 0.055)]],
+  ],
+  lemon: () => {
+    const body = new THREE.Shape().moveTo(-0.54, -0.04).quadraticCurveTo(-0.42, 0, -0.38, 0.12).bezierCurveTo(-0.22, 0.42, 0.22, 0.42, 0.38, 0.12).quadraticCurveTo(0.42, 0, 0.54, -0.04).quadraticCurveTo(0.42, -0.08, 0.38, -0.2).bezierCurveTo(0.22, -0.5, -0.22, -0.5, -0.38, -0.2).quadraticCurveTo(-0.42, -0.08, -0.54, -0.04) as THREE.Shape;
+    return [["#f5c400", [body]], ["#fff3a8", [circle(-0.16, 0.1, 0.06)]]];
+  },
+  blueberry: () => [
+    ["#2b59c3", [circle(0, -0.04, 0.42)]],
+    ["#16337d", [new THREE.Shape(Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 0.09 : 0.22, t = (Math.PI * k) / 5; return new THREE.Vector2(Math.sin(t) * r, 0.06 + Math.cos(t) * r); }))]],
+    ["#a9c0f5", [circle(-0.24, 0.12, 0.05)]],
+  ],
+};
+/** One picture on a reel. */
+function Fruit({ name, size }: { name: string; size: number }) {
+  const faint = useContext(LookContext) === "ghost";
+  const parts = useMemo(() => (FRUIT[name]?.() ?? []).map(([color, shapes]) => ({ color, flat: new THREE.ShapeGeometry(shapes, 20) })), [name]);
+  useEffect(() => () => parts.forEach(p => p.flat.dispose()), [parts]);
+  return <group scale={size}>{parts.map((p, k) => <mesh key={k} geometry={p.flat} position={[0, 0, k * 0.012]}><meshBasicMaterial key={String(faint)} color={p.color} transparent={faint} opacity={faint ? 0.12 : 1} depthWrite={!faint} /></mesh>)}</group>;
+}
+/**
+ * A strip of paper round a wheel, its axis along z, with pictures on the outside. The first picture is at the side that
+ * looks along y, its top towards x; each next one comes to that place when the wheel has turned on clockwise.
+ */
+export function Reel({ r, w, pictures }: { r: number; w: number; pictures: string[] }) {
+  const white = useMat("#ffffff", "matte"), line = useMat("#9aa3ab", "matte"), step = (2 * Math.PI) / pictures.length;
+  // the strip is wider than the tyre, so its inside shows at the edges
+  const paper = useMemo(() => { const m = white.clone(); m.side = THREE.DoubleSide; return m; }, [white]);
+  useEffect(() => () => paper.dispose(), [paper]);
+  return (
+    <group>
+      <mesh rotation={[Math.PI / 2, 0, 0]} material={paper} castShadow receiveShadow><cylinderGeometry args={[r, r, w, 96, 1, true]} /></mesh>
+      {pictures.map((name, k) => (
+        <group key={k} rotation={[0, 0, k * step]}>
+          <group position={[0, r + 0.1, 0]} rotation={new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)))}><Fruit name={name} size={w * 0.86} /></group>
+          <group rotation={[0, 0, step / 2]}><mesh position={[0, r + 0.01, 0]} material={line}><boxGeometry args={[0.08, 0.03, w]} /></mesh></group>
+        </group>
+      ))}
     </group>
   );
 }

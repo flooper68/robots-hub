@@ -464,6 +464,11 @@ a.recipechip { color: var(--ink); }
 .addedpanel { position: absolute; left: 12px; top: 54px; z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 8px; min-width: 200px; max-width: 280px; max-height: calc(100% - 120px); overflow: auto;
   background: rgba(255,255,255,.92); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 12px rgba(24,25,27,.08); }
 .addedpanel .eyebrow { padding: 0 4px 4px; }
+/* the button at the top right doesn't cover them */
+@media (min-width: 641px) { .toolbar3d.sliders { right: 130px; } .sliders .slider-chip { max-width: 100%; white-space: nowrap; } .sliders .slider-chip input { flex: 0 1 120px; min-width: 48px; } }
+@media (min-width: 641px) and (max-width: 1000px) { .toolbar3d.sliders { top: 54px; right: 8px; } }
+/* on a phone the same list is right under the picture, and the panel would cover the model */
+@media (max-width: 640px) { .addedpanel.listed { display: none; } }
 .addedrow { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 2px; border: 0; background: none; border-radius: 8px; font: 13px var(--font); color: var(--ink); text-align: left; }
 button.addedrow { cursor: pointer; }
 .addedrow:hover, .addedrow.on { background: var(--hover, #f2f4f7); }

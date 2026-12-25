@@ -27,7 +27,7 @@ export const COURSE: Unit[] = [
   {
     id: "wheels", title: "Wheels and belts", about: "A wheel makes distance out of turning. A belt takes the turning to another axle.",
     lessons: [
-      { id: "rolling", title: "Rolling", goal: "In one turn a wheel rolls as far as the distance round it, its circumference.", mechanisms: ["wheel", "wheels"], robots: ["motorbike"] },
+      { id: "rolling", title: "Rolling", goal: "In one turn a wheel rolls as far as the distance round it, its circumference. A strip of paper round a wheel has to be that long too.", mechanisms: ["wheel", "wheels"], robots: ["fruits", "motorbike"] },
       { id: "two-motors", title: "Steering with two motors", goal: "When one wheel turns faster than the other, the robot curves towards the slower one. When they turn opposite ways at the same speed, it turns on the spot.", mechanisms: ["diff"], robots: ["buggy", "turtle"] },
       { id: "belts", title: "Belts", goal: "A belt carries a turn across a gap by friction, and slips when the load is too big.", mechanisms: ["belt", "xbelt"], robots: ["rickshaw"] },
     ],

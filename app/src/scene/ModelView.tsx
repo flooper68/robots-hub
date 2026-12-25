@@ -251,8 +251,9 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       // one box per mesh: an L-beam's two legs are separate boxes, not one big one
       g.traverse(o => {
         if (!(o as THREE.Mesh).isMesh) return;
-        let pi: number | undefined;
-        for (let q: THREE.Object3D | null = o; q && pi === undefined; q = q.parent) pi = q.userData.placement;
+        let pi: number | undefined, paper = false;
+        for (let q: THREE.Object3D | null = o; q && !paper; q = q.parent) { pi ??= q.userData.placement; paper = !!q.userData.stuck; }
+        if (paper) return;
         if (pi === undefined || project.placements[pi].step > step) return; // not built yet (ghosts)
         const box = new THREE.Box3().setFromObject(o).applyMatrix4(inv);
         if (box.isEmpty()) return;
@@ -281,7 +282,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
     propRefs.current.forEach((g, i) => { const m = world.propMatrix(i); if (m) g.matrix.copy(m); else g.matrix.identity(); });
   });
 
-  const props = project.placements.map((p, i) => ({ p, i })).filter(x => x.p.prop);
+  const props = project.placements.map((p, i) => ({ p, i })).filter(x => x.p.prop), stuck = new Map(project.stuck);
   // parts of steps not built yet, shown as ghosts where they will go
   const futureParts = useMemo(() => options.future === undefined ? [] :
     project.placements.map((p, i) => ({ p, i })).filter(x => !x.p.prop && x.p.step > step && x.p.step <= options.future! && x.p.part !== "cable").map(x => x.i),
@@ -317,6 +318,8 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
               const parts = xs.map(x => (
                 <LookContext.Provider key={`${x.i}:${x.sub}`} value={lookOf(x.i)}>
                   {project.placements[x.i].args?.to ? <LiveCable p={project.placements[x.i]} index={x.i} world={world} /> : <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />}
+                  {/* what is stuck to a part looks like it and is pointed at with it. It isn't measured: a part of a robot is, paper isn't */}
+                  {!x.sub && [...stuck].filter(([, on]) => on === x.i).map(([k]) => <group key={k} userData={{ stuck: true }}><Placed p={project.placements[k]} index={x.i} /></group>)}
                 </LookContext.Provider>
               ));
               const drop = isCur && !options.newSteps && s === step;
@@ -338,7 +341,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
         </group>
       )}
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
-      {showProps && props.filter(x => !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
+      {showProps && props.filter(x => !stuck.has(x.i) && !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
           {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.riders?.list.some(x => x.at === i) || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}

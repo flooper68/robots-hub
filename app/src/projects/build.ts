@@ -40,6 +40,10 @@ export interface RobotDef {
   push?: Omit<PushDef, "hand"> & { hand: string };
   /** Tags of parts that stop each other, without the physics engine: a motor that turns one of them into another stalls. */
   solid?: string[];
+  /** Scenery that is stuck to a part and goes where it goes: the tag of the scenery, and the tag of the part. */
+  stuck?: Record<string, string>;
+  /** Reels with pictures round them, each on its own motor. */
+  reels?: Project["reels"];
   /** A dial on a motor, for somebody to turn. */
   dial?: Project["dial"];
   /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
@@ -157,7 +161,9 @@ export class Robot extends Build {
     }
     steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves once by hand: no cable gets caught or pulled tight." });
     steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
-    this.P.forEach(p => { if (p.prop) p.step = steps.length - 1; });
+    // scenery comes when the robot is done, but what is stuck to a part comes with it
+    const stuck = new Set(Object.keys(def.stuck ?? {}).map(t => this.tags[t]));
+    this.P.forEach((p, i) => { if (p.prop && !stuck.has(i)) p.step = steps.length - 1; });
     this.still = new Set((def.still ?? []).map(t => this.tags[t]));
     this.hinges();
     this.mesh();
@@ -204,9 +210,10 @@ export function robot(def: RobotDef): Project {
     free: () => def.free?.map(tagged),
     still: () => def.still?.map(tagged),
     solid: () => def.solid?.map(tagged),
+    stuck: () => def.stuck && Object.entries(def.stuck).map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PartRef, V3 } from "../projects/types";
 import { Axle, AxlePin, Beam, Cable, LBeam } from "./basic";
 import { MORE } from "./more";
-import { Bread, Biscuit, Card, Cat, Finger, Hand, Block, Chest, Crate, FeltPen, Glass, Numbers, Pallet, Person, StopSign, Tape } from "./props";
+import { Bread, Biscuit, Card, Cat, Finger, Hand, Block, Chest, Crate, FeltPen, Glass, Numbers, Reel, Pallet, Person, StopSign, Tape } from "./props";
 import { PLASTIC } from "./materials";
 import { Gear } from "./gears";
 import { SPECS } from "./specs";
@@ -80,7 +80,7 @@ export const CATALOG: Record<string, Entry> = {
   crate: { name: () => "Crate", render: () => <Crate />, order: 99 },
   // scenery for the dynamic models: a ramp, a bin wall, a table edge (not a set part)
   glass: { name: () => "Glass", render: a => <Glass x={+a.x} y={+a.y} />, order: 99 },
-  block: { name: () => "Block", render: a => (a.shape === "card" ? <Card x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} sign={a.sign as string | undefined} /> : a.shape === "cat" ? <Cat x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : a.shape === "hand" ? <Hand x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : a.shape === "biscuit" ? <Biscuit x={+a.x} y={+a.y} /> : a.shape === "person" ? <Person x={+a.x} y={+a.y} color={a.color as string | undefined} /> : a.shape === "stop" ? <StopSign y={+a.y} z={+a.z} color={a.color as string | undefined} no={+(a.no ?? 1)} /> : a.shape === "numbers" ? <Numbers r={+a.x / 2} hole={+(a.hole ?? 1.6)} n={+(a.n ?? 10)} /> : a.shape === "chest" ? <Chest x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : a.shape === "finger" ? <Finger x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : <Block x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />), order: 99 },
+  block: { name: () => "Block", render: a => (a.shape === "card" ? <Card x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} sign={a.sign as string | undefined} /> : a.shape === "cat" ? <Cat x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : a.shape === "hand" ? <Hand x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : a.shape === "biscuit" ? <Biscuit x={+a.x} y={+a.y} /> : a.shape === "person" ? <Person x={+a.x} y={+a.y} color={a.color as string | undefined} /> : a.shape === "stop" ? <StopSign y={+a.y} z={+a.z} color={a.color as string | undefined} no={+(a.no ?? 1)} /> : a.shape === "numbers" ? <Numbers r={+a.x / 2} hole={+(a.hole ?? 1.6)} n={+(a.n ?? 10)} /> : a.shape === "reel" ? <Reel r={+a.x / 2} w={+a.z} pictures={String(a.pictures).split(",")} /> : a.shape === "chest" ? <Chest x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : a.shape === "finger" ? <Finger x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} /> : <Block x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />), order: 99 },
 };
 
 /** Extra parts that come in more than one colour. */

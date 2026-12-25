@@ -15,6 +15,7 @@ import { Senses } from "./sense";
 import { Loader } from "./loader";
 import { Pan } from "./pan";
 import { Dial, SEEN } from "./dial";
+import { Reels } from "./reels";
 import { Pusher } from "./pusher";
 import { AWAY, Drums } from "./drums";
 import { Riders } from "./riders";
@@ -90,6 +91,8 @@ export class World {
     if (project.loader) this.loader = new Loader(project.loader);
     if (project.pan) this.pan = new Pan(project.pan);
     if (project.dial) this.dial = new Dial(project.dial);
+    if (project.reels) this.reels = new Reels(project.reels);
+    this.stuck = new Map(project.stuck?.filter(([prop, part]) => here(prop) && here(part)));
     if (project.push) this.pusher = new Pusher(project.push);
     if (project.passers) this.passers = new Passers(project.passers);
     if (project.tiles) this.tiles = new Tiles(project.tiles, project.tiles.at.map(i => project.placements[i].pos));
@@ -197,6 +200,18 @@ export class World {
     const now = dial.step(dt, hub.time, m.angle, this.atWork || this.starting, hub.time - (this.asked.get(d.port) ?? -1) < SEEN, m.mode !== "idle", hub.angles()[d.door.port as Port] ?? 0);
     if (m.mode === "idle") Object.assign(m, now);
   }
+
+  // --- reels with pictures ----------------------------------------------------------------
+  /** The plays since the start: what each reel showed when all of them stood still. */
+  reels: Reels | null = null;
+  private countPlays() {
+    const { reels, hub } = this;
+    if (!reels) return;
+    const m = this.project.reels!.ports.map(p => hub.motors[p as Port]);
+    reels.step(hub.time, m.map(x => x?.angle ?? 0), m.every(x => !x || x.mode === "idle"), this.atWork, this.pulls, hub.matrix);
+  }
+  /** Scenery that is stuck to a part, by placement. */
+  private stuck = new Map<number, number>();
 
   // --- sticks and drums -----------------------------------------------------------------
   /** Which drum was knocked on, and when. */
@@ -316,28 +331,39 @@ export class World {
   // --- a lever for somebody to flip ----------------------------------------------------
   /** How long the lever was on each time, in seconds. The last one still counts while it is on. */
   leverOn: number[] = [];
-  /** Whether the lever is over on its "on" side now, since when it has been so, when a program last looked, and what the hand is doing to it. */
-  private flick = { on: false, since: 0, read: -1, own: false, push: false, held: 0 };
+  /** How often a hand has pulled it, counted from when the hand begins. When the motor turns it over, that is none. */
+  pulls = 0;
+  /** Whether the lever is over on its "on" side now, since when it has been so, when a program last looked, what the hand is doing to it, and how long ago the motor let go. */
+  private flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, rest: 1, held: 0 };
   /** Somebody flips the lever. The visitors stay away until the next start. */
   flip() { this.flick.own = true; this.flick.push = true; }
-  private noLever() { this.leverOn = []; this.flick = { on: false, since: 0, read: -1, own: false, push: false, held: 0 }; }
+  private noLever() { this.leverOn = []; this.pulls = 0; this.flick = { on: false, since: 0, read: -1, own: false, push: false, pulling: false, rest: 1, held: 0 }; }
   /** Before a step: the visitor or the hand. Returns the port when nothing holds the lever's motor. */
   private leverBefore(dt: number): string | undefined {
     const l = this.project.lever, m = l && this.hub.motors[l.port as Port];
-    if (!l || !m || m.told) return undefined;
+    // with the physics engine the lever's motor lets go for good only when no program drives it; without it a hand waits until the motor stands still
+    if (!l || !m || (this.dyn ? m.told : m.mode !== "idle")) {
+      // the motor has taken over from the hand: that pull is done. One asked for since then waits until the motor stands still
+      if (this.flick.pulling) this.flick.pulling = this.flick.push = false;
+      this.flick.rest = 0;
+      return undefined;
+    }
     const f = this.flick, turn = this.leverOn.length;
     if (f.read >= 0 && this.hub.time - f.read < 0.2 && !f.own && !f.on && !f.push && turn < l.visitors.length && this.hub.time - f.since >= l.visitors[turn]) f.push = true;
-    if (f.push) {
+    // nobody grabs a lever in the moment in which the motor lets go of it
+    if ((f.rest += dt) >= 0.2 && f.push) {
+      if (!f.pulling && !f.on) this.pulls++;
+      f.pulling = true;
       const d = l.on - m.angle, by = 300 * dt;
       m.angle += Math.max(-by, Math.min(by, d)); f.held = 0.05;
-      if (Math.abs(d) <= by) f.push = false;
+      if (Math.abs(d) <= by) f.push = f.pulling = false;
     }
     return (f.held -= dt) > 0 ? undefined : l.port;
   }
   private leverAfter(dt: number, loose: string | undefined) {
     const l = this.project.lever, m = l && this.hub.motors[l.port as Port];
     if (!l || !m) return;
-    const now = this.dyn!.at()[l.port] ?? 0, f = this.flick, on = now / l.on > 0.5;
+    const now = this.dyn ? this.dyn.at()[l.port] ?? 0 : m.angle, f = this.flick, on = now / l.on > 0.5;
     if (loose) m.angle = now;
     if (on && !f.on) this.leverOn.push(0);
     if (on) this.leverOn[this.leverOn.length - 1] += dt;
@@ -346,7 +372,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.reels?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -357,7 +383,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.reels?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -382,7 +408,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.reels?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -423,6 +449,9 @@ export class World {
     }
     this.hub.tick(dt, this.reached);
     this.turnDial(dt);
+    // a robot that needs the physics engine waits for it: a flip asked for before that comes afterwards
+    if (this.project.engine !== "dynamic") this.leverAfter(dt, this.leverBefore(dt));
+    this.countPlays();
     const want = this.hub.angles(), last = this.lastGood;
     this.reached = this.solver.update(want);
     if (this.collider) {
@@ -465,7 +494,11 @@ export class World {
   }
 
   /** A loose prop moved by the physics (a ball) or by a hand (a block): its pose, rest → now; null when it doesn't move on its own. */
-  propMatrix(i: number) { const by = this.passing(i); return (by instanceof THREE.Matrix4 ? by : null) ?? (i === this.project.pen?.at ? this.penMatrix() : i === this.project.pen?.paper?.at ? this.paperMatrix() : i === this.project.toast?.at ? this.toastMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null); }
+  propMatrix(i: number) {
+    const by = this.passing(i), on = this.stuck.get(i);
+    if (on !== undefined) return this.bodyMatrix(this.mech.bodyOf.get(`${on}:main`) ?? this.mech.root);
+    return (by instanceof THREE.Matrix4 ? by : null) ?? (i === this.project.pen?.at ? this.penMatrix() : i === this.project.pen?.paper?.at ? this.paperMatrix() : i === this.project.toast?.at ? this.toastMatrix() : null) ?? this.dyn?.propMatrix(i) ?? (this.grip?.placement === i ? this.grip.matrix() : null);
+  }
 
   bodyMatrix(body: number) { return this.solver.matrix.get(body) ?? new THREE.Matrix4(); }
 

@@ -45,6 +45,8 @@ const STREET: Look = { zoom: 0.72, hole: [6, -4, 9], el: 6, over: 0 };
 const INSIDE: Look = { zoom: 1.16, hole: [3.5, 0.9, 1], az: 4, el: 30 };
 /** The delivery cart's broken program with its first `n` mistakes mended, without the ring at the end. While it can't turn it stops there, before it backs up. */
 const withMistakes = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.programs[1], k => k < n).replace("    await ring()\n", "").replace(/    await drive\(-10\).*\n/, s => (n < 2 ? "" : s));
+/** One of the fruit machine's programs, with the same luck in every film. */
+const luck = (k: number, seed: number) => PROJECTS.find(p => p.id === "fruits")!.programs[k].code.replace("\nimport motor", `\nimport random; random.seed(${seed})\nimport motor`);
 /** Other words, while the labels stay. */
 const then = (at: number, text: string): Act => ({ wait: at, big: text });
 const rate = (rate: number, at = 0): Act => ({ wait: at, rate });
@@ -79,6 +81,12 @@ export const CLIPS: Record<string, Video> = Object.fromEntries([
   robot("wipers", [
     { s: 4.3, text: "The motor turns one way, the wipers swing both ways", acts: [run(PROJECTS.find(p => p.id === "wipers")!.programs[0].code.replace("360, 180", "720, 220"), 0.2)] },
   ], at(1.33, [0, 0, 0]), 1.2),
+  robot("fruits", [
+    // one play, so that the next program starts from three different pictures
+    { s: 4.7, text: "Pull the lever, and the reels turn", label: { tag: "beam@10#1", hole: [0, 0, 0.5], text: "Pulled by hand", by: [70, 130] }, acts: [{ readouts: true }, run(luck(0, 35).replace("play in range(3)", "play in range(1)"), 0), { wait: 0.95, flip: true }, { wait: 2.5, unlabel: true }, then(2.7, "Chance decides where each one stops")] },
+    { s: 5, text: "Now they turn until all three are the same", acts: [run(luck(1, 46), 0), then(3.05, "After 3 more plays, all three are lemons")] },
+    { s: 9, text: "A hundred plays, 8 times as fast", acts: [again, rate(8), run(luck(2, 35), 0), then(6.35, "14 in 100. On average it is about 17"), rate(1, 6.5)] },
+  ], at(1.27, [3.8, 0.7, 0]), 8.9, w => [{ k: "Plays", v: String(w.reels?.plays.length ?? 0), c: "in" }, { k: "Three the same", v: String(w.reels?.plays.filter(p => p.shown.every(x => x && x === p.shown[0])).length ?? 0), c: "out" }]),
   robot("uselessbox", [
     { s: 1.2, text: "Flip the lever", label: { tag: "beam@3#1", hole: [1, 0, 0.5], text: "Flipped by hand", by: [190, -45] }, acts: [run(`from hub import port
 import motor, runloop

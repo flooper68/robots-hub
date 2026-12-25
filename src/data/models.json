@@ -81,6 +81,16 @@
    "motors": 1
   },
   {
+   "id": "fruits",
+   "name": "Fruit machine",
+   "about": "Pull the lever and three reels turn. The hub lets chance decide where they stop. Then work out how often all three pictures are the same, play a hundred times and compare.",
+   "level": "Beginner+",
+   "time": "about 50 min",
+   "parts": 67,
+   "steps": 11,
+   "motors": 4
+  },
+  {
    "id": "motorbike",
    "name": "Motorbike",
    "about": "A motorbike with a driven rear wheel. One motor drives it, the other lifts the training wheels, so you can see what happens without them. The hub measures how far the bike leans.",
