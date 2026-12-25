@@ -59,6 +59,14 @@ export function Play({ step: asked }: { step: number }) {
 
   const pct = finished ? 100 : (idx / steps.length) * 100;
 
+  // the sliders of three or four motors take more than one row, and the parts of the step come under them
+  const sliders = useRef<HTMLDivElement>(null), [below, setBelow] = useState(54);
+  useEffect(() => {
+    const el = sliders.current!, seen = new ResizeObserver(() => setBelow(el.offsetTop + el.offsetHeight + 14));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+
   return (
     <div className="fullscreen" ref={root} tabIndex={-1} onKeyDown={onKey} style={{ outline: "none" }}>
       <header className="header-full">
@@ -75,7 +83,7 @@ export function Play({ step: asked }: { step: number }) {
       <div className="content">
         <Split id="play" initial={380} min={300} max={620}>
           <section style={{ position: "relative", background: "var(--canvas)", flex: 1, minHeight: 0 }} aria-label="3D model">
-            <div className="toolbar3d">
+            <div className="toolbar3d" ref={sliders}>
               {controls.map(c => (
                 <label key={c.port} className="slider-chip">
                   {c.label}
@@ -93,7 +101,7 @@ export function Play({ step: asked }: { step: number }) {
             </div>
             {!finished && <AppliedCheck on={applied} onChange={setApplied} />}
             {!finished && parts.length > 0 && (
-              <div className="addedpanel" aria-label="Parts in this step" style={controls.length ? undefined : { top: 12 }}>
+              <div className="addedpanel listed" aria-label="Parts in this step" style={controls.length ? { top: below, maxHeight: `calc(100% - ${below + 66}px)` } : { top: 12 }}>
                 <span className="eyebrow">{applied ? "Added in this step" : "This step adds"}</span>
                 {parts.map(p => (
                   <button key={p.key} className={"addedrow" + (hoverKey === p.key ? " on" : "")} onMouseEnter={() => setRowKey(p.key)} onMouseLeave={() => setRowKey(null)} onClick={() => setDialog(p)}>
