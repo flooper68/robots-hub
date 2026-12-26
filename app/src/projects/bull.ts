@@ -47,12 +47,12 @@ const ride = (w: World) => w.saddle!, deg = (x: number) => `${Math.abs(x).toFixe
 /** Whether it stands level and as it stood at the start. */
 const home = (w: World) => {
   const { now, turned } = ride(w);
-  return Math.max(turned.left, -turned.right) > 180 ? "The bull has turned right round. That winds up the cable of the upper motor." : Math.abs(now.tip) > 2 ? `At the end the bull's nose points ${deg(now.tip)} ${now.tip < 0 ? "down" : "up"}. It should be level.` : Math.abs(now.turn) > 4 ? `At the end the bull is turned ${deg(now.turn)} away from where it started.` : undefined;
+  return Math.max(turned.left, -turned.right) > 185 ? `The bull turned ${deg(Math.max(turned.left, -turned.right))} away from where it started. More than half a turn winds up the cable of the upper motor.` : Math.abs(now.tip) > 2 ? `At the end the bull's nose points ${deg(now.tip)} ${now.tip < 0 ? "down" : "up"}. It should be level.` : Math.abs(now.turn) > 4 ? `At the end the bull is turned ${deg(now.turn)} away from where it started.` : undefined;
 };
 /** Whether it tipped to and fro all the time from the first move until `end`. */
 const toAndFro = (w: World, end: number) => {
-  const s = ride(w), side = Math.max(s.onOneSide, end - s.swung);
-  return s.paused > 1 ? `During the ride the bull stood still for ${sec(s.paused)}.` : side > 3 ? `For ${sec(side)} the bull didn't tip over to the other side.` : undefined;
+  const s = ride(w), side = s.onOneSide(end), rest = s.paused(end);
+  return rest > 1 ? `During the ride the bull stood still for ${sec(rest)}.` : side > 3 ? `For ${sec(side)} the bull didn't tip over to the other side by 5° or more.` : undefined;
 };
 /** Whether the bull tipped until somebody pressed the button, and came home after that. */
 const untilPressed = (w: World) => {
@@ -60,6 +60,7 @@ const untilPressed = (w: World) => {
   if (s.began === null) return "The bull hasn't moved.";
   if (press === undefined) return "The ride ended before anybody pressed the button.";
   if (press < s.began) return "Somebody pressed the button before the ride began.";
+  if (!s.swings.some(t => t < press)) return "The bull didn't tip by 5° or more before the button was pressed.";
   const calm = toAndFro(w, press);
   if (calm) return calm;
   if (s.moved - press > 3) return `The bull stopped ${sec(s.moved - press)} after the button was pressed. It should take 3 at most.`;
@@ -190,7 +191,7 @@ export const bull = robot({
   },
   programs: [
     {
-      title: "Gentle ride", goal: "The bull tips at least 8 degrees both ways and turns at least 25 degrees both ways. At the end it is back where it started, and the rider is still on.",
+      title: "Gentle ride", goal: "The bull tips at least 8 degrees both ways and turns at least 25 degrees both ways, but never more than half a turn. At the end it is back where it started, and the rider is still on.",
       desc: "Two motors work at the same time: one turns the bull, the other one tips it. The bull tips by only 10 degrees and slowly, so friction can hold the rider. Try bigger angles in the list, up to 25, or a higher speed, and find out when the rider falls off. The bull turns three times as far as it tips. With 30 or more it could turn right round and wind up the cable.",
       ideas: ["for", "list", "friction"],
       uses: [{ sig: "for angle in [10, -10, 10, -10]:", desc: "take the angles from the list one after the other. Above 0 the nose goes down, below 0 it goes up" }, { sig: "await motor.run_to_absolute_position(TIP, angle, 30)", desc: "tip the bull and wait until it is there. The line above has no await, so both motors run at the same time" }],
@@ -217,7 +218,7 @@ runloop.run(main())
       },
     },
     {
-      title: "Wild ride", goal: "The bull tips to and fro until somebody presses the button: over to the other side at least every 3 seconds, and never at rest for more than 1 second. Then it goes back to where it started and stops, all within 3 seconds.",
+      title: "Wild ride", goal: "The bull tips to and fro until somebody presses the button, at least 5 degrees each way. It goes over to the other side at least every 3 seconds, never rests for more than 1 second and never turns more than half a turn from its start. Then it goes back to where it started and stops, all within 3 seconds.",
       desc: "Nobody knows what the bull will do next, not even the program: it picks each angle by chance. Somebody watches the ride and presses the button when the rider has fallen off, or after 30 seconds. You can also press it yourself. WILD sets how far the bull may tip, and how fast it tips and turns. Try 1, then 10.",
       ideas: ["random", "two tasks at once", "while"],
       uses: [{ sig: "random.randint(-60, 60)", desc: "a whole number from -60 to 60, picked by chance" }, { sig: "side = -side", desc: "from above 0 to below 0 and back: nose down, nose up, nose down …" }, { sig: "runloop.run(ride(), button())", desc: "two tasks at once: one is the ride, the other one waits for the button" }, { sig: "global riding", desc: "button() changes a variable that ride() reads too. That is how it tells the ride to stop" }],
@@ -253,7 +254,7 @@ runloop.run(ride(), stopwatch())
       },
     },
     {
-      title: "Eight seconds", type: "Challenge", goal: "The bull tips to and fro for at least 8 seconds, at least 10 degrees each way. It goes over to the other side at least every 3 seconds, and never rests for more than 1 second. The rider is still on at the end, and the bull is back where it started.",
+      title: "Eight seconds", type: "Challenge", goal: "The bull tips to and fro for at least 8 seconds, at least 10 degrees each way. It goes over to the other side at least every 3 seconds, never rests for more than 1 second and never turns more than half a turn from its start. The rider is still on at the end, and the bull is back where it started.",
       desc: "At a rodeo a bull rider has to stay on for eight seconds. This program stops the bull by itself when the eight seconds are over. The hub then shows a happy face, or a sad one if somebody had to press the button. Make WILD bigger, one step at a time. What is the wildest ride your rider gets through? Luck counts too: the same WILD can throw the rider off the next time.",
       ideas: ["random", "timeout", "if"],
       uses: [{ sig: "await runloop.until(pressed, 8000)", desc: "wait until the button is pressed, but only for 8000 thousandths of a second" }, { sig: "thrown = pressed()", desc: "True when the button is pressed at this moment, so the rider has fallen off" }],
@@ -274,7 +275,7 @@ runloop.run(ride(), clock())
         if (s.began === null) return "The bull hasn't moved.";
         if (s.fell !== null) return `The rider fell off after ${sec(s.stayed(0))}.`;
         if (s.moved - s.began < 7.9) return `The bull moved for only ${sec(s.moved - s.began)}.`;
-        const calm = toAndFro(w, s.moved);
+        const calm = toAndFro(w, s.began + 8);
         if (calm) return calm;
         if (Math.min(s.tipped.up, -s.tipped.down) < 9.5) return `The bull has only tipped ${deg(Math.min(s.tipped.up, -s.tipped.down))} ${s.tipped.up < -s.tipped.down ? "nose up" : "nose down"}. It should be at least 10° both ways.`;
         return home(w);

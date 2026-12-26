@@ -30,12 +30,10 @@ export class Saddle {
   now = { tip: 0, turn: 0 };
   /** When somebody pressed a button. */
   presses: number[] = [];
-  /** The longest rest during the ride, in seconds: the bull moved again after it, or somebody pressed. */
-  paused = 0;
-  /** When it last tipped over to the other side, or when the ride began. */
-  swung = 0;
-  /** The longest it took to tip over to the other side, before anybody pressed, in seconds. */
-  onOneSide = 0;
+  /** Its rests since the ride began: from when it stopped to when it moved again. */
+  rests: { from: number; to: number }[] = [];
+  /** Each time it tipped over to the other side, the first side too. */
+  swings: number[] = [];
   private side = 0;
   private down = false;
   private was: { t: number; tip: number; turn: number }[] = [];
@@ -45,24 +43,34 @@ export class Saddle {
   /** Seconds the figure has been on since the ride began: until it fell off, or until now. */
   stayed(t: number) { return this.began === null ? 0 : (this.fell ?? t) - this.began; }
 
+  /** The longest rest from the start of the ride to `until`, in seconds. */
+  paused(until: number) { return Math.max(0, ...[...this.rests, { from: this.moved, to: until }].map(r => Math.min(r.to, until) - r.from)); }
+  /** The longest it took to tip over to the other side, from the start of the ride to `until`, in seconds. */
+  onOneSide(until: number) {
+    const at = [this.began ?? until, ...this.swings.filter(t => t < until), until];
+    return Math.max(...at.slice(1).map((t, i) => t - at[i]));
+  }
+
   /** `on`: where the part it sits on has gone, seen from the root. `rider`: where the figure has gone, seen from that part, and `seat`, its place at rest. */
   step(t: number, on: THREE.Matrix4, rider: THREE.Matrix4, seat: THREE.Vector3, pressed: boolean) {
-    const riding = this.began !== null && !this.presses.length, nose = new THREE.Vector3(1, 0, 0).transformDirection(on);
+    const nose = new THREE.Vector3(1, 0, 0).transformDirection(on);
     const tip = THREE.MathUtils.radToDeg(Math.asin(Math.max(-1, Math.min(1, nose.y)))), way = THREE.MathUtils.radToDeg(Math.atan2(-nose.z, nose.x));
     const turn = way + 360 * Math.round((this.now.turn - way) / 360); // it goes on past half a turn
     this.now = { tip, turn };
     this.tipped = { down: Math.min(this.tipped.down, tip), up: Math.max(this.tipped.up, tip) };
     this.turned = { right: Math.min(this.turned.right, turn), left: Math.max(this.turned.left, turn) };
-    if (this.began === null && Math.max(Math.abs(tip), Math.abs(turn)) > BEGUN) this.began = this.moved = this.swung = t;
+    if (this.began === null && Math.max(Math.abs(tip), Math.abs(turn)) > BEGUN) this.began = this.moved = t;
     if (this.fell === null && seat.clone().applyMatrix4(rider).distanceTo(seat) > OFF) this.fell = t;
-    const rest = () => { if (riding) this.paused = Math.max(this.paused, t - this.moved); };
-    if (pressed && !this.down) { rest(); this.presses.push(t); }
+    if (pressed && !this.down) this.presses.push(t);
     this.down = pressed;
     this.was.push({ t, tip, turn });
     while (this.was.length > 1 && t - this.was[1].t >= SPAN) this.was.shift();
     const a = this.was[0];
-    if (t > a.t && Math.max(Math.abs(tip - a.tip), Math.abs(turn - a.turn)) / (t - a.t) > STILL) { rest(); this.moved = t; }
+    if (t > a.t && Math.max(Math.abs(tip - a.tip), Math.abs(turn - a.turn)) / (t - a.t) > STILL) {
+      if (this.began !== null && t - this.moved > SPAN) this.rests.push({ from: this.moved, to: t });
+      this.moved = t;
+    }
     const side = Math.abs(tip) < SIDE ? this.side : Math.sign(tip);
-    if (side !== this.side && this.began !== null && !this.presses.length) { this.onOneSide = Math.max(this.onOneSide, t - this.swung); this.swung = t; this.side = side; }
+    if (side !== this.side) { this.swings.push(t); this.side = side; }
   }
 }

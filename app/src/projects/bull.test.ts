@@ -53,26 +53,26 @@ test("the record of a ride: when it began, how long it stood still, and when the
   let t = 0, tip = 0;
   /** `v` degrees a second for so many seconds. */
   const go = (seconds: number, v: number, x = 0, pressed = false) => { for (let i = 0; i < Math.round(seconds * 100); i++) { t += 0.01; tip += v / 100; s.step(t, at(tip), slid(x), seat, pressed); } };
-  go(1, 0); expect(s.began).toBeNull(); expect(s.paused).toBe(0); // before the ride it may stand as long as it likes
+  go(1, 0); expect(s.began).toBeNull(); expect(s.rests).toEqual([]); // before the ride it may stand as long as it likes
   go(0.5, 20); expect(s.began).toBeCloseTo(1.1, 1); expect(s.moved).toBeCloseTo(1.5, 1); expect(s.now.tip).toBeCloseTo(10, 3);
   go(0.8, 0, 2.9); expect(s.fell).toBeNull();                     // it slides about in the saddle
-  expect(s.paused).toBeLessThan(0.02); expect(s.moved).toBeCloseTo(1.55, 1); // perhaps the ride is over: a rest counts once it moves again
-  go(0.5, -20, 3.1); expect(s.paused).toBeCloseTo(0.75, 1); expect(s.fell).toBeCloseTo(2.31, 2); expect(s.stayed(t)).toBeCloseTo(1.2, 1);
+  expect(s.moved).toBeCloseTo(1.55, 1); expect(s.rests).toEqual([]); // perhaps the ride is over: a rest is one once it moves again
+  expect(s.paused(s.moved)).toBe(0); expect(s.paused(t)).toBeCloseTo(0.75, 1);
+  go(0.5, -20, 3.1); expect(s.rests.length).toBe(1); expect(s.paused(t)).toBeCloseTo(0.75, 1); expect(s.paused(2)).toBeCloseTo(0.45, 1); expect(s.fell).toBeCloseTo(2.31, 2); expect(s.stayed(t)).toBeCloseTo(1.2, 1);
   go(0.1, 0, 3.1, true); go(2, 0, 3.1); go(0.1, 0, 3.1, true);
-  expect(s.presses.length).toBe(2); expect(s.paused).toBeCloseTo(0.75, 1); // after the press it may rest
-  s.reset(); tip = 0; go(1, 20); go(1.5, 0); go(0.1, 0, 0, true); expect(s.paused).toBeCloseTo(1.45, 1); // a rest that the press ends counts too
-  s.reset(); expect([s.began, s.fell, s.presses.length, s.paused]).toEqual([null, null, 0, 0]);
+  expect(s.presses.length).toBe(2); expect(s.paused(s.presses[0])).toBeCloseTo(0.75, 1); expect(s.paused(t)).toBeGreaterThan(2);
+  s.reset(); expect([s.began, s.fell, s.presses.length, s.rests.length]).toEqual([null, null, 0, 0]);
 });
 
 test("how long it stays on one side", () => {
   const s = new Saddle(), seat = new Vector3(0, 10, 0);
   let t = 0, tip = 0;
-  const to = (deg: number, seconds: number, pressed = false) => { const n = Math.round(seconds * 100), by = (deg - tip) / n; for (let i = 0; i < n; i++) { t += 0.01; tip += by; s.step(t, new Matrix4().makeRotationZ(tip * Math.PI / 180), new Matrix4(), seat, pressed); } };
-  to(10, 0.5); to(-10, 0.5); expect(s.onOneSide).toBeCloseTo(0.65, 1); expect(s.swung).toBeCloseTo(0.85, 1);
-  to(3, 0.5); to(-10, 0.5); to(3, 0.5); expect(s.swung).toBeCloseTo(0.85, 1); // it never quite went over
-  to(10, 0.5); expect(s.onOneSide).toBeCloseTo(1.7, 0); expect(s.swung).toBeCloseTo(2.6, 1);
-  to(10, 0.1, true); to(-10, 5); expect(s.swung).toBeCloseTo(2.6, 1); expect(s.onOneSide).toBeLessThan(2); // after the press nothing counts
-  s.reset(); tip = 0; to(0, 5); to(10, 0.5); expect(s.onOneSide).toBeLessThan(0.5);                    // nor does the wait before the ride
+  const to = (deg: number, seconds: number) => { const n = Math.round(seconds * 100), by = (deg - tip) / n; for (let i = 0; i < n; i++) { t += 0.01; tip += by; s.step(t, new Matrix4().makeRotationZ(tip * Math.PI / 180), new Matrix4(), seat, false); } };
+  to(0, 5); to(10, 0.5); to(-10, 0.5);                      // the wait before the ride doesn't count
+  to(3, 0.5); to(-10, 0.5); to(3, 0.5); to(10, 0.5);        // it goes quite over only at the end
+  expect(s.swings.length).toBe(3); [5.21, 5.85, 7.57].forEach((x, i) => expect(s.swings[i]).toBeCloseTo(x, 1)); expect(s.onOneSide(t)).toBeCloseTo(1.7, 1);
+  expect(s.onOneSide(5.8)).toBeCloseTo(0.6, 1); expect(s.onOneSide(7)).toBeCloseTo(1.15, 1); // only up to then
+  expect(s.onOneSide(t + 4)).toBeCloseTo(4.4, 1);
 });
 
 test("a rider who goes with the bull hasn't fallen", () => {
@@ -131,6 +131,10 @@ test("only what is meant to be loose may be loose", () => {
   // the rider grows piece by piece too: its head before the pins that hold it
   const head = parts.filter(p => p.pos[1] > P[rider[0]].pos[1] + 0.5 && p.part !== "longPin"), legs = P[rider[0]].step;
   expect(loose(parts.map(p => (head.includes(p) ? { ...p, step: legs } : p)), rider)).toBe(1);
+  // the head first and the legs apart from it, then the pins that join them: one of the two hangs on nothing
+  const pins = parts.filter(p => p.part === "longPin" && p.step > legs);
+  expect(pins.length).toBe(2);
+  for (const [one, two] of [[legs, legs + 1], [legs + 1, legs]]) expect(loose(parts.map(p => (head.includes(p) ? { ...p, step: one } : pins.includes(p) ? { ...p, step: legs + 2 } : p.step === legs ? { ...p, step: two } : p)), rider)).toBe(1);
   // the order of the other parts is still looked at: the post comes before the pins that hold it
   const post = P.findIndex(p => p.part === "hframe" && p.pos[1] > 7);
   expect(loose(parts.map(p => (p === P[post] ? { ...p, step: 1 } : p)), rider)).toBe(1);
@@ -139,15 +143,17 @@ test("only what is meant to be loose may be loose", () => {
 test("a horn takes up the room it is drawn in", async () => {
   // the drawn shape, as scripts/bake-shapes.ts writes it: a header, then positions as whole numbers
   const buf = Bun.gunzipSync(await Bun.file(new URL("../../public/ldraw/48267.shape", import.meta.url)).bytes()), view = new DataView(buf.buffer, buf.byteOffset), len = view.getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len))) as { step: number; meshes: { n: number }[] }, basis = ldrawBasis(...MORE.tooth.basis({})), drawn = new Box3();
-  for (let i = 0; i < head.meshes[0].n; i++) drawn.expandByPoint(new Vector3(...[0, 2, 4].map(k => view.getInt16(4 + len + i * 6 + k, true) / head.step)).applyMatrix4(basis));
-  const solid = new Box3().setFromPoints(shapesOf({ part: "tooth", pos: [0, 0, 0], step: 1 }).flatMap(s => sample(s)));
+  const head = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len))) as { step: number; meshes: { n: number }[] }, basis = ldrawBasis(...MORE.tooth.basis({})), drawn = new Box3(), points: Vector3[] = [];
+  for (let i = 0; i < head.meshes[0].n; i++) points.push(new Vector3(...[0, 2, 4].map(k => view.getInt16(4 + len + i * 6 + k, true) / head.step)).applyMatrix4(basis));
+  const filled = shapesOf({ part: "tooth", pos: [0, 0, 0], step: 1 }).flatMap(s => sample(s)), solid = new Box3().setFromPoints(filled), tip = (list: Vector3[]) => new Box3().setFromPoints(list.filter(p => p.x > 2.3)).getCenter(new Vector3());
+  drawn.setFromPoints(points);
+  expect(Math.abs(tip(filled).z - tip(points).z)).toBeLessThan(0.1); // it is curved: the tip is off the middle
   expect(drawn.max.x).toBeCloseTo(2.4, 1); expect(solid.max.x).toBeCloseTo(drawn.max.x, 1);
   expect(solid.min.x).toBeGreaterThanOrEqual(drawn.min.x - 0.01); expect(solid.min.x).toBeLessThan(0);
 });
 
 const judge = (k: number, s: Partial<Saddle>, shows = "") => {
-  const w = make(), good = { began: 0.1, fell: null, moved: 5, paused: 0.1, swung: 4.6, onOneSide: 1, presses: [], tipped: { down: -12, up: 12 }, turned: { right: -40, left: 40 }, now: { tip: 0, turn: 0 } };
+  const w = make(), good = { began: 0.1, fell: null, moved: 5, rests: [{ from: 2, to: 2.3 }], swings: [0.2, 1, 2, 3, 4, 5, 6, 7, 8, 9], presses: [], tipped: { down: -12, up: 12 }, turned: { right: -40, left: 40 }, now: { tip: 0, turn: 0 } };
   Object.assign(w.saddle!, good, s); w.hub.matrix = shows;
   return bull.programs[k].check!(w);
 };
@@ -156,7 +162,8 @@ test("the gentle ride is judged by what the bull did", () => {
   expect(judge(0, { began: null })).toContain("hasn't moved");
   expect(judge(0, { fell: 2.1 })).toBe("The rider fell off after 2.0 seconds.");
   expect(judge(0, { tipped: { down: -12, up: 5 } })).toBe("The bull has only tipped its nose up by 5°. It should be at least 8°.");
-  expect(judge(0, { turned: { right: -370, left: 40 } })).toContain("right round");
+  expect(judge(0, { turned: { right: -370, left: 40 } })).toBe("The bull turned 370° away from where it started. More than half a turn winds up the cable of the upper motor.");
+  expect(judge(0, { turned: { right: -40, left: 180.4 } })).toBeUndefined();
   expect(judge(0, { turned: { right: -10, left: 40 } })).toContain("turned to the right by 10°");
   expect(judge(0, { now: { tip: 6, turn: 0 } })).toContain("nose points 6° up");
   expect(judge(0, { now: { tip: 0, turn: -20 } })).toContain("turned 20°");
@@ -166,11 +173,14 @@ test("the wild ride goes on until the button is pressed, and ends soon after", (
   expect(judge(1, { presses: [4] })).toBeUndefined();             // pressed with the rider still on
   expect(judge(1, { presses: [] })).toContain("before anybody pressed");
   expect(judge(1, { presses: [0.05] })).toContain("before the ride began");
-  expect(judge(1, { presses: [4], paused: 2 })).toContain("stood still for 2.0 seconds");
+  expect(judge(1, { presses: [4], rests: [{ from: 1, to: 3 }] })).toContain("stood still for 2.0 seconds");
   expect(judge(1, { presses: [1.5] })).toContain("3.5 seconds after the button");
-  expect(judge(1, { presses: [9], moved: 9.5, onOneSide: 5 })).toBe("For 5.0 seconds the bull didn't tip over to the other side.");
-  expect(judge(1, { presses: [9], moved: 9.5, swung: 2 })).toBe("For 7.0 seconds the bull didn't tip over to the other side.");
-  expect(judge(1, { presses: [0.6], moved: 1.2, swung: 0.1, tipped: { down: -3, up: 0 } })).toBeUndefined(); // pressed before it could go over
+  expect(judge(1, { presses: [3.5], moved: 6, rests: [{ from: 4, to: 5.8 }] })).toBeUndefined(); // it may rest after the press
+  expect(judge(1, { presses: [9], moved: 9.5, swings: [1, 2, 7] })).toBe("For 5.0 seconds the bull didn't tip over to the other side by 5° or more.");
+  expect(judge(1, { presses: [9], moved: 9.5, swings: [1, 2] })).toContain("For 7.0 seconds");
+  expect(judge(1, { presses: [6], moved: 7, swings: [4.6, 5.5] })).toContain("For 4.5 seconds"); // it only turned at first
+  expect(judge(1, { presses: [2.5], swings: [] })).toBe("The bull didn't tip by 5° or more before the button was pressed.");
+  expect(judge(1, { presses: [2.5], swings: [2.6] })).toContain("didn't tip");
   expect(judge(1, { presses: [4], now: { tip: -9, turn: 0 } })).toContain("9° down");
 });
 test("the stopwatch shows the time of this ride", () => {
@@ -181,12 +191,13 @@ test("the stopwatch shows the time of this ride", () => {
   expect(judge(2, { ...s, presses: [] }, "4.2")).toContain("before anybody pressed");
 });
 test("eight seconds count with the rider on and a bull that bucks", () => {
-  const s = { moved: 8.8, swung: 8 };
+  const s = { moved: 8.8 };
   expect(judge(3, s)).toBeUndefined();
   expect(judge(3, { ...s, fell: 6.1 })).toBe("The rider fell off after 6.0 seconds.");
   expect(judge(3, { moved: 6.1 })).toContain("only 6.0 seconds");
-  expect(judge(3, { ...s, paused: 3 })).toContain("stood still");
-  expect(judge(3, { ...s, swung: 4 })).toContain("For 4.8 seconds");
+  expect(judge(3, { moved: 14, rests: [{ from: 8.4, to: 13 }] })).toBeUndefined(); // the eight seconds are over
+  expect(judge(3, { ...s, rests: [{ from: 3, to: 6 }] })).toContain("stood still");
+  expect(judge(3, { ...s, swings: [1, 2, 3, 4] })).toContain("For 4.1 seconds");
   expect(judge(3, { ...s, tipped: { down: -7, up: 12 } })).toContain("7° nose down");
   expect(judge(3, { ...s, now: { tip: 0, turn: 50 } })).toContain("turned 50°");
 });

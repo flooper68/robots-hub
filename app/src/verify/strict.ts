@@ -124,10 +124,14 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   for (let k = 1; k < last && !mech.floating.some(b => !membersOf(b).every(i => apart.has(i))); k++) {
     const m = assemble(P, specOf, i => P[i].step <= k), loose = m.floating.flatMap(b => (m.members.get(b) ?? []).filter(mine)).filter(i => P[i].part !== "ball" && !apart.has(i));
     const fresh = loose.filter(i => P[i].step === k);
-    // a figure that sits loose grows piece by piece too: at each step it hangs together by itself, by more than parts that could slide apart
+    // a figure that sits loose grows piece by piece too: at each step the new parts join the older ones, by more than parts that could slide apart
     for (const f of o.loose ?? []) {
       const own = figureOf(f), alone = assemble(P, specOf, i => P[i].step <= k && own.has(i));
-      fresh.push(...[...alone.floating, ...alone.joints.filter(j => j.weak).map(j => j.child)].flatMap(b => alone.members.get(b) ?? []).filter(i => P[i].step === k));
+      const piece = new Map(alone.bodies.map(b => [b, b])), ties = [...alone.joints.map(j => ({ a: j.parent, b: j.child, weak: j.weak })), ...alone.loops].filter(j => !j.weak);
+      for (const { a, b } of ties) { const from = piece.get(b)!, to = piece.get(a)!; piece.forEach((x, body) => { if (x === from) piece.set(body, to); }); }
+      const pieces = [...new Set(piece.values())].map(x => alone.bodies.filter(b => piece.get(b) === x).flatMap(b => alone.members.get(b) ?? [])), first = (x: number[]) => Math.min(...x.map(i => P[i].step));
+      pieces.sort((x, y) => first(x) - first(y) || y.length - x.length); // the oldest one is what the others have to join
+      fresh.push(...pieces.slice(1).flat().filter(i => P[i].step === k));
     }
     if (fresh.length) add("order", `After step ${k} these aren't joined to the rest yet: ${some(fresh)}.`, fresh, o.robot ? "warn" : "error");
   }

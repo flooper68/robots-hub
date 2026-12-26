@@ -342,9 +342,9 @@ runloop.run(main())
   ], at(1.25, [1.4, 4, 0]), 5, undefined, " + 21 bricks"),
   robot("bull", [
     { s: 3.9, text: "One motor turns the bull, one tips it", label: [{ tag: "motorM@4", hole: [-5, 0, -1.5], text: "Tips", by: [-150, -60] }, { tag: "motorM@1", hole: [-4, 0.5, 0], text: "Turns", by: [-210, 20] }], acts: [run(PROJECTS.find(p => p.id === "bull")!.programs[0].code, 0.3), { wait: 2.2, unlabel: true }, then(2.2, "The loose rider stays on")] },
-    { s: 7.85, text: "Faster now, and chance picks each move", acts: [again, { readouts: true }, run(bucks(5, 7), 0.2), then(3.75, "The rider falls. The button stops the bull"), then(6.1, "The hub shows the time")] },
+    { s: 7.35, text: "Faster now, and chance picks each move", acts: [again, { readouts: true }, run(bucks(5, 73), 0.2), then(3.2, "The rider falls. The button stops the bull"), then(5.45, "The hub shows the time")] },
     { s: 5.2, text: "Now as wild as it goes", acts: [again, run(bucks(10, 43), 0.1), then(2.55, "This time the rider falls sooner")] },
-  ], at(0.98, [0.6, -1.5, 0]), 8.15, w => {
+  ], at(0.98, [0.6, -1.5, 0]), 7.8, w => {
     // the hub's own time as soon as it shows one: its clock starts a moment before the bull moves
     const { began, presses, moved } = w.saddle ?? { began: null, presses: [], moved: 0 };
     return [{ k: "Ride", v: `${w.hub.matrix || (began === null ? 0 : (presses[0] ?? moved) - began).toFixed(1)} s`, c: "ink" }];
