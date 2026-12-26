@@ -25,6 +25,8 @@ export interface PlanPart extends PartRef {
   rot?: V3;
   /** In a mechanism: points of this part, in its own holes, whose path is drawn as it moves. */
   trace?: V3[];
+  /** This part, and all that is joined to it, is meant to sit loose on the rest. */
+  loose?: true;
 }
 /** What makes a plan a mechanism for the library instead of a robot. */
 export interface PlanMechanism {
@@ -202,9 +204,9 @@ export function projectToPlan(project: Project, name: string): Plan {
   return {
     ...emptyPlan(name), blurb: project.blurb,
     steps: own.map(({ s }) => ({ title: s.title, goal: s.goal, do: [...s.do], ...(s.tip && { tip: plain(s.tip) }), ...(s.check && { check: plain(s.check) }), ...(s.mechanism && { mechanism: s.mechanism }) })),
-    parts: project.placements.filter(p => !p.prop && at.has(p.step)).map(({ part, args, pos, rot, step }) => {
+    parts: project.placements.map((p, i) => ({ ...p, loose: project.loose?.includes(i) })).filter(p => !p.prop && at.has(p.step)).map(({ part, args, pos, rot, step, loose }) => {
       const { phase: _phase, ...rest } = args ?? {}; // worked out again whenever the plan is shown
-      return { part, ...(Object.keys(rest).length && { args: rest }), pos: zero(pos), ...(rot && { rot: zero(rot) }), step: at.get(step)! };
+      return { part, ...(Object.keys(rest).length && { args: rest }), pos: zero(pos), ...(rot && { rot: zero(rot) }), step: at.get(step)!, ...(loose && { loose }) };
     }),
     code: project.programs[0]?.code,
   };

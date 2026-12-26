@@ -24,7 +24,8 @@ const mech = (parts: PlanPart[]) => assemble(parts as Placement[], p => SPECS[p.
 describe("robots as plans", () => {
   for (const robot of PROJECTS) test(`${robot.id}: a copy is the same machine and has no problems`, () => {
     const plan = copy(robot.id), back = planToProject(plan);
-    expect(checkPlan(plan)).toEqual([]);
+    // what sits loose on purpose is a note, and nothing else is wrong
+    expect(checkPlan(plan).map(p => [p.level, p.id.split(":")[0]])).toEqual((robot.loose ?? []).map(() => ["note", "sits"]));
     const own = robot.placements.filter(p => !p.prop && !robot.steps[p.step].program);
     const spec = (p: Placement) => SPECS[p.part]?.(p.args ?? {});
     const a = assemble(own, spec, () => true), b = assemble(back.placements, spec, () => true);
@@ -32,6 +33,15 @@ describe("robots as plans", () => {
     expect(back.placements.map(p => p.pos)).toEqual(own.map(p => p.pos)); // it already stands on the table
     expect(back.steps.length).toBe(robot.steps.length);
     expect(back.controls.length).toBe(own.filter(p => p.part.startsWith("motor")).length);
+  });
+  test("a copied figure that sits loose stays marked, and other loose parts are still a problem", () => {
+    const plan = copy("bull"), [note] = checkPlan(plan), rider = plan.parts.findIndex(p => p.loose);
+    expect(note.parts).toContain(rider); expect(note.parts.length).toBe(11);
+    expect(note.text).toContain("sit loose on the rest. Here they stay where they are");
+    const without = { ...plan, parts: plan.parts.map(({ loose: _, ...p }) => p) };
+    expect(checkPlan(without).map(p => [p.level, p.parts])).toEqual([["problem", note.parts]]);
+    const far = { part: "beam", args: { n: 5 }, pos: [30, 1, 0] as [number, number, number], step: 0 };
+    expect(checkPlan({ ...plan, parts: [...plan.parts, far] }).filter(p => p.level === "problem").map(p => p.parts)).toEqual([[plan.parts.length]]);
   });
   test("an empty plan has a tray, one step and a program", () => {
     const p = planToProject(emptyPlan("Nothing"));

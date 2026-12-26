@@ -28,6 +28,8 @@ export interface StrictOptions {
   free?: number[];
   /** Light parts a friction pin holds where they are put. */
   still?: number[];
+  /** One part of everything that lies or sits loose on the rest, and may fall off. */
+  loose?: number[];
 }
 
 const V = THREE.Vector3;
@@ -78,7 +80,8 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
 
   // --- everything is joined ------------------------------------------------------------
   for (const f of mech.faults) add("fit", f.kind === "empty" ? `${label(f.parts[0])} isn't in a hole.` : `${label(f.parts[0])}, a round pin, is in a cross hole of ${label(f.parts[1])}.`, f.parts);
-  for (const b of mech.floating) if (membersOf(b).length && !membersOf(b).every(i => P[i].part === "ball")) add("loose", `Not joined to the rest: ${naming(b)}.`, membersOf(b));
+  const mayFall = new Set(o.loose), apart = new Set(mech.floating.filter(b => membersOf(b).some(i => mayFall.has(i))).flatMap(membersOf));
+  for (const b of mech.floating) if (membersOf(b).length && !membersOf(b).every(i => P[i].part === "ball" || apart.has(i))) add("loose", `Not joined to the rest: ${naming(b)}.`, membersOf(b));
   for (const x of mech.issues) if (/^Belt/.test(x)) add("belt", x);
   const conns = worldConns(P.map(p => p as never)).filter(c => mine(c.part)), touches = new Map<number, { me: WConn; c: WConn; by: number }[]>();
   for (let i = 0; i < conns.length; i++) for (let j = i + 1; j < conns.length; j++) {
@@ -112,8 +115,8 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
 
   // --- it can be built in the order of its steps ----------------------------------------------
   const last = Math.max(...P.map((p, i) => (mine(i) ? p.step : 0)));
-  for (let k = 1; k < last && !mech.floating.length; k++) {
-    const m = assemble(P, specOf, i => P[i].step <= k), loose = m.floating.flatMap(b => (m.members.get(b) ?? []).filter(mine)).filter(i => P[i].part !== "ball");
+  for (let k = 1; k < last && !mech.floating.some(b => !membersOf(b).every(i => apart.has(i))); k++) {
+    const m = assemble(P, specOf, i => P[i].step <= k), loose = m.floating.flatMap(b => (m.members.get(b) ?? []).filter(mine)).filter(i => P[i].part !== "ball" && !apart.has(i));
     const fresh = loose.filter(i => P[i].step === k);
     if (fresh.length) add("order", `After step ${k} these aren't joined to the rest yet: ${some(fresh)}.`, fresh, o.robot ? "warn" : "error");
   }

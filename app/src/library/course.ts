@@ -112,7 +112,7 @@ export const COURSE: Unit[] = [
   {
     id: "arms", title: "Arms", about: "Joints on joints: gears, levers and a gripper in one machine.",
     lessons: [
-      { id: "two-joints", title: "Two joints", goal: "Two angles decide where the tip is. Trigonometry, the maths of triangles, finds them.", mechanisms: ["arm2"], robots: [] },
+      { id: "two-joints", title: "Two joints", goal: "Two angles decide where the tip is. Trigonometry, the maths of triangles, finds them. One motor can also carry another one: that is how a bull turns and tips at the same time.", mechanisms: ["arm2"], robots: ["bull"] },
       { id: "arm", title: "A whole arm", goal: "Turn, lift, reach and grip, one motor each.", mechanisms: [], robots: ["arm"] },
     ],
   },

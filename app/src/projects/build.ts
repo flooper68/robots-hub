@@ -58,6 +58,8 @@ export interface RobotDef {
   notes?: Project["notes"];
   /** Passengers who get on and off. `tag`: the `block` of scenery that is the passenger. */
   riders?: Omit<RidersDef, "list"> & { list: (Omit<RidersDef["list"][number], "at"> & { tag: string })[] };
+  /** A figure that sits loose on a part and can be thrown off. `rider`: the tag of one of its parts. `on`: the tag of the part it sits on. The figure has to be in `loose` too. */
+  saddle?: { rider: string; on: string };
   /** Somebody who comes past: `tag` is the `block` of scenery, `takes` the tag of what they carry off. */
   passers?: Omit<PassersDef, "list"> & { list: (Omit<PasserDef, "at" | "takes"> & { tag: string; takes?: string })[] };
   camera: Project["camera"];
@@ -76,6 +78,8 @@ export interface RobotDef {
   free?: string[];
   /** Tags of light parts that a friction pin holds where they are put, because nothing pushes them: a mark, a flag. */
   still?: string[];
+  /** Tags of things that are built of parts, but lie or sit loose on the rest: one part of each. With `engine: "dynamic"` they can fall off. */
+  loose?: string[];
 }
 type More = Partial<Omit<Step, "title" | "goal" | "do">>;
 
@@ -197,7 +201,7 @@ export function robot(def: RobotDef): Project {
       const { project: { placements: P }, cables } = make(), H = placementMatrix(P.find(p => p.part === "hub")!), used = new Set(P.filter(p => p.part === "cable").map(p => p.args!.to));
       return Object.entries(SOCKETS).filter(([k]) => used.has(k)).map(([text, [x, y, z]]) => ({ step: cables, text, kind: "port" as const, pos: new THREE.Vector3(x, y + 1.1, z + Math.sign(z) * 0.6).applyMatrix4(H).toArray() as V3 }));
     },
-    cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, tap: def.cards.tap, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors },
+    cards: () => def.cards && { at: tagged(def.cards.tag), ask: def.cards.ask, tap: def.cards.tap, from: def.cards.from, list: def.cards.list, visitors: def.cards.visitors, afterFall: def.cards.afterFall },
     tiles: () => { if (!def.tiles) return undefined; const { tags, ...t } = def.tiles; return { ...t, at: tags.map(tagged) }; },
     riders: () => def.riders && { ...def.riders, list: def.riders.list.map(({ tag, ...p }) => ({ ...p, at: tagged(tag) })) },
     passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
@@ -210,6 +214,8 @@ export function robot(def: RobotDef): Project {
     drums: () => def.drums?.map(d => ({ ...d, on: tagged(d.on), by: tagged(d.by) })),
     toast: () => def.toast && { at: tagged(def.toast.tag), on: tagged(def.toast.on) },
     free: () => def.free?.map(tagged),
+    saddle: () => def.saddle && { rider: tagged(def.saddle.rider), on: tagged(def.saddle.on) },
+    loose: () => def.loose?.map(tagged),
     still: () => def.still?.map(tagged),
     solid: () => def.solid?.map(tagged),
     stuck: () => def.stuck && Object.entries(def.stuck).map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),

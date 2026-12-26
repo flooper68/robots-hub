@@ -44,7 +44,10 @@ export function checkPlan(plan: Plan): Problem[] {
       next.push(...(links.get(i) ?? []));
     }
     mine.sort((a, b) => a - b);
-    out.push({ id: `loose:${mine}`, level: "problem", parts: mine, text: `${some(countNames(mine.map(i => parts[i])))} ${mine.length > 1 ? "aren't" : "isn't"} joined to the rest.` });
+    const what = some(countNames(mine.map(i => parts[i]))), many = mine.length > 1;
+    out.push(mine.some(i => parts[i].loose)
+      ? { id: `sits:${mine}`, level: "note", parts: mine, text: `${what} ${many ? "sit" : "sits"} loose on the rest. Here ${many ? "they stay where they are" : "it stays where it is"}, because a robot of your own has no gravity.` }
+      : { id: `loose:${mine}`, level: "problem", parts: mine, text: `${what} ${many ? "aren't" : "isn't"} joined to the rest.` });
   }
 
   const solids = parts.map(p => solid(p, placementMatrix(p as Placement)));

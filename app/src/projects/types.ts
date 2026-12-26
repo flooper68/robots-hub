@@ -175,7 +175,12 @@ export interface Cards {
   from?: [x: number, y: number, z: number];
   /** From this second to that one, the card with this place in the list is held. */
   visitors: [from: number, to: number, card: number][];
+  /** So many seconds after the rider has fallen out of the saddle, a visitor presses with the first card, if none has pressed before. */
+  afterFall?: number;
 }
+
+/** A figure that sits loose on a part, and can fall off. Both are placements; at rest the part it sits on looks along +x. Needs `engine: "dynamic"`. */
+export interface SaddleDef { rider: number; on: number }
 
 /**
  * A lever on a motor, for somebody to flip. The program reads it from the motor's angle: 0 is off.
@@ -378,6 +383,8 @@ export interface Project {
   tiles?: TilesDef;
   /** Passengers who get on and off. */
   riders?: RidersDef;
+  /** A figure in a saddle that can be thrown off. */
+  saddle?: SaddleDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
@@ -401,4 +408,6 @@ export interface Project {
   free?: number[];
   /** Light parts that a friction pin holds where they are put, by placement. */
   still?: number[];
+  /** One part of everything that is built of parts, but lies or sits loose on the rest. Needs `engine: "dynamic"`. */
+  loose?: number[];
 }

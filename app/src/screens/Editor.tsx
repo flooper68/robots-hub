@@ -116,7 +116,7 @@ export function Editor({ plan }: { plan: Plan }) {
     const p: PlanPart = { ...withPort(held.ref), pos: f.pos, ...(f.rot.some(Boolean) && { rot: f.rot }), step: at };
     setLike(f.q);
     if (held.from !== undefined) {
-      setParts(parts.map((o, i) => (i === held.from ? { ...p, step: o.step, ...(o.trace && { trace: o.trace }) } : o)));
+      setParts(parts.map((o, i) => (i === held.from ? { ...p, step: o.step, ...(o.trace && { trace: o.trace }), ...(o.loose && { loose: o.loose }) } : o)));
       setSel(held.from); setHeld(null);
     } else {
       if (parts.length >= LIMITS.parts) { toast(`A ${what} can have ${LIMITS.parts} parts at most.`, { bad: true }); return; }

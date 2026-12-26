@@ -36,7 +36,7 @@ for (const n of names) {
     const step = model?.step ?? (project.steps.findIndex(s => s.program) > 0 ? project.steps.findIndex(s => s.program) - 1 : project.steps.length - 1), dynamic = (mech?.engine ?? project.engine) === "dynamic";
     const { dynOptions } = await import("../src/library/mech/kit");
     const sweeps = mech ? [mech.hand, ...project.controls.filter(c => c.port !== mech.hand.port && P.some(p => p.args?.port === c.port))] : project.controls.filter(c => P.some(p => p.args?.port === c.port));
-    findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: mech ? (mech.free ?? []).map(t => model!.tags[t]) : project.free, still: mech ? undefined : project.still }));
+    findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: mech ? (mech.free ?? []).map(t => model!.tags[t]) : project.free, still: mech ? undefined : project.still, loose: mech ? undefined : project.loose }));
     const make = (solid = false) => { // the sweep above has already looked for collisions
       const w = new World(project, step, { atStart: !mech, solid });
       if (dynamic) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : robotOptions(project)));
