@@ -72,10 +72,10 @@ export type HubEvent =
 
 /** One beep: how high in hertz, how long it sounds in milliseconds (less than the program asked for when the next beep or a stop ended it), how loud from 0 to 100, when it began, in seconds, and how many degrees each motor had turned by then. */
 export interface Beep { freq: number; ms: number; volume: number; t: number; gone: Record<string, number> }
-/** Whether anybody could hear it. */
 /** A tone that sounds in the browser. `keep` has to be called again and again, or it ends by itself AHEAD seconds later. */
 interface Voice { keep: () => void; end: () => void }
 const AHEAD = 0.3;
+/** Whether anybody could hear it. */
 export const audible = (b: Beep) => b.freq > 0 && b.ms > 0 && b.volume > 0;
 
 export class SimHub {
@@ -304,7 +304,7 @@ export class SimHub {
       const ahead = () => { until = audio.currentTime + AHEAD; o.stop(until); }, start = () => { o = audio.createOscillator(); o.frequency.value = freq; o.connect(g); o.start(); ahead(); };
       start();
       return {
-        keep: () => { const left = until - audio.currentTime; if (left <= 0) start(); else if (left < AHEAD / 2) ahead(); },
+        keep: () => { const left = until - audio.currentTime; if (left <= 0) start(); else if (left < AHEAD - 0.02) ahead(); },
         end: () => { if (audio.currentTime >= until) return; g.gain.setTargetAtTime(0, audio.currentTime, 0.004); o.stop(audio.currentTime + 0.03); }, // a tone that is cut off at once clicks
       };
     } catch { return undefined; /* no audio */ }

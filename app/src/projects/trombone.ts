@@ -62,7 +62,7 @@ const inTime = (w: World, until = Infinity): string | undefined => {
   const LATE = late(w), GAP = gap(w);
   if (w.slide!.full) return "The program ran for so long that the check can't look back at all of it. Let it end sooner, and run it again.";
   const tones = heard(w), all = blows(w), every = w.slide!.blows(w.workedAt);
-  for (const [i, b] of all.entries()) if (silence(tones, { from: b.from + LATE, to: b.to - 0.01 }) > GAP) return `The hub was silent for a part of blow ${i + 1}. It should sound as long as the blow lasts.`;
+  for (const [i, b] of all.entries()) if (!tones.some(x => x.from < b.to + LATE && x.to > b.from) || silence(tones, { from: b.from + LATE, to: b.to - 0.01 }) > GAP) return `The hub was silent for a part of blow ${i + 1}. It should sound as long as the blow lasts.`;
   const loud = tones.find(x => from({ from: x.from, to: Math.min(x.to, until) - 0.001 }, 0.01).some(t => !every.some(b => t >= b.from && t <= b.to + LATE)));
   return loud && "The hub played while nobody blew. It should be quiet then.";
 };

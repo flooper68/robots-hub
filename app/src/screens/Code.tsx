@@ -35,7 +35,8 @@ export function tokenize(line: string): Tok[] {
 const WHEEL_CM = Math.PI * 5.6;
 const LIFT_MM_PER_TURN = 12 * 3.2; // 12-tooth gear on a rack: 3.2 mm a tooth
 interface Tune { label: string; unit: string; min: number; max: number; step: number; meaning: (v: number) => string }
-function tuneFor(line: string, start: number, v: number): Tune {
+/** `first` is the number as it was before anybody tuned it. */
+function tuneFor(line: string, start: number, v: number, first = v): Tune {
   const before = line.slice(0, start);
   const kw = /(\w+)\s*=\s*$/.exec(before)?.[1];
   const callM = /(\w+)\s*\(([^()]*)$/.exec(before);
@@ -60,7 +61,7 @@ function tuneFor(line: string, start: number, v: number): Tune {
   } : { label: "degrees", unit: "°", min: -720, max: 720, step: 10, meaning: x => `The motor turns ${Math.abs(x)}°: ${(Math.abs(x) / 360).toFixed(2)} turns.` };
   if (call === "sleep_ms") return { label: "milliseconds", unit: "ms", min: 0, max: 5000, step: 100, meaning: x => `Wait ${(x / 1000).toFixed(1)} s before the next line.` };
   if (call === "beep" && arg === 0) return { label: "pitch", unit: "Hz", min: 100, max: 2000, step: 10, meaning: x => `A ${x} Hz beep. Higher numbers sound higher.` };
-  if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: v > 2000 ? Math.max(60000, v) : 2000, step: 50, meaning: x => x > 2000 ? `The beep lasts ${(x / 1000).toFixed(0)} s, unless a new beep or sound.stop() ends it sooner.` : `The beep lasts ${(x / 1000).toFixed(2)} s.` };
+  if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: Math.max(v, first) > 2000 ? Math.max(60000, v, first) : 2000, step: 50, meaning: x => x > 2000 ? `The beep lasts ${+(x / 1000).toFixed(2)} s, unless a new beep or sound.stop() ends it sooner.` : `The beep lasts ${(x / 1000).toFixed(2)} s.` };
   if (/[<>]=?\s*$/.test(before) && /\bd\b|distance/.test(line)) return {
     label: "distance", unit: "mm", min: 50, max: 2000, step: 10,
     meaning: x => `Stop when the box is closer than ${(x / 10).toFixed(1)} cm. The sensor can't see closer than 5 cm.`,
@@ -218,7 +219,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
     nl[sel.line] = L.slice(0, selTok.start) + String(v) + L.slice(selTok.start + selTok.s.length);
     setCode(nl.join("\n"));
   };
-  const tune = sel && selTok ? tuneFor(lines[sel.line], selTok.start, +selTok.s) : null;
+  const tune = sel && selTok ? tuneFor(lines[sel.line], selTok.start, +selTok.s, origTok && +origTok.s) : null;
   const onKey = (e: React.KeyboardEvent) => {
     if (e.defaultPrevented) return; // the editor already handled it
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); }

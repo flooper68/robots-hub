@@ -211,6 +211,15 @@ test("one short beep after the other sounds as long as the blow, though a pictur
   expect(await live(0, 1 / 60, { code: note.replace("100)", "100)\n            await runloop.sleep_ms(80)") })).toContain("The hub was silent for a part of blow");
 }, 120000);
 
+test("a program that never plays is refused, however short the blows are", async () => {
+  const mute = codes[0].replace(/sound\.beep\(.*\)/, "pass"); expect(mute).not.toBe(codes[0]);
+  const quick = (long: number) => (w: World, t: number) => { w.slideTo([0, 24, 48][Math.floor(t / 0.8) % 3]); w.hold(t < 12 * 0.8 && t % 0.8 > 0.3 && t % 0.8 < 0.3 + long ? 0 : null); };
+  for (const [dt, long] of [[1 / 60, 0.17], [1 / 15, 0.33]]) {
+    expect(await live(0, dt, { code: mute, player: quick(long) })).toContain("The hub was silent for a part of blow 1.");
+    expect(await live(0, dt, { player: quick(long) })).toBeUndefined();
+  }
+}, 120000);
+
 test("in the browser a tone ends with the clock of the simulation, and soon when that stands still", () => {
   /** A stand-in for the browser's sound: when each tone began and ended, in seconds of its own clock. */
   const tones: { freq: number; from: number; to: number }[] = [], audio = { currentTime: 0 };
@@ -228,6 +237,8 @@ test("in the browser a tone ends with the clock of the simulation, and soon when
       void w.hub.beep(440, 1000); on(1.2 / speed); void w.hub.beep(330, 1000); on(0.6 / speed); const cut = audio.currentTime; w.hub.stopAll();
       expect(tones.map(x => x.freq)).toEqual([440, 330]);
       expect(tones[0].to).toBeGreaterThan(0.99 / speed); expect(tones[0].to).toBeLessThan(1 / speed + 0.06); expect(tones[1].to).toBeLessThan(cut + 0.04);
+      // one slow picture in the middle doesn't break it
+      tones.length = 0; void w.hub.beep(392, 60000); for (let i = 0; i < 12; i++) { on(0.1 + i / 60); audio.currentTime += 0.25; w.frame(1 / 30); } expect(tones).toHaveLength(1); w.hub.hush();
       // the tab is hidden: no pictures any more. When it is back, the tone goes on
       tones.length = 0; void w.hub.beep(294, 60000); on(1); const away = audio.currentTime; audio.currentTime += 20;
       expect(tones).toHaveLength(1); expect(tones[0].to).toBeLessThan(away + 0.31);
