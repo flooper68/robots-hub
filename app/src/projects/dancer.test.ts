@@ -79,6 +79,10 @@ test("a leg that goes to and fro without ever standing still doesn't pass, howev
     const list = Array.from({ length: 10 }, (_, i): Legs => { const a = i % 2 ? 0 : out; return side ? [0, a] : [a, 0]; });
     expect(beat(danced(list, { gap, v: out / gap }))).toContain(`the ${side ? "right" : "left"} leg was still on its way`);
   }
+  // told to turn round at the beep, it runs on a little, brakes and comes back: at some moment it is where it was
+  const w = make();
+  for (let i = 0; i < 10; i++) { w.hub.beep(440, 50); void w.hub.runToRelativePosition("C", i % 2 ? 0 : -50, 50); void w.hub.sleep(1000); run(w, 1); }
+  expect(beat(w)).toContain("the left leg was still on its way");
   expect(beat(danced(EIGHT, { gap: 2, v: 60 }))).toBeUndefined(); // slow, but it stands before the next beep
 });
 
