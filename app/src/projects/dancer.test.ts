@@ -55,11 +55,11 @@ test("a dance is on the beat when it moves away from each beep, or arrives at it
   expect(beat(danced(EIGHT, { gap: 1, lead: 0.5 }))).toBeUndefined();
   expect(beat(danced(EIGHT, { gap: 0.4 }))).toBeUndefined();
   expect(beat(danced(EIGHT.slice(1)))).toBe("The hub beeped 7 times. The dance needs 8 beeps or more.");
-  expect(beat(danced(EIGHT, { late: { 3: 0.15 } }))).toBe("Between beeps 3 and 4 there were 0.65 s. Between most others there were 0.50 s.");
+  expect(beat(danced(EIGHT, { late: { 3: 0.15 } }))).toBe("Between beeps 3 and 4 there were 0.65 s, but between beeps 5 and 6 there were 0.50 s. It should always be the same time.");
   expect(beat(danced(EIGHT, { late: { 3: 0.03 } }))).toBeUndefined();
-  expect(beat(danced([[85, 0], [85, 0], ...EIGHT]))).toBe("At beep 3 the dancer stood as it did at beep 2.");
+  expect(beat(danced([[85, 0], [85, 0], ...EIGHT]))).toBe("At beep 3 the dancer stood almost as it did at beep 2. A leg or the whole dancer should have turned by 20° or more.");
   expect(beat(danced([[20, 0], [0, 0], ...EIGHT]))).toBeUndefined();
-  expect(beat(danced([[15, 0], [0, 0], ...EIGHT]))).toBe("At beep 2 the dancer stood as it did at beep 1.");
+  expect(beat(danced([[15, 0], [0, 0], ...EIGHT]))).toBe("At beep 2 the dancer stood almost as it did at beep 1. A leg or the whole dancer should have turned by 20° or more.");
   expect(beat(danced(EIGHT, { v: 180 }))).toContain("the left leg was still on its way");
   expect(beat(danced(EIGHT.map(([left, right]): Legs => [right, left]), { v: 180 }))).toContain("the right leg was still on its way");
   expect(beat(danced([...EIGHT, [0, 60]]))).toContain("right leg leans 60°");
@@ -71,6 +71,15 @@ test("legs that wave without listening to the beat don't pass", () => {
   for (let i = 0; i < 90; i++) { if (i % 5 === 0) w.hub.beep(440, 50); if (i % 7 === 0) send(w, i % 14 ? [0, 0] : [85, 85], 250); void w.hub.sleep(100); run(w, 0.1); }
   send(w, [0, 0]); void w.hub.sleep(500); run(w, 0.5);
   expect(beat(w)).toContain("was still on its way");
+});
+
+test("a leg that goes to and fro without ever standing still doesn't pass, however slow it is", () => {
+  for (const gap of [0.5, 1, 1.5, 2]) for (const out of [22, 30, 45]) for (const side of [0, 1]) {
+    // it turns round at each beep
+    const list = Array.from({ length: 10 }, (_, i): Legs => { const a = i % 2 ? 0 : out; return side ? [0, a] : [a, 0]; });
+    expect(beat(danced(list, { gap, v: out / gap }))).toContain(`the ${side ? "right" : "left"} leg was still on its way`);
+  }
+  expect(beat(danced(EIGHT, { gap: 2, v: 60 }))).toBeUndefined(); // slow, but it stands before the next beep
 });
 
 test("silent beeps don't count", () => {
@@ -109,6 +118,14 @@ test("the message names the leg that moved too little, and how far that one went
   expect(spin(w)).toBe("During the whole turn the left leg moved only 30°. Both legs should move by 40° or more.");
 });
 
+test("a whole turn with still legs doesn't spoil another one with moving legs", () => {
+  for (const dt of [1 / 30, 1 / 60, 1 / 144]) for (const v of [250, 300, 400]) for (const first of [-180, 180]) for (const lively of [1, 2]) {
+    const w = make();
+    [first, -first, first, 0].forEach((a, i) => { void w.hub.runToRelativePosition("A", a, v); const s = (i === 1 || i === 2 ? 360 : 180) / v + 0.6; void w.hub.sleep(s * 1000); if (i === lively) { send(w, [70, 70]); run(w, 0.4, dt); send(w, [0, 0]); run(w, s - 0.4, dt); } else run(w, s, dt); });
+    expect(spin(w)).toBeUndefined();
+  }
+});
+
 test("legs that move only before or after the whole turn don't count as during it", () => {
   const w = make();
   send(w, [70, 70]); void w.hub.sleep(500); run(w, 0.5); send(w, [0, 0]); void w.hub.sleep(500); run(w, 0.5);
@@ -121,6 +138,18 @@ test("a dance of your own needs 16 beeps and four different poses", () => {
   expect(own(danced(SIXTEEN.slice(4)))).toContain("beeped 12 times. The dance needs 16 beeps");
   expect(own(danced([...EIGHT, ...EIGHT]))).toBe("At the beeps the dancer stood in 3 different poses. It needs 4 or more.");
   expect(own(danced([...EIGHT, ...EIGHT.slice(2), [0, 0, 90], [0, 0, 0]]))).toBeUndefined(); // facing another way is a pose too
+  // half a turn one way looks like half a turn the other way
+  const halves: Legs[] = [[0, 0, 180], [0, 0, 0], [0, 0, -180], [85, 0, 0]], round = [...halves, ...halves, ...halves, ...halves];
+  expect(own(danced([...round, [0, 0, 0]], { gap: 0.8, end: 0.8 }))).toBe("At the beeps the dancer stood in 3 different poses. It needs 4 or more.");
+  expect(own(danced([...round, [0, 85, 0], [0, 0, 0]], { gap: 0.8, end: 0.8 }))).toBeUndefined();
+  // the first of these lies between two others and is no help
+  const between: Legs[] = [[85, 15], [0, 0], [85, 30], [0, 0], [85, 0], [0, 0], [0, 85], [0, 0]];
+  expect(own(danced([...between, ...between]))).toBeUndefined();
+});
+
+test("a program that ran for longer than the trail remembers isn't judged", () => {
+  const w = danced(EIGHT);
+  for (const check of [three, beat, spin, own]) { w.trail!.full = true; expect(check(w)).toContain("ran for so long"); }
 });
 
 test("the legs stop each other instead of going through each other", () => {
@@ -138,10 +167,14 @@ test("the trail knows where the motors were at any moment, and forgets it when t
   t.step(1, { A: 0, B: 5 }); t.step(2, { A: 0.4, B: 5 }); t.step(3, { A: 10, B: 5 }); t.step(4, { A: 10, B: 6 });
   expect(t.stands).toHaveLength(3); // less than half a degree is no new place
   expect(t.when(0)).toEqual([0, 5]); expect(t.when(2.9)).toEqual([0, 5]); expect(t.when(3)).toEqual([10, 5]); expect(t.when(99)).toEqual([10, 6]);
-  for (let i = 0; i < 100000; i++) t.step(5 + i, { A: i });
-  expect(t.stands.length).toBeLessThanOrEqual(40000); expect(t.when(1e6)).toEqual([99999, 0]); expect(t.when(90005)).toEqual([90000, 0]); // the oldest goes first
+  for (let i = 0; i < 90000; i++) t.step(5 + i, { A: i });
+  expect(t.full).toBe(false); expect(t.when(80005)).toEqual([80000, 0]);
+  for (let i = 90000; i < 110000; i++) t.step(5 + i, { A: i });
+  expect(t.stands).toHaveLength(100000); expect(t.full).toBe(true); expect(t.when(80005)).toEqual([80000, 0]); // it says so when there is no more room, and loses nothing
+  t.reset(); expect(t.full).toBe(false); expect(t.stands).toHaveLength(0);
   const w = moves([[85, 0]]);
   expect(w.trail!.stands.length).toBeGreaterThan(50);
   w.resetToStart(); expect(w.trail!.stands).toHaveLength(0);
   w.setMotor("C", -50); run(w, 1); expect(w.trail!.stands).toHaveLength(0); // a slider is no program
+  for (const again of [(x: World) => x.resetToBuilt(), (x: World) => x.useDynamics(null)]) { const x = moves([[85, 0]]); expect(x.trail!.stands.length).toBeGreaterThan(50); again(x); expect(x.trail!.stands).toHaveLength(0); }
 });

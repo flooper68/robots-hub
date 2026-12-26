@@ -98,10 +98,13 @@ export const alongCable = (pts: V3[], at: V3) => {
 /**
  * The way from where something was to where `to` puts it, as one swing round an axis: 0 is the start, 1 the end.
  * Half a turn can go either way round, so `kept` remembers which way it went last time, up to three quarters of a turn.
+ * Something that was put a long way off at once, by a slider, has no way that it went: then it is the shorter one.
  */
 function swing(to: THREE.Matrix4, kept = new THREE.Quaternion()): (part: number, p: THREE.Vector3) => THREE.Vector3 {
   const shift = new V(), q = new THREE.Quaternion(); to.decompose(shift, q, new V());
-  if (q.w < 0 ? q.w < -Math.SQRT1_2 || q.dot(kept) < 0 : q.w <= Math.SQRT1_2 && q.dot(kept) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+  const back = () => q.set(-q.x, -q.y, -q.z, -q.w), same = q.dot(kept), jumped = Math.abs(same) < Math.SQRT1_2 - 1e-6;
+  if (jumped ? q.w < 0 : same < 0) back();
+  if (q.w < -Math.SQRT1_2) back();
   kept.copy(q);
   const sin = Math.hypot(q.x, q.y, q.z), angle = 2 * Math.atan2(sin, q.w);
   if (sin < 1e-3) return (part, p) => p.addScaledVector(shift, part);
@@ -117,7 +120,7 @@ function swing(to: THREE.Matrix4, kept = new THREE.Quaternion()): (part: number,
  * cable it does, both from 0 to 1: without it, all along. `kept` belongs to one cable: see `swing`.
  */
 export function bendCable(rest: V3[], device: THREE.Matrix4, hub: THREE.Matrix4, gives?: [from: number, to: number], kept?: THREE.Quaternion): V3[] {
-  const total = cableLength(rest), move = swing(hub.clone().invert().multiply(device), kept), put = (p: V3, e: number) => { const q = move(1 - e, new V(...p)).applyMatrix4(hub); return [q.x, Math.max(0.3, q.y), q.z] as V3; };
+  const total = cableLength(rest) || 1, move = swing(hub.clone().invert().multiply(device), kept), put = (p: V3, e: number) => { const q = move(1 - e, new V(...p)).applyMatrix4(hub); return [q.x, Math.max(0.3, q.y), q.z] as V3; };
   const ease = (t: number) => t * t * (3 - 2 * t), out: V3[] = [];
   let run = 0;
   rest.forEach((p, i) => {

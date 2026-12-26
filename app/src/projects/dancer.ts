@@ -15,10 +15,14 @@ interface Pose { turn: number; left: number; right: number }
 const pose = ([a, c, e]: number[]): Pose => ({ turn: a, left: -c, right: e });
 const poses = (w: World) => w.trail!.stands.map(s => pose(s.at)), now = (w: World) => pose([w.hub.angles().A ?? 0, w.hub.angles().C ?? 0, w.hub.angles().E ?? 0]);
 const apart = (a: Pose, b: Pose) => Math.max(Math.abs(a.turn - b.turn), Math.abs(a.left - b.left), Math.abs(a.right - b.right));
+/** The same, for somebody who looks at the dancer: half a turn one way or the other is all the same. */
+const unlike = (a: Pose, b: Pose) => { const way = Math.abs(a.turn - b.turn) % 360; return apart({ ...a, turn: 0 }, { ...b, turn: Math.min(way, 360 - way) }); };
 /** The trail is right to half a degree, so whoever turns a leg by exactly as much as a goal says gets this much for nothing. */
 const SLACK = 1;
 const deg = (x: number) => `${Math.abs(x).toFixed(0)}°`;
 
+/** A check that needs the whole run. */
+const whole = (check: (w: World) => string | undefined) => (w: World) => (w.trail!.full ? "The program ran for so long that the check can't look back at all of it. Let it end sooner, and run it again." : check(w));
 /** Whether it ends as it began, and has never wound up its cables. */
 const home = (w: World) => {
   const far = poses(w).reduce((most, p) => Math.max(most, Math.abs(p.turn)), 0), { turn, left, right } = now(w);
@@ -40,43 +44,51 @@ const counts = (w: World, least: number): string | Pose[] => {
   const beeps = w.hub.played.filter(audible).map(b => b.t), trail = w.trail!;
   if (beeps.length < least) return `The hub beeped ${beeps.length} time${beeps.length === 1 ? "" : "s"}. The dance needs ${least} beeps or more.`;
   const gaps = beeps.slice(1).map((t, i) => t - beeps[i]), usual = [...gaps].sort((a, b) => a - b)[gaps.length >> 1];
-  const odd = gaps.findIndex(g => Math.abs(g - usual) > Math.max(0.03, usual * 0.15));
-  if (odd >= 0) return `Between beeps ${odd + 1} and ${odd + 2} there were ${gaps[odd].toFixed(2)} s. Between most others there were ${usual.toFixed(2)} s.`;
-  const at = beeps.map(t => pose(trail.when(t)));
+  const odd = gaps.findIndex(g => Math.abs(g - usual) > Math.max(0.03, usual * 0.15)), between = (i: number) => `etween beeps ${i + 1} and ${i + 2} there were ${gaps[i].toFixed(2)} s`;
+  if (odd >= 0) return `B${between(odd)}, but b${between(gaps.indexOf(usual))}. It should always be the same time.`;
+  // a leg that never stands still has to go 20° or more in each gap, so it goes about 2° in a tenth of one
+  const at = beeps.map(t => pose(trail.when(t))), look = Math.max(0.05, usual / 10);
   for (const [i, t] of beeps.entries()) {
-    const before = pose(trail.when(t - 0.05)), leg = Math.abs(before.left - at[i].left) > 2 ? "left" : Math.abs(before.right - at[i].right) > 2 ? "right" : undefined;
-    if (leg) return `At beep ${i + 1} the ${leg} leg was still on its way. Give it more time, or a shorter way.`;
-    if (i && apart(at[i - 1], at[i]) < 20 - SLACK) return `At beep ${i + 1} the dancer stood as it did at beep ${i}.`;
+    const before = pose(trail.when(t - look)), leg = Math.abs(before.left - at[i].left) > 1 ? "left" : Math.abs(before.right - at[i].right) > 1 ? "right" : undefined;
+    if (leg) return `At beep ${i + 1} the ${leg} leg was still on its way, or had only just arrived. Give it more time, or a shorter way.`;
+    if (i && apart(at[i - 1], at[i]) < 20 - SLACK) return `At beep ${i + 1} the dancer stood almost as it did at beep ${i}. A leg or the whole dancer should have turned by 20° or more.`;
   }
   return at;
 };
 const onTheBeat = (w: World) => { const at = counts(w, 8); return typeof at === "string" ? at : home(w); };
-/** The longest way it turned in one go, without a stop or a turn back, and how far each leg moved meanwhile. */
-const longest = (w: World) => {
+/** Each way it turned in one go, without a stop or a turn back, and how far each leg moved meanwhile. The longest first. */
+const turns = (w: World) => {
   const all = w.trail!.stands.map(s => ({ t: s.t, ...pose(s.at) })), goes: { from: number; to: number; way: number }[] = [];
   for (let i = 1; i < all.length; i++) {
     const way = Math.sign(all[i].turn - all[i - 1].turn), last = goes[goes.length - 1];
     if (!way) continue; // only a leg has moved
     if (last?.way === way && all[i].t - all[last.to].t < 0.3) last.to = i; else goes.push({ from: i - 1, to: i, way });
   }
-  const go = goes.sort((a, b) => Math.abs(all[b.to].turn - all[b.from].turn) - Math.abs(all[a.to].turn - all[a.from].turn))[0];
-  if (!go) return { turn: 0, left: 0, right: 0 };
-  const part = all.slice(go.from, go.to + 1), range = (leg: "left" | "right") => part.reduce((m, p) => Math.max(m, p[leg]), -999) - part.reduce((m, p) => Math.min(m, p[leg]), 999);
-  return { turn: Math.abs(all[go.to].turn - all[go.from].turn), left: range("left"), right: range("right") };
+  return goes.map(go => {
+    const part = all.slice(go.from, go.to + 1), range = (leg: "left" | "right") => part.reduce((m, p) => Math.max(m, p[leg]), -999) - part.reduce((m, p) => Math.min(m, p[leg]), 999);
+    return { turn: Math.abs(all[go.to].turn - all[go.from].turn), left: range("left"), right: range("right") };
+  }).sort((a, b) => b.turn - a.turn);
 };
 const headspin = (w: World) => {
-  const { turn, left, right } = longest(w);
-  if (turn < 350) return `The dancer turned ${deg(turn)} in one go. A whole turn is 360°.`;
+  const all = turns(w), big = all.filter(t => t.turn >= 350);
+  if (!big.length) return `The dancer turned ${deg(all[0]?.turn ?? 0)} in one go. A whole turn is 360°.`;
+  // of several whole turns, the one with the liveliest legs counts
+  const { left, right } = big.reduce((best, t) => (Math.min(t.left, t.right) > Math.min(best.left, best.right) ? t : best));
   const lazy = left < 40 - SLACK ? { name: "left", by: left } : right < 40 - SLACK ? { name: "right", by: right } : undefined;
   if (lazy) return `During the whole turn the ${lazy.name} leg moved only ${deg(lazy.by)}. Both legs should move by 40° or more.`;
   return home(w);
 };
+/** How many of these poses can be picked so that no two look alike, up to `want`. */
+const kinds = (list: Pose[], want = 4): number => {
+  let most = 0;
+  for (let i = 0; i < list.length && most < want; i++) most = Math.max(most, 1 + (want > 1 ? kinds(list.slice(i + 1).filter(p => unlike(p, list[i]) >= 20 - SLACK), want - 1) : 0));
+  return most;
+};
 const ownDance = (w: World) => {
   const at = counts(w, 16);
   if (typeof at === "string") return at;
-  const kinds: Pose[] = [];
-  for (const p of at) if (kinds.every(k => apart(k, p) >= 20 - SLACK)) kinds.push(p);
-  return kinds.length < 4 ? `At the beeps the dancer stood in ${kinds.length} different poses. It needs 4 or more.` : home(w);
+  const n = kinds(at.filter((p, i) => at.findIndex(q => unlike(p, q) < SLACK) === i));
+  return n < 4 ? `At the beeps the dancer stood in ${n} different poses. It needs 4 or more.` : home(w);
 };
 
 /** What every goal says about the end, and what some say about the rhythm. */
@@ -263,7 +275,7 @@ async def main():
 
 runloop.run(main())
 `,
-      check: threeMoves,
+      check: whole(threeMoves),
     },
     {
       title: "On the beat", goal: `${BEAT_RULES(8)} ${HOME}`,
@@ -285,7 +297,7 @@ async def main():
 
 runloop.run(main())
 `,
-      check: onTheBeat,
+      check: whole(onTheBeat),
     },
     {
       title: "Headspin", goal: `The dancer makes a whole turn, 360 degrees, in one go, and meanwhile both legs move by 40 degrees or more. ${HOME}`,
@@ -317,10 +329,10 @@ async def main():
 
 runloop.run(main())
 `,
-      check: headspin,
+      check: whole(headspin),
     },
     {
-      title: "Make up a dance", type: "Challenge", goal: `${BEAT_RULES(16)} At the beeps there are 4 different poses or more. ${HOME}`,
+      title: "Make up a dance", type: "Challenge", goal: `${BEAT_RULES(16)} At the beeps there are 4 different poses or more. Half a turn one way and half a turn the other way look the same. ${HOME}`,
       desc: "DANCE is a list, and the things in it are functions. A name without brackets means the function itself, and brackets call it. So the loop takes one move after the other and calls it. Change the order, repeat a move, or write a new one and put its name into the list. Below a BEAT of about 450 the headspin has too little time. Before you press Run, see that the dancer faces you and its cables hang loose.",
       ideas: ["list", "function", "composing"],
       uses: [{ sig: "DANCE = [kick_left, sway]", desc: "a list of two functions. Neither of them has been called yet" }, { sig: "await move()", desc: "calls the function whose turn it is, and waits until it is done" }, { sig: "for angle in (-180, 180, 180, 0):", desc: "goes through four places. The second 180 gives the whole turn enough time" }],
@@ -350,7 +362,7 @@ async def main():
 
 runloop.run(main())
 `,
-      check: ownDance,
+      check: whole(ownDance),
     },
   ],
 });

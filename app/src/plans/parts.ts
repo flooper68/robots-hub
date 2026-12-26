@@ -4,7 +4,8 @@ import { partLdraw, partName } from "../parts/catalog";
 import { PLASTIC } from "../parts/materials";
 import { MORE } from "../parts/more";
 import { AXLE_ID, BEAM_ID, GEAR_ID, LBEAM_ID } from "../parts/real";
-import type { PartRef } from "../projects/types";
+import { cableLength } from "../projects/route";
+import type { PartRef, V3 } from "../projects/types";
 
 type Args = Record<string, string | number>;
 
@@ -76,7 +77,7 @@ const cablePts: Rule = v => {
   if (typeof v !== "string" || v.length > 4000) return undefined;
   try {
     const p = JSON.parse(v) as unknown;
-    return Array.isArray(p) && p.length >= 2 && p.length <= 60 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(n => typeof n === "number" && Math.abs(n) <= 400)) ? v : undefined;
+    return Array.isArray(p) && p.length >= 2 && p.length <= 60 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(n => typeof n === "number" && Math.abs(n) <= 400)) && cableLength(p as V3[]) > 0.1 ? v : undefined;
   } catch { return undefined; }
 };
 /** Between which two places along the cable, as shares of its length, it winds round. */
