@@ -1,9 +1,11 @@
-import { expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Notes } from "../components/Score";
+import { usePython } from "../sim/python";
 import { Slide } from "../sim/slide";
 import { World } from "../sim/World";
+import { runHeadless } from "../verify/run";
 import trombone, { NOTES } from "./trombone";
 
 const LAST = Math.max(...trombone.placements.map(p => p.step));
@@ -59,7 +61,7 @@ test("visitors play by themselves once a program looks, and stay away as soon as
   const w = fresh(); run(w, 3); expect(w.slide!.mm).toBe(0); expect(w.slide!.seen()).toBe(0);
   void w.hub.sleep(1e6); w.hub.force("C"); run(w, 1.05); expect(w.slide!.mm).toBeCloseTo(48, 0); expect(w.hub.force("C")).toBeGreaterThan(0); expect(w.slide!.seen()).toBe(1);
   run(w, 14); expect(w.slide!.blows(w.workedAt)).toHaveLength(13); expect(w.slide!.seen()).toBe(0);
-  w.resetToStart(); expect([w.slide!.mm, w.slide!.log.length, w.slide!.own, w.slide!.seen()]).toEqual([0, 0, false, 0]);
+  expect(w.coarse).toBeCloseTo(1 / 60); w.resetToStart(); expect([w.slide!.mm, w.slide!.log.length, w.slide!.own, w.slide!.seen(), w.coarse]).toEqual([0, 0, false, 0, 0]);
 
   const pulled = fresh(); void pulled.hub.sleep(1e6); pulled.hub.force("C"); run(pulled, 1.05); pulled.slideTo(10); run(pulled, 4);
   expect(pulled.slide!.mm).toBe(10); expect(pulled.slide!.blows(pulled.workedAt).length).toBeLessThan(2); expect(pulled.slide!.seen()).toBe(1);
@@ -121,7 +123,7 @@ test("a glide: further out is lower, all the way, in one blow", () => {
   for (const dt of [1 / 30, 1 / 60, 1 / 144]) expect(glide(slid(line, { dt }))).toBeUndefined();
   expect(glide(slid(line, { from: 96, to: 0 }))).toBeUndefined();
   expect(glide(slid(mm => 60000 / mm))).toBeUndefined();
-  expect(glide(make())).toBe("Nobody has blown yet.");
+  expect(glide(make())).toBe("Nobody has blown yet, not counting very short taps.");
   expect(glide(slid(mm => 2 * mm))).toContain("Further out should always sound lower.");
   expect(glide(slid(() => 440))).toMatch(/^With the slide \d+ mm out the hub played 440 Hz, and \d+ mm out 440 Hz\. Further out/);
   expect(glide(slid(mm => line(mm > 80 && mm < 110 ? 80 : mm)))).toContain("Further out should always sound lower."); // it sticks for 30 mm
@@ -171,6 +173,68 @@ test("the hub's speaker plays one tone at a time", async () => {
   void hub.beep(294, 5000); run(w, 0.25); expect(hub.hush()).toBe(true); expect(hub.played[2].ms).toBeCloseTo(250, 0); expect(hub.busy).toBe(true); run(w, 0.05); expect(hub.busy).toBe(false);
   void hub.beep(294, 5000); run(w, 1 / 60); void hub.beep(296, 5000); run(w, 1 / 60); hub.stopAll(); expect(hub.played[4].ms).toBeLessThan(20);
   expect(heard).toEqual([false, false, false, false, true]); // only small steps close together are a glide
+});
+
+/** One of the programs as the page runs it, `dt` seconds of the simulation in each picture, with the visitors or with `player`, who is asked before each picture. */
+beforeAll(async () => {
+  const { loadPyodide } = await import("../../public/pyodide/pyodide.mjs" as string);
+  usePython(await loadPyodide({ indexURL: new URL("../../public/pyodide/", import.meta.url).pathname }));
+}, 60000);
+const codes = trombone.programs.map(p => p.code);
+const live = async (k: number, dt: number, { code = codes[k], player }: { code?: string; player?: (w: World, t: number) => void } = {}) => {
+  const w = new World(trombone, LAST, { atStart: true }), frame = w.frame.bind(w);
+  w.frame = () => { player?.(w, w.hub.time); frame(dt); };
+  const ran = await runHeadless(w, code, () => "", 60);
+  return ran.error ?? (ran.finished ? trombone.programs[k].check!(w) : "it never ended");
+};
+test("the programs reach their goals at every speed of the page", async () => {
+  // 144 pictures a second, 30, and 30 at double speed; `verify` runs them with 60
+  for (const [dt, k] of [[1 / 144, 0], [1 / 30, 0], [1 / 30, 1], [1 / 15, 1], [1 / 15, 2]]) expect([dt, k, await live(k, dt)]).toEqual([dt, k, undefined]);
+}, 120000);
+
+test("somebody may blow while the slide is still on its way", async () => {
+  // out and in, and a blow 0.1 s after the hand has begun to pull
+  const hasty = (n: number) => (w: World, t: number) => {
+    const i = Math.floor(t / 0.8), on = t % 0.8;
+    if (i >= n) { w.hold(null); return; }
+    w.slideTo([0, 96, 24, 72, 0, 48][i % 6]); w.hold(on > 0.1 && on < 0.6 ? 0 : null);
+  };
+  expect(await live(0, 1 / 30, { player: hasty(12) })).toBeUndefined();
+  for (const dt of [1 / 30, 1 / 15]) expect([dt, await live(2, dt, { player: hasty(6) })]).toEqual([dt, undefined]);
+}, 120000);
+
+test("one short beep after the other sounds as long as the blow, though a picture may lie between two", async () => {
+  const beeps = `import distance_sensor, force_sensor, runloop\nfrom hub import port, sound\nTONES = [${NOTES.map(n => n.tone)}]\nasync def main():\n    for i in range(700):\n        if force_sensor.pressed(port.C):\n            await sound.beep(WHAT)\n        else:\n            await runloop.sleep_ms(10)\nrunloop.run(main())\n`;
+  const note = beeps.replace("WHAT", "TONES[max(0, min(4, round((distance_sensor.distance(port.A) - 56) / 24)))], 100"), slide = beeps.replace("WHAT", "606 - 2 * distance_sensor.distance(port.A), 50");
+  expect(await live(0, 1 / 144, { code: note })).toBeUndefined(); expect(await live(0, 1 / 30, { code: note })).toBeUndefined(); expect(await live(1, 1 / 60, { code: slide })).toBeUndefined();
+  // a rest that somebody can hear is another matter
+  expect(await live(0, 1 / 60, { code: note.replace("100)", "100)\n            await runloop.sleep_ms(80)") })).toContain("The hub was silent for a part of blow");
+}, 120000);
+
+test("in the browser a tone ends with the clock of the simulation, and soon when that stands still", () => {
+  /** A stand-in for the browser's sound: when each tone began and ended, in seconds of its own clock. */
+  const tones: { freq: number; from: number; to: number }[] = [], audio = { currentTime: 0 };
+  class Fake {
+    destination = {};
+    get currentTime() { return audio.currentTime; }
+    createGain() { return { gain: { value: 0, setTargetAtTime() {} }, connect() {} }; }
+    createOscillator() { const x = { freq: 0, from: 0, to: Infinity }; return { frequency: { set value(f: number) { x.freq = f; } }, connect() {}, start() { x.from = audio.currentTime; tones.push(x); }, stop(t = audio.currentTime) { x.to = t; } }; }
+  }
+  const had = (globalThis as Record<string, unknown>).AudioContext; (globalThis as Record<string, unknown>).AudioContext = Fake;
+  try {
+    for (const speed of [1, 2]) {
+      tones.length = 0; audio.currentTime = 0;
+      const w = make(), on = (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) { audio.currentTime += 1 / 60; w.frame(speed / 60); } };
+      void w.hub.beep(440, 1000); on(1.2 / speed); void w.hub.beep(330, 1000); on(0.6 / speed); const cut = audio.currentTime; w.hub.stopAll();
+      expect(tones.map(x => x.freq)).toEqual([440, 330]);
+      expect(tones[0].to).toBeGreaterThan(0.99 / speed); expect(tones[0].to).toBeLessThan(1 / speed + 0.06); expect(tones[1].to).toBeLessThan(cut + 0.04);
+      // the tab is hidden: no pictures any more. When it is back, the tone goes on
+      tones.length = 0; void w.hub.beep(294, 60000); on(1); const away = audio.currentTime; audio.currentTime += 20;
+      expect(tones).toHaveLength(1); expect(tones[0].to).toBeLessThan(away + 0.31);
+      on(0.5); expect(tones).toHaveLength(2); w.hub.hush(); expect(tones[1].to).toBeLessThan(audio.currentTime + 0.04);
+      tones.length = 0; void w.hub.beep(0, 500); void w.hub.beep(440, 500, 0); on(0.2); expect(tones).toHaveLength(0);
+    }
+  } finally { (globalThis as Record<string, unknown>).AudioContext = had; }
 });
 
 test("the strip shows the notes, the lowest at the bottom", () => {

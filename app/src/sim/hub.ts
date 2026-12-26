@@ -73,6 +73,9 @@ export type HubEvent =
 /** One beep: how high in hertz, how long it sounds in milliseconds (less than the program asked for when the next beep or a stop ended it), how loud from 0 to 100, when it began, in seconds, and how many degrees each motor had turned by then. */
 export interface Beep { freq: number; ms: number; volume: number; t: number; gone: Record<string, number> }
 /** Whether anybody could hear it. */
+/** A tone that sounds in the browser. `keep` has to be called again and again, or it ends by itself AHEAD seconds later. */
+interface Voice { keep: () => void; end: () => void }
+const AHEAD = 0.3;
 export const audible = (b: Beep) => b.freq > 0 && b.ms > 0 && b.volume > 0;
 
 export class SimHub {
@@ -100,7 +103,7 @@ export class SimHub {
   devices: HubDevices;
   private audio?: AudioContext;
   /** The tone that sounds now: the hub's speaker plays one at a time. */
-  private tone: { beep: Beep; timer: Timer; hush?: () => void } | null = null;
+  private tone: { beep: Beep; timer: Timer; voice?: Voice } | null = null;
 
   constructor(devices: HubDevices) {
     this.devices = devices;
@@ -163,6 +166,7 @@ export class SimHub {
     }
     const due = this.timers.filter(t => t.at <= this.time);
     this.timers = this.timers.filter(t => t.at > this.time);
+    if (this.tone && due.includes(this.tone.timer)) { this.tone.voice?.end(); this.tone = null; } else this.tone?.voice?.keep();
     this.woke += due.length;
     due.forEach(t => t.done());
   }
@@ -287,27 +291,32 @@ export class SimHub {
     const { tone } = this, glides = this.hush() && this.time - tone!.beep.t < 0.08, beep: Beep = { freq, ms, volume, t: this.time, gone: this.gone() };
     this.played.push(beep);
     this.onEvent?.({ type: "beep", freq, glides });
-    let hush: (() => void) | undefined;
-    try {
-      this.audio ||= new AudioContext();
-      const o = this.audio.createOscillator(), g = this.audio.createGain();
-      o.frequency.value = freq; g.gain.value = 0.08 * (volume / 100);
-      o.connect(g).connect(this.audio.destination); o.start(); o.stop(this.audio.currentTime + ms / 1000);
-      const { audio } = this;
-      hush = () => { g.gain.setTargetAtTime(0, audio.currentTime, 0.004); o.stop(audio.currentTime + 0.03); }; // a tone that is cut off at once clicks
-    } catch { /* no audio */ }
     const done = this.sleep(ms);
-    this.tone = { beep, timer: this.timers[this.timers.length - 1], hush };
+    this.tone = { beep, timer: this.timers[this.timers.length - 1], voice: audible(beep) ? this.voice(freq, volume) : undefined };
     return done;
+  }
+  /** A tone in the browser. The clock of the simulation says when it ends, so that it is right at double speed too; and when that clock stands still, in a tab that nobody sees, the tone stops soon as well. */
+  private voice(freq: number, volume: number): Voice | undefined {
+    try {
+      const audio = (this.audio ||= new AudioContext()), g = audio.createGain();
+      g.gain.value = 0.08 * (volume / 100); g.connect(audio.destination);
+      let o: OscillatorNode, until = 0;
+      const ahead = () => { until = audio.currentTime + AHEAD; o.stop(until); }, start = () => { o = audio.createOscillator(); o.frequency.value = freq; o.connect(g); o.start(); ahead(); };
+      start();
+      return {
+        keep: () => { const left = until - audio.currentTime; if (left <= 0) start(); else if (left < AHEAD / 2) ahead(); },
+        end: () => { if (audio.currentTime >= until) return; g.gain.setTargetAtTime(0, audio.currentTime, 0.004); o.stop(audio.currentTime + 0.03); }, // a tone that is cut off at once clicks
+      };
+    } catch { return undefined; /* no audio */ }
   }
   /** Silence. Whoever waited for the end of the tone goes on. True when something was sounding. */
   hush(): boolean {
     const { tone } = this;
     this.tone = null;
-    if (!tone || !this.timers.includes(tone.timer)) return false;
+    if (!tone) return false;
     tone.beep.ms = Math.max(0, (this.time - tone.beep.t) * 1000);
     tone.timer.at = this.time; // its end comes with the next tick, as if it had been that short
-    try { tone.hush?.(); } catch { /* no audio */ }
+    tone.voice?.end();
     return audible(tone.beep);
   }
 

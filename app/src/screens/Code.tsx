@@ -60,7 +60,7 @@ function tuneFor(line: string, start: number, v: number): Tune {
   } : { label: "degrees", unit: "°", min: -720, max: 720, step: 10, meaning: x => `The motor turns ${Math.abs(x)}°: ${(Math.abs(x) / 360).toFixed(2)} turns.` };
   if (call === "sleep_ms") return { label: "milliseconds", unit: "ms", min: 0, max: 5000, step: 100, meaning: x => `Wait ${(x / 1000).toFixed(1)} s before the next line.` };
   if (call === "beep" && arg === 0) return { label: "pitch", unit: "Hz", min: 100, max: 2000, step: 10, meaning: x => `A ${x} Hz beep. Higher numbers sound higher.` };
-  if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: 2000, step: 50, meaning: x => `The beep lasts ${(x / 1000).toFixed(2)} s.` };
+  if (call === "beep" && arg === 1) return { label: "duration", unit: "ms", min: 50, max: v > 2000 ? Math.max(60000, v) : 2000, step: 50, meaning: x => x > 2000 ? `The beep lasts ${(x / 1000).toFixed(0)} s, unless a new beep or sound.stop() ends it sooner.` : `The beep lasts ${(x / 1000).toFixed(2)} s.` };
   if (/[<>]=?\s*$/.test(before) && /\bd\b|distance/.test(line)) return {
     label: "distance", unit: "mm", min: 50, max: 2000, step: 10,
     meaning: x => `Stop when the box is closer than ${(x / 10).toFixed(1)} cm. The sensor can't see closer than 5 cm.`,

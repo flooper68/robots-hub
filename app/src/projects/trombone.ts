@@ -41,31 +41,38 @@ const pulls: [number, number][] = [[0, 0]], blowing: [number, number, number][] 
 interface Tone { from: number; to: number; freq: number }
 const heard = (w: World): Tone[] => w.hub.played.filter(audible).map(b => ({ from: b.t, to: b.t + b.ms / 1000, freq: b.freq }));
 const at = (tones: Tone[], t: number) => tones.find(x => x.from <= t && x.to > t)?.freq;
-/** A tap shorter than this, in seconds, isn't a blow. The hub may take LATE seconds to begin and to end a tone. */
-const TAP = 0.12, LATE = 0.125;
+/** A tap shorter than this, in seconds, isn't a blow. A program goes on once in every picture, so with slow pictures it may take longer: `late` to begin and to end a tone, `gap` between two beeps, and `off` for a wait. */
+const TAP = 0.12;
+const late = (w: World) => Math.max(0.125, 0.09 + 2 * w.coarse), gap = (w: World) => 0.03 + 1.5 * w.coarse, off = (w: World, s: number) => Math.max(0.1, 0.07 + 2 * w.coarse, s * 0.15);
 const blows = (w: World) => w.slide!.blows(w.workedAt).filter(b => b.to - b.from > TAP);
 /** The notes that are right for this place. Halfway between two places both are. */
 const right = (mm: number) => [mm - 3, mm + 3].map(x => NOTES[Math.min(4, Math.max(0, Math.round(x / STEP)))]);
 const isNote = (freq: number, n: { tone: number }) => Math.abs(Math.log2(freq / n.tone)) < 1 / 30;
 const nameOf = (freq: number) => NOTES.find(n => isNote(freq, n))?.name ?? `a tone of ${Math.round(freq)} Hz`;
 const times = (n: number) => `${n} time${n === 1 ? "" : "s"}`;
-const from = (b: { from: number; to: number }, step = 0.02) => Array.from({ length: Math.max(0, Math.floor((b.to - b.from) / step) + 1) }, (_, i) => b.from + i * step);
+const from = (b: { from: number; to: number }, step = 0.02) => Array.from({ length: Math.max(0, Math.floor((b.to - b.from) / step + 1e-6) + 1) }, (_, i) => b.from + i * step);
+
+/** The longest silence in this time, in seconds. */
+const silence = (tones: Tone[], b: { from: number; to: number }) => { let most = 0, since = b.from; for (const t of from(b, 0.005)) if (at(tones, t) === undefined) most = Math.max(most, t - since); else since = t; return most; };
+/** The notes that are right for a blow: a program sees it a moment after it began, and the slide may still be on its way. */
+const places = (w: World, b: { from: number; to: number }) => from({ from: b.from, to: Math.min(b.to, b.from + late(w)) }).flatMap(t => right(w.slide!.when(t).mm));
 
 /** Whether the hub sounds in every blow, and is quiet between them. `until`: when to stop listening. */
 const inTime = (w: World, until = Infinity): string | undefined => {
+  const LATE = late(w), GAP = gap(w);
   if (w.slide!.full) return "The program ran for so long that the check can't look back at all of it. Let it end sooner, and run it again.";
   const tones = heard(w), all = blows(w), every = w.slide!.blows(w.workedAt);
-  for (const [i, b] of all.entries()) if (from({ from: b.from + LATE, to: b.to - 0.01 }).some(t => at(tones, t) === undefined)) return `The hub was silent for a part of blow ${i + 1}. It should sound as long as the blow lasts.`;
+  for (const [i, b] of all.entries()) if (silence(tones, { from: b.from + LATE, to: b.to - 0.01 }) > GAP) return `The hub was silent for a part of blow ${i + 1}. It should sound as long as the blow lasts.`;
   const loud = tones.find(x => from({ from: x.from, to: Math.min(x.to, until) - 0.001 }, 0.01).some(t => !every.some(b => t >= b.from && t <= b.to + LATE)));
   return loud && "The hub played while nobody blew. It should be quiet then.";
 };
 /** Whether every blow plays the note of the place where the slide was. */
 const inTune = (w: World): string | undefined => {
-  const tones = heard(w);
+  const tones = heard(w), LATE = late(w);
   for (const [i, b] of blows(w).entries()) {
-    const began = right(w.slide!.when(b.from).mm);
+    const began = places(w, b);
     for (const t of from({ from: b.from + LATE, to: b.to - 0.01 })) {
-      const freq = at(tones, t), now = [t - 0.06, t].flatMap(x => right(w.slide!.when(x).mm));
+      const freq = at(tones, t), now = from({ from: t - Math.max(0.06, 2 * w.coarse), to: t }).flatMap(x => right(w.slide!.when(x).mm));
       if (freq !== undefined && ![...began, ...now].some(n => isNote(freq, n))) return `In blow ${i + 1} the hub played ${nameOf(freq)}. The slide was at ${began[0].name}.`;
     }
   }
@@ -82,20 +89,20 @@ const notes = (w: World) => enough(w, 12) ?? inTime(w) ?? inTune(w);
 const glide = (w: World) => {
   const wrong = inTime(w);
   if (wrong) return wrong;
-  const tones = heard(w), slide = w.slide!, all = blows(w);
-  if (!all.length) return "Nobody has blown yet.";
-  const near = (t: number) => { const mm = [0, 0.02, 0.04, 0.06].map(d => slide.when(t - d).mm); return { lo: Math.min(...mm), hi: Math.max(...mm) }; };
-  const seen = all.flatMap(b => from({ from: b.from + LATE, to: b.to - 0.01 }).map(t => ({ ...near(t), freq: at(tones, t)! }))).sort((a, b) => a.lo - b.lo);
+  const tones = heard(w), slide = w.slide!, all = blows(w), LATE = late(w);
+  if (!all.length) return "Nobody has blown yet, not counting very short taps.";
+  const near = (t: number) => { const mm = from({ from: t - Math.max(0.06, 2 * w.coarse), to: t }).map(x => slide.when(x).mm); return { lo: Math.min(...mm), hi: Math.max(...mm) }; };
+  const seen = all.flatMap(b => from({ from: b.from + LATE, to: b.to - 0.01 }).flatMap(t => { const freq = at(tones, t); return freq === undefined ? [] : [{ ...near(t), freq }]; })).sort((a, b) => a.lo - b.lo);
   // each moment against the highest tone of all the places clearly further out
   for (const a of seen) { const b = seen.find(x => x.lo > a.hi + 8 && x.freq >= a.freq); if (b) return `With the slide ${Math.round(a.hi)} mm out the hub played ${Math.round(a.freq)} Hz, and ${Math.round(b.lo)} mm out ${Math.round(b.freq)} Hz. Further out should always sound lower.`; }
-  const far = all.map(b => { const ts = from({ from: b.from + LATE, to: b.to - 0.01 }), mm = ts.map(t => slide.when(t).mm); return { gone: Math.max(...mm) - Math.min(...mm), tones: new Set(ts.map(t => at(tones, t))).size }; }).filter(x => x.gone >= 48);
+  const far = all.map(b => { const ts = from({ from: b.from + LATE, to: b.to - 0.01 }), mm = ts.map(t => slide.when(t).mm); return { gone: Math.max(...mm) - Math.min(...mm), tones: new Set(ts.map(t => at(tones, t)).filter(f => f !== undefined)).size }; }).filter(x => x.gone >= 48);
   if (!far.length) return "The slide hasn't moved by 48 mm or more in one blow. Hold the mouthpiece pressed and pull.";
   const most = Math.max(...far.map(x => x.tones));
   return most < 12 ? `While the slide moved, the hub played only ${most} different tone${most === 1 ? "" : "s"} in one blow. A glide has 12 or more.` : undefined;
 };
 
 const again = (w: World) => {
-  const all = blows(w), last = all[all.length - 1], few = enough(w, 5);
+  const all = blows(w), last = all[all.length - 1], few = enough(w, 5), LATE = late(w);
   if (few) return few;
   const wrong = inTime(w, last.to + LATE) ?? inTune(w);
   if (wrong) return wrong;
@@ -105,12 +112,12 @@ const again = (w: World) => {
   // a program may play the short taps back too
   const played = back.length === all.length ? all : every;
   for (const [i, b] of played.entries()) {
-    const x = back[i], long = b.to - b.from, was = x.to - x.from, n = right(w.slide!.when(b.from).mm);
+    const x = back[i], long = b.to - b.from, was = x.to - x.from, n = places(w, b);
     if (!n.some(k => isNote(x.freq, k))) return `Note ${i + 1} was ${n[0].name}. The hub played back ${nameOf(x.freq)}.`;
-    if (Math.abs(was - long) > Math.max(0.1, long * 0.15)) return `Note ${i + 1} lasted ${long.toFixed(1)} s, and ${was.toFixed(1)} s when the hub played it back.`;
+    if (Math.abs(was - long) > off(w, long)) return `Note ${i + 1} lasted ${long.toFixed(1)} s, and ${was.toFixed(1)} s when the hub played it back.`;
     if (!i) continue;
     const rest = b.from - played[i - 1].to, waited = x.from - back[i - 1].to;
-    if (Math.abs(waited - rest) > Math.max(0.1, rest * 0.15)) return `Between notes ${i} and ${i + 1} there were ${rest.toFixed(1)} s, and ${waited.toFixed(1)} s when the hub played them back.`;
+    if (Math.abs(waited - rest) > off(w, rest)) return `Between notes ${i} and ${i + 1} there were ${rest.toFixed(1)} s, and ${waited.toFixed(1)} s when the hub played them back.`;
   }
   return undefined;
 };
@@ -250,7 +257,7 @@ runloop.run(main())
       check: notes,
     },
     {
-      title: "Glide", goal: "The hub sounds as long as somebody blows, and only then. The further out the slide is, the lower the tone. In one blow the slide moves by 48 mm or more, and the hub glides through 12 different tones or more.",
+      title: "Glide", goal: "The hub sounds as long as somebody blows, and only then. The further out the slide is, the lower the tone. In one blow the slide moves by 48 mm or more, and the hub glides through 12 different tones or more. A tap shorter than about a tenth of a second doesn't count.",
       desc: "A real trombone has no steps. Pulling the slide out makes the tube longer, and a longer tube sounds lower, bit by bit. This program does the same: it works out a tone straight from the millimetres, 50 times a second. After 2 seconds without a blow it ends, at the start as well, so be ready to press.",
       ideas: ["while", "arithmetic", "if / else"],
       uses: [{ sig: "606 - 2 * mm", desc: "with the slide in 494 hertz, and 2 hertz less for every millimetre" }, { sig: "sound.beep(hertz, ms)", desc: "a new beep ends the one before it, so the tone changes without a gap" }],
