@@ -16,9 +16,9 @@ const at = (...above: number[]) => above.map(a => ({ above: a, aside: 0 }));
 test("a stick has to be lifted before it can knock again", () => {
   const d = new Drums(2);
   expect(d.step(0, at(0.1, 0.1))).toEqual([]); // both lay there from the start
-  expect(d.step(1, at(3, 0.6))).toEqual([]);
+  expect(d.step(1, at(3, 0.25))).toEqual([]);
   expect(d.step(2, at(0.1, 0.1))).toEqual([0]); // the second one wasn't high enough
-  expect(d.step(3, at(0.3, 3))).toEqual([]);
+  expect(d.step(3, at(0.2, 3))).toEqual([]);
   expect(d.step(4, at(-0.1, -0.1))).toEqual([1]);
   expect([d.times(0), d.times(1)]).toEqual([[2], [4]]);
   d.reset();

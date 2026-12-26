@@ -46,6 +46,11 @@ test("a strike that is off by 2 degrees still meets its bar, and one between two
   expect(struck(between)).toBe("");
 });
 
+test("lifted by 2 degrees the hammer can strike again, by 1 it can't", () => {
+  const strikes = (up: number) => { const w = make(); go(w, "A", 35); for (let k = 0; k < 3; k++) { go(w, "C", up); go(w, "C", 0); } return w.drums!.knocks.length; };
+  expect([strikes(1), strikes(2), strikes(12)]).toEqual([0, 3, 3]);
+});
+
 test("turning the hammer over the bars strikes none, lifted, down or just above them", () => {
   const w = make(); go(w, "C", 12); go(w, "A", 35); go(w, "A", -35);
   expect(struck(w)).toBe("");

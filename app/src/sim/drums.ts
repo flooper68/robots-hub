@@ -1,5 +1,5 @@
 /** In holes. A knock: the stick is this close above its drum, and not further than `NEAR` to the side. It can knock again when it was lifted by `LIFT`. */
-export const TOUCH = 0.15, NEAR = 0.6, LIFT = 0.64;
+export const TOUCH = 0.15, NEAR = 0.6, LIFT = 0.3;
 
 /** Counts knocks: when a stick comes down on its drum. It has to be lifted before it can knock again. */
 export class Drums {
