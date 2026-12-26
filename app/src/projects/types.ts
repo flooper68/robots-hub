@@ -310,9 +310,11 @@ export interface DrumDef {
   color: string;
   /** What is knocked on, by placement. */
   on: number;
-  /** The stick, by placement, and the middle of its tip, from the stick's own origin. */
+  /** The stick, by placement, and its tip, from the stick's own origin. */
   by: number;
   tip: V3;
+  /** How thick the stick is round `tip`, in holes from its middle. Nothing when `tip` is its very end. */
+  radius?: number;
   /** Where the stick meets it, as built. */
   at: V3;
   /** How high it sounds, in hertz. */

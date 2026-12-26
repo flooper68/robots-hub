@@ -145,8 +145,8 @@ export const drummer = robot({
   },
   free: ["drum"],
   drums: [
-    { name: "Drum", color: DRUM_COLOUR, on: "drum", by: "stickR", tip: TIP, at: [6, 5.9, 0.1], tone: 130 },
-    { name: "Beam", color: BEAM_COLOUR, on: "beam", by: "stickL", tip: TIP, at: [-6, 5.95, 0.1], tone: 620 },
+    { name: "Drum", color: DRUM_COLOUR, on: "drum", by: "stickR", tip: TIP, radius: 0.46, at: [6, 5.9, 0.1], tone: 130 },
+    { name: "Beam", color: BEAM_COLOUR, on: "beam", by: "stickL", tip: TIP, radius: 0.46, at: [-6, 5.95, 0.1], tone: 620 },
   ],
   passers: { list: [{ tag: "hand", name: "A hand", color: HAND, path: [[0, 0, 0, 40], [1.4, 0, 0, 0]], stay: 3.4, back: true }], visits: [[0.4, 0]] },
   camera: { pos: [5, 27, 36], target: [0, 7, -3] },

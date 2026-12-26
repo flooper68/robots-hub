@@ -46,12 +46,15 @@ test("a strike that is off by 2 degrees still meets its bar, and one between two
   expect(struck(between)).toBe("");
 });
 
-test("turning the lifted hammer over the bars strikes none, and with the hammer down all of them", () => {
+test("turning the hammer over the bars strikes none, lifted, down or just above them", () => {
   const w = make(); go(w, "C", 12); go(w, "A", 35); go(w, "A", -35);
   expect(struck(w)).toBe("");
   const down = make(); go(down, "C", 12); go(down, "A", 45); go(down, "C", 0);
   void down.hub.runForDegrees("A", -90, 200, fast); run(down, 1);
-  expect(struck(down)).toBe(BARS);
+  expect(struck(down)).toBe("");
+  const close = make(); go(close, "C", 12);
+  for (let bar = 0; bar < 8; bar++) { go(close, "A", 35 - 10 * bar); go(close, "C", 1); go(close, "C", 12); }
+  expect(struck(close)).toBe("");
 });
 
 test("one strip shows both: a dot for each strike and a bar for each beep, in the same row", () => {

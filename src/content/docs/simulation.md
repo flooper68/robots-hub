@@ -90,7 +90,7 @@ The bricks of the [brick record player](/app/#/robot/recordplayer) are plain col
 
 At the [drummer](/app/#/robot/drummer) a knock counts when a stick comes down on its drum, or to within about a millimetre of it, after it was lifted, while a program is at work. A slow touch counts as much as a hard one. The two sounds are made by the browser: a low one for the tyre and a high one for the beam. Your drummer will sound different.
 
-The [xylophone player](/app/#/robot/xylophone) works the same way. A strike counts when the head comes down within about half a hole of the middle of a bar, so the hammer may be 2 degrees off. Further off it counts as a miss, where a real hammer would still click on the edge of the bar. To strike the same bar again, lift the hammer by at least 6 degrees. The bars only click, here and on the table, and the notes are beeps of the hub.
+The [xylophone player](/app/#/robot/xylophone) works the same way. A strike counts when the head comes down onto a bar within about half a hole of its middle, so the hammer may be 2 degrees off. Further off it counts as a miss, where a real hammer would still click on the edge of the bar. Sliding sideways onto a bar is no strike. To strike the same bar again, lift the hammer by at least 4 degrees. The bars only click, here and on the table, and the notes are beeps of the hub.
 
 The bread in the [toaster](/app/#/robot/toaster) browns while a program is at work and the slice is down. It is golden after 3 seconds, dark after 7 and burnt after 10. Real bread takes a few minutes. We made those numbers up, and there is no heat in the simulator. A visitor's finger presses the button, unless you press it yourself on the page.
 
