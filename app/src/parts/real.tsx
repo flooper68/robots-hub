@@ -32,7 +32,7 @@ export function RealLBeam({ a, b, color }: { a: number; b: number; color?: strin
 
 // pins and axles: LDraw along x → ours along z
 const ALONG_Z = ldrawBasis(Z, X, Y);
-export const AXLE_ID: Record<number, string> = { 2: "32062", 3: "4519", 4: "3705", 5: "32073", 6: "3706", 7: "44294", 8: "3707", 9: "60485", 11: "23948", 12: "3708" };
+export const AXLE_ID: Record<number, string> = { 2: "32062", 3: "4519", 4: "3705", 5: "32073", 6: "3706", 7: "44294", 8: "3707", 9: "60485", 11: "23948", 12: "3708", 32: "50450" };
 export function RealAxle({ length, color }: { length: number; color: string }) {
   return <LDrawPart id={AXLE_ID[length]} color={color} colors={PALETTE} align={ALONG_Z} />;
 }

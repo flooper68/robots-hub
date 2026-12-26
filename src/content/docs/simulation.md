@@ -106,6 +106,8 @@ At the [safe](/app/#/robot/safe) somebody in the simulation turns the dial by ha
 
 The [break dancer](/app/#/robot/dancer) turns at once when the program says so, and it never falls over. On a table its legs swing past the pose a little, and a fast start can make the plate rock. If yours does, make the speed and the acceleration smaller. When one leg runs into the other, its motor stops there, here and on the table. Here every run starts with the dancer facing you. On the table it starts wherever you left it, so turn it to the front first, with its cables hanging loose.
 
+The slide of the [trombone](/app/#/robot/trombone) goes along its rails without rubbing, and somebody in the simulation stops it exactly on each note. Your hand stops a few millimetres beside it, and the program rounds to the nearest note. The real distance sensor can be a few millimetres out as well. If your notes change too early or too late, let the hub show what it reads with the slide in, and put that number in place of the 56. The hub plays one tone at a time, and here a new one takes over at once.
+
 The reels of the [fruit machine](/app/#/robot/fruits) stop exactly where the program sends them. A real reel can stop a degree or two beside that, so before each play the program measures how far off it is and makes up for it. Which pictures come is decided by `random`, in the simulation and on a real hub. Somebody in the simulation pulls the lever a second after it is back up, but only while the program looks at its motor.
 
 ## The parts on screen

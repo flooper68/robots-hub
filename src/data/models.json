@@ -271,6 +271,16 @@
    "motors": 1
   },
   {
+   "id": "trombone",
+   "name": "Slide trombone",
+   "about": "Pull the slide to pick a note, and press the mouthpiece to play it. A distance sensor measures how far out the slide is. It has five notes, and they all sound good together.",
+   "level": "Beginner+",
+   "time": "about 25 min",
+   "parts": 50,
+   "steps": 7,
+   "motors": 0
+  },
+  {
    "id": "cat",
    "name": "Purring cat",
    "about": "Stroke its head, and it purrs and kneads its cushion. Poke it, and its tail lashes. Its mood is a number in the program that goes up and down.",

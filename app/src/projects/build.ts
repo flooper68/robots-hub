@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { alongCable, hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, SlideDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -48,6 +48,8 @@ export interface RobotDef {
   trail?: string[];
   /** A dial on a motor, for somebody to turn. */
   dial?: Project["dial"];
+  /** A slide that no motor drives, for somebody to pull. `on`: the tag of a part of it. `hand`: the tag of the hand. */
+  slide?: Omit<SlideDef, "on" | "hand"> & { on: string; hand?: string };
   /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
   drums?: (Omit<DrumDef, "on" | "by"> & { on: string; by: string })[];
   /** A lever on a motor that no program drives, for somebody to flip. */
@@ -172,7 +174,7 @@ export class Robot extends Build {
       const { at, exact, gives } = this.via[port] ?? {}, pts = routeCable(this.P, i, port, at, exact);
       this.P.push({ step: cables, part: "cable", pos: [0, 0, 0], args: { to: port, pts: JSON.stringify(pts), ...(gives && { gives: JSON.stringify(gives.map(g => alongCable(pts, g))) }) } });
     }
-    steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves by hand, only as far as the programs turn it: no cable gets caught or pulled tight." });
+    steps.push({ title: "Cables", goal: `Every ${devices.some(({ p }) => p.part.startsWith("motor")) ? "motor and " : ""}sensor plugged into its port.`, ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: `${devices.some(({ p }) => p.part.startsWith("motor")) ? "Turn everything that moves by hand, only as far as the programs turn it" : "Move everything that moves by hand, all the way"}: no cable gets caught or pulled tight.` });
     steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
     // scenery comes when the robot is done, but what is stuck to a part comes with it
     const stuck = new Set(Object.keys(def.stuck ?? {}).map(t => this.tags[t]));
@@ -216,6 +218,7 @@ export function robot(def: RobotDef): Project {
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2, paper: def.pen.paper && { at: tagged(def.pen.paper.tag), on: tagged(def.pen.paper.on) } },
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
+    slide: () => def.slide && { ...def.slide, on: tagged(def.slide.on), hand: def.slide.hand === undefined ? undefined : tagged(def.slide.hand) },
     push: () => def.push && { ...def.push, hand: tagged(def.push.hand) },
     rubs: () => def.rubs && Object.entries(def.rubs).map(([t, by]): [number, number] => [tagged(t), by]),
     drums: () => def.drums?.map(d => ({ ...d, on: tagged(d.on), by: tagged(d.by) })),

@@ -351,7 +351,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
       {showProps && props.filter(x => !stuck.has(x.i) && !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
-          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.riders?.list.some(x => x.at === i) || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
+          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.slide?.hand === i || project.riders?.list.some(x => x.at === i) || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}

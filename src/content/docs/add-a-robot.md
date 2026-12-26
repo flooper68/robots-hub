@@ -47,6 +47,7 @@ export default nodder;
 - `rubs` names a pin that rubs as it turns, so that something that swings on it comes to rest. All other hinges turn almost without friction.
 - `coasts` names the motors that turn freely while no program drives them, so that wheels can turn a motor, through a gear too. `push` lets somebody push such a robot and let go of it. Both work with `engine: "dynamic"`. `curling.ts` has an example.
 - `dial` lets somebody turn a motor by hand to the numbers of a dial, so that a program can read a code. `solid` names parts that stop each other without the physics engine, for a bolt that keeps a door shut. `safe.ts` has an example of both.
+- `slide` lets somebody pull a part along two axles, for a sensor to measure how far out it is. The axles need `rail: 1`. The program page gets a slider for it. `trombone.ts` has an example.
 - `mistakes`, in a program, says that its code is broken on purpose: for each mistake what goes wrong, where to look and what belongs there. The check then mends them and looks whether the program reaches its goal. `cart.ts` has an example.
 - `lever` lets somebody flip a lever that stands on a motor. The program reads the motor's angle, and another part can push the lever back, as in `uselessbox.ts`. Without the physics engine the motor itself puts it back, as in `fruits.ts`.
 - `reels` counts what reels with pictures round them show when all of them have stopped. `stuck` ties scenery, such as a strip of paper, to the part it is stuck to. `fruits.ts` has an example of both.

@@ -34,6 +34,9 @@ const played = (w: World, rings: (typeof OUTER)[]) => {
   const heard = w.hub.played.filter(audible), want = rings.flatMap((of, part) => ring(w, of).flatMap((kind, place) => (kind === null ? [] : [{ kind, place, part }])));
   if (!want.length) return "No brick lies there. Lay some with the buttons under the robot.";
   if (!heard.length) return "The hub hasn't played a note.";
+  // without await each beep ends the one before it at once, and only the last can be heard
+  const asked = w.hub.played.filter(b => b.freq > 0 && b.volume > 0), cut = asked.filter((b, i) => i && b.t - asked[i - 1].t < 0.05).length;
+  if (heard.length !== want.length && cut > asked.length / 2) return "The notes start all at once. Each brick needs its own time.";
   if (heard.length !== want.length) return `The hub has played ${heard.length} note${heard.length === 1 ? "" : "s"}. The bricks make ${want.length}.`;
   const tone = new Map<number, number>();
   for (const [i, b] of heard.entries()) {

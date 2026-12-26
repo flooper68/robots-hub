@@ -68,9 +68,9 @@ export type HubEvent =
   | { type: "drove"; degrees: number; steering: number; velocity: number }
   | { type: "turned"; port: Port; degrees: number; velocity: number }
   | { type: "write"; text: string }
-  | { type: "beep"; freq: number };
+  | { type: "beep"; freq: number; /** It takes over from another tone that had only just begun: one of the many small steps of a glide. */ glides: boolean };
 
-/** One beep: how high in hertz, how long in milliseconds, how loud from 0 to 100, when it began, in seconds, and how many degrees each motor had turned by then. */
+/** One beep: how high in hertz, how long it sounds in milliseconds (less than the program asked for when the next beep or a stop ended it), how loud from 0 to 100, when it began, in seconds, and how many degrees each motor had turned by then. */
 export interface Beep { freq: number; ms: number; volume: number; t: number; gone: Record<string, number> }
 /** Whether anybody could hear it. */
 export const audible = (b: Beep) => b.freq > 0 && b.ms > 0 && b.volume > 0;
@@ -99,6 +99,8 @@ export class SimHub {
   get busy() { return this.timers.length > 0 || Object.values(this.motors).some(m => m.mode !== "idle"); }
   devices: HubDevices;
   private audio?: AudioContext;
+  /** The tone that sounds now: the hub's speaker plays one at a time. */
+  private tone: { beep: Beep; timer: Timer; hush?: () => void } | null = null;
 
   constructor(devices: HubDevices) {
     this.devices = devices;
@@ -282,15 +284,31 @@ export class SimHub {
   print(text: string) { this.log.push(text); this.emit(); }
   sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
   beep(freq = 440, ms = 500, volume = 100) {
-    this.played.push({ freq, ms, volume, t: this.time, gone: this.gone() });
-    this.onEvent?.({ type: "beep", freq });
+    const { tone } = this, glides = this.hush() && this.time - tone!.beep.t < 0.08, beep: Beep = { freq, ms, volume, t: this.time, gone: this.gone() };
+    this.played.push(beep);
+    this.onEvent?.({ type: "beep", freq, glides });
+    let hush: (() => void) | undefined;
     try {
       this.audio ||= new AudioContext();
       const o = this.audio.createOscillator(), g = this.audio.createGain();
       o.frequency.value = freq; g.gain.value = 0.08 * (volume / 100);
       o.connect(g).connect(this.audio.destination); o.start(); o.stop(this.audio.currentTime + ms / 1000);
+      const { audio } = this;
+      hush = () => { g.gain.setTargetAtTime(0, audio.currentTime, 0.004); o.stop(audio.currentTime + 0.03); }; // a tone that is cut off at once clicks
     } catch { /* no audio */ }
-    return this.sleep(ms);
+    const done = this.sleep(ms);
+    this.tone = { beep, timer: this.timers[this.timers.length - 1], hush };
+    return done;
+  }
+  /** Silence. Whoever waited for the end of the tone goes on. True when something was sounding. */
+  hush(): boolean {
+    const { tone } = this;
+    this.tone = null;
+    if (!tone || !this.timers.includes(tone.timer)) return false;
+    tone.beep.ms = Math.max(0, (this.time - tone.beep.t) * 1000);
+    tone.timer.at = this.time; // its end comes with the next tick, as if it had been that short
+    try { tone.hush?.(); } catch { /* no audio */ }
+    return audible(tone.beep);
   }
 
   /** The sound of a stick on a drum: a tone that drops and fades. */
@@ -305,6 +323,7 @@ export class SimHub {
   }
 
   stopAll() {
+    this.hush();
     // when a program ends, the hub lets go of the motors that may turn freely
     for (const p of PORTS) { const m = this.motors[p]; if (m) { this.finish(m); if (this.devices.coasts?.(p)) m.told = false; } }
     this.timers = [];

@@ -185,7 +185,8 @@ export function assemble(placements: Placement[], specOf: (p: Placement) => Part
   for (const { m, f } of cylContacts) {
     // a bush, gear, wheel or rotor locked onto the axle keeps it from sliding out
     const axleBody = uf.find(m.node);
-    const stopped = conns.some(c => c.kind === "axleHole" && uf.find(c.node) === axleBody && c.placement !== m.placement && c.placement !== f.placement);
+    // a rail is long and bare: what has round holes on it slides, up to whatever is in the way
+    const stopped = !placements[m.placement].args?.rail && conns.some(c => c.kind === "axleHole" && uf.find(c.node) === axleBody && c.placement !== m.placement && c.placement !== f.placement);
     raw.push({ a: m.node, b: f.node, type: stopped ? "revolute" : "cylindrical", p: m.P.clone(), dir: m.A.clone() });
   }
 

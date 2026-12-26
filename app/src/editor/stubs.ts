@@ -65,7 +65,9 @@ LEFT: int = 3
 `,
   "hub/sound.py": `"""The hub's speaker."""
 async def beep(freq: int = 440, duration: int = 500, volume: int = 100) -> None:
-    """Play a beep: frequency in Hz, duration in milliseconds. Use with await."""
+    """Play a beep: frequency in Hz, duration in milliseconds. Use with await. A new beep ends the one before it."""
+def stop() -> None:
+    """Silence: end the beep that sounds now."""
 `,
   "motor.py": `"""One motor on a port: turn it by degrees, for a time, or until stopped."""
 READY: int = 0

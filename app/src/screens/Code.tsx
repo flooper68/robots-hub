@@ -138,7 +138,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
         return add(`Lowered the forks ${mm} mm${stats.current.carried && !ps.carried ? ": the pallet is on the floor" : ""}`);
       }
       case "write": return add(`Light matrix shows “${e.text}”`);
-      case "beep": return add(`Beep, ${e.freq} Hz`);
+      case "beep": return e.glides ? undefined : add(`Beep, ${e.freq} Hz`); // a tone that glides would fill the console
     }
   }
 
@@ -332,6 +332,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
               {project.tiles && <TileButtons world={world} tiles={project.tiles} />}
               {project.riders && <RiderButtons world={world} riders={project.riders} />}
+              {project.slide && <SlideControl world={world} slide={project.slide} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
               {project.dial && <DialButtons world={world} dial={project.dial} />}
@@ -492,6 +493,20 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
         <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k && !cards.tap ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}
     </div>
+  );
+}
+
+/** Pull a slide out and push it in. Until somebody does, it shows where the visitors have it. */
+function SlideControl({ world, slide }: { world: World; slide: NonNullable<Project["slide"]> }) {
+  const [now, setNow] = useState(0), [mine, setMine] = useState<number | null>(null);
+  useEffect(() => { const t = setInterval(() => { setNow(Math.round(world.slide?.mm ?? 0)); if (!world.slide?.own) setMine(null); }, 60); return () => clearInterval(t); }, [world]);
+  const mm = mine ?? now;
+  return (
+    <label className="cardbuttons slidebar">
+      <span>{slide.ask}</span>
+      <input type="range" min={0} max={slide.most} step={1} value={mm} aria-valuetext={`${mm} mm out`} onChange={e => { const x = +e.target.value; setMine(x); world.slideTo(x); }} />
+      <output>{mm} mm</output>
+    </label>
   );
 }
 
