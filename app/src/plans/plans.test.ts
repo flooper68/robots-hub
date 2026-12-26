@@ -38,6 +38,8 @@ describe("robots as plans", () => {
     const plan = copy("bull"), [note] = checkPlan(plan), rider = plan.parts.findIndex(p => p.loose);
     expect(note.parts).toContain(rider); expect(note.parts.length).toBe(11);
     expect(note.text).toContain("sit loose on the rest. Here they stay where they are");
+    const mech = { ...plan, mech: { cat: "Levers", how: [], formula: "", tryThis: "", dynamic: true, programs: [] } } as unknown as typeof plan;
+    expect(checkPlan(mech).find(p => p.id.startsWith("sits"))!.text).toEndWith("sit loose on the rest."); // that one does have gravity
     const without = { ...plan, parts: plan.parts.map(({ loose: _, ...p }) => p) };
     expect(checkPlan(without).map(p => [p.level, p.parts])).toEqual([["problem", note.parts]]);
     const far = { part: "beam", args: { n: 5 }, pos: [30, 1, 0] as [number, number, number], step: 0 };

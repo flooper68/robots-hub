@@ -81,6 +81,12 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   // --- everything is joined ------------------------------------------------------------
   for (const f of mech.faults) add("fit", f.kind === "empty" ? `${label(f.parts[0])} isn't in a hole.` : `${label(f.parts[0])}, a round pin, is in a cross hole of ${label(f.parts[1])}.`, f.parts);
   const mayFall = new Set(o.loose), apart = new Set(mech.floating.filter(b => membersOf(b).some(i => mayFall.has(i))).flatMap(membersOf));
+  /** All parts that hang together with this one, by any joint. */
+  const figureOf = (part: number) => {
+    const set = new Set(mech.floating.filter(b => membersOf(b).includes(part)));
+    for (let n = -1; n !== set.size;) { n = set.size; for (const j of mech.joints) if (set.has(j.parent) !== set.has(j.child)) { set.add(j.parent); set.add(j.child); } }
+    return new Set([...set].flatMap(membersOf));
+  };
   for (const b of mech.floating) if (membersOf(b).length && !membersOf(b).every(i => P[i].part === "ball" || apart.has(i))) add("loose", `Not joined to the rest: ${naming(b)}.`, membersOf(b));
   for (const x of mech.issues) if (/^Belt/.test(x)) add("belt", x);
   const conns = worldConns(P.map(p => p as never)).filter(c => mine(c.part)), touches = new Map<number, { me: WConn; c: WConn; by: number }[]>();
@@ -118,6 +124,11 @@ export function strict(P: Placement[], o: StrictOptions): Finding[] {
   for (let k = 1; k < last && !mech.floating.some(b => !membersOf(b).every(i => apart.has(i))); k++) {
     const m = assemble(P, specOf, i => P[i].step <= k), loose = m.floating.flatMap(b => (m.members.get(b) ?? []).filter(mine)).filter(i => P[i].part !== "ball" && !apart.has(i));
     const fresh = loose.filter(i => P[i].step === k);
+    // a figure that sits loose grows piece by piece too: at each step it hangs together by itself, by more than parts that could slide apart
+    for (const f of o.loose ?? []) {
+      const own = figureOf(f), alone = assemble(P, specOf, i => P[i].step <= k && own.has(i));
+      fresh.push(...[...alone.floating, ...alone.joints.filter(j => j.weak).map(j => j.child)].flatMap(b => alone.members.get(b) ?? []).filter(i => P[i].step === k));
+    }
     if (fresh.length) add("order", `After step ${k} these aren't joined to the rest yet: ${some(fresh)}.`, fresh, o.robot ? "warn" : "error");
   }
 

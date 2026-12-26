@@ -183,7 +183,7 @@ export const MORE: Record<string, MorePart> = {
   tooth: {
     id: () => "48267", color: "#f4f4f4", basis: () => [Y, Z, X], order: 41, cat: "Other", name: () => "Tooth 1×3",
     sizes: one({}), spec: () => ({ connectors: [cross([0, 0, 0], Z, 0.8)] }),
-    boxes: () => [[0, 0, 0, 0.3, 0.42, 0.44], [1, 0, 0, 0.72, 0.25, 0.35]], grams: () => 0.7, connects: "An axle", desc: "A claw tip locked to an axle.", tip: "The end of a gripper finger.",
+    boxes: () => [[0, 0, 0, 0.3, 0.42, 0.44], [1, 0, 0, 0.72, 0.25, 0.35], [2.05, 0, 0, 0.35, 0.12, 0.2]], grams: () => 0.7, connects: "An axle", desc: "A claw tip locked to an axle.", tip: "The end of a gripper finger.",
   },
   turntable: {
     id: a => (+a.teeth === 60 ? "18938" : "99010"), basis: () => FLAT, order: 19, cat: "Gears", name: a => `Turntable ${a.teeth} teeth`, size: a => (+a.teeth === 60 ? "7 holes across" : "3 holes across"),

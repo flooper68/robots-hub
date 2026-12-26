@@ -341,10 +341,10 @@ runloop.run(main())
     { s: 5.1, text: "The arm swings to the inner ring", acts: [run(disc(2, 390).replace(/    await play\(OUTER, 16\)\n/g, "").replace("    await play(INNER, 8)\n", "").replace("ARM, ring, 100", "ARM, ring, 25"), 0.8), then(2.1, "That ring has a tune of its own")] },
   ], at(1.25, [1.4, 4, 0]), 5, undefined, " + 21 bricks"),
   robot("bull", [
-    { s: 4.4, text: "One motor turns the bull, the other one tips it", label: [{ tag: "motorM@4", hole: [-5, 0, -1.5], text: "Tips", by: [-150, -60] }, { tag: "motorM@1", hole: [-4, 0.5, 0], text: "Turns", by: [-210, 20] }], acts: [{ readouts: true }, run(PROJECTS.find(p => p.id === "bull")!.programs[0].code, 0.3), { wait: 2.4, unlabel: true }, then(2.4, "The rider sits loose, and stays on")] },
-    { s: 7.3, text: "Faster, and chance picks the angles", acts: [again, run(bucks(5, 27), 0.2), then(3.4, "The rider falls, and a finger presses the button"), then(5.5, "The hub shows how long the ride took")] },
-    { s: 5.2, text: "Wilder still", acts: [again, run(bucks(10, 43), 0.3), then(2.75, "This time the rider falls sooner")] },
-  ], at(0.98, [0.6, -1.5, 0]), 8.3, w => {
+    { s: 3.9, text: "One motor turns the bull, one tips it", label: [{ tag: "motorM@4", hole: [-5, 0, -1.5], text: "Tips", by: [-150, -60] }, { tag: "motorM@1", hole: [-4, 0.5, 0], text: "Turns", by: [-210, 20] }], acts: [run(PROJECTS.find(p => p.id === "bull")!.programs[0].code, 0.3), { wait: 2.2, unlabel: true }, then(2.2, "The loose rider stays on")] },
+    { s: 7.85, text: "Faster now, and chance picks each move", acts: [again, { readouts: true }, run(bucks(5, 7), 0.2), then(3.75, "The rider falls. The button stops the bull"), then(6.1, "The hub shows the time")] },
+    { s: 5.2, text: "Now as wild as it goes", acts: [again, run(bucks(10, 43), 0.1), then(2.55, "This time the rider falls sooner")] },
+  ], at(0.98, [0.6, -1.5, 0]), 8.15, w => {
     // the hub's own time as soon as it shows one: its clock starts a moment before the bull moves
     const { began, presses, moved } = w.saddle ?? { began: null, presses: [], moved: 0 };
     return [{ k: "Ride", v: `${w.hub.matrix || (began === null ? 0 : (presses[0] ?? moved) - began).toFixed(1)} s`, c: "ink" }];
