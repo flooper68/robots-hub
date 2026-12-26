@@ -47,6 +47,8 @@ const INSIDE: Look = { zoom: 1.16, hole: [3.5, 0.9, 1], az: 4, el: 30 };
 const withMistakes = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.programs[1], k => k < n).replace("    await ring()\n", "").replace(/    await drive\(-10\).*\n/, s => (n < 2 ? "" : s));
 /** One of the fruit machine's programs, with the same luck in every film. */
 const luck = (k: number, seed: number) => PROJECTS.find(p => p.id === "fruits")!.programs[k].code.replace("\nimport motor", `\nimport random; random.seed(${seed})\nimport motor`);
+/** One of the dancer's programs. */
+const dance = (k: number) => PROJECTS.find(p => p.id === "dancer")!.programs[k].code;
 /** One of the xylophone's programs. */
 const bells = (k: number) => PROJECTS.find(p => p.id === "xylophone")!.programs[k].code;
 /** The bull's stopwatch program this wild, with the same luck in every film. */
@@ -346,6 +348,12 @@ runloop.run(main())
     { s: 5.1, text: "One motor turns the hammer, one strikes", label: [{ tag: "motorM@6", hole: [-4, 0, 0], text: "Strikes", by: [-190, 20] }, { tag: "motorM@1", hole: [0.6, 0, -2.4], text: "Turns", by: [-330, -60] }], acts: [{ readouts: true }, run(bells(0).replace("sleep_ms(200)", "sleep_ms(340)"), 0.1), { wait: 2.4, unlabel: true }, then(2.5, "Dot: a strike. Colour: the hub beeps")] },
     { s: 9.8, text: "Now it reads a tune: c4 B3 A1 G6 …", acts: [run(bells(1).replace("COUNT = 180", "COUNT = 165"), 0), then(2.3, "G6: strike bar G, and let it last 6 counts"), then(5.9, "It is the carol “Joy to the World”")] },
   ], at(1.17, [7.6, 1, 0]), 2.64),
+  robot("dancer", [
+    { s: 2.5, text: "This dancer stands on its head", label: { tag: "gear@4", hole: [0, 0, 0.5], text: "Head", by: [-250, 10] }, acts: [run(dance(1).replace(/    for round[^]*split\(\)\n/, "    await sway()\n    await sway()\n    legs(0, 0)\n").replace(/ {4}light_matrix.*\n/, "").replace("BEAT = 500", "BEAT = 560"), 0.1)] },
+    { s: 3.7, text: "One motor for each leg", label: [{ tag: "motorM@6", hole: [-4, 1.1, 0.1], text: "Left motor", by: [-230, 40] }, { tag: "motorM@6#1", hole: [-4, -0.2, 0.1], text: "Right motor", by: [225, 20] }], acts: [run(dance(0), 0), { wait: 2.3, unlabel: true }] },
+    { s: 4.4, text: "Now it dances, and the hub counts to eight", acts: [run(dance(1).replace(/    for round[^]*split\(\)\n/, "    for move in (sway, split, kick_left, kick_right):\n        await move()\n"), 0), then(2.2, "One beep, one new pose")] },
+    { s: 4.9, text: "A third motor turns it: a headspin", acts: [run(dance(3).replace(/DANCE = .*/, "DANCE = [headspin]").replace("angle, 300", "angle, 240"), 0), then(2.5, "Never more than half a turn from the front")] },
+  ], at(1.05, [0, 0, 0]), 7),
   robot("bull", [
     { s: 3.9, text: "One motor turns the bull, one tips it", label: [{ tag: "motorM@4", hole: [-5, 0, -1.5], text: "Tips", by: [-150, -60] }, { tag: "motorM@1", hole: [-4, 0.5, 0], text: "Turns", by: [-210, 20] }], acts: [run(PROJECTS.find(p => p.id === "bull")!.programs[0].code, 0.3), { wait: 2.2, unlabel: true }, then(2.2, "The loose rider stays on")] },
     { s: 7.35, text: "Faster now, and chance picks each move", acts: [again, { readouts: true }, run(bucks(5, 73), 0.2), then(3.2, "The rider falls. The button stops the bull"), then(5.45, "The hub shows the time")] },

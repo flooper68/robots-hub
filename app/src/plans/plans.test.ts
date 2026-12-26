@@ -90,6 +90,11 @@ describe("parts", () => {
       expect([p.part, inSets(p)]).toEqual([p.part, expect.any(Number)]);
     }
   });
+  test("a cable keeps the stretch that winds round, and a wrong one is refused", () => {
+    const pts = "[[0,0,0],[1,1,1],[4,0,0]]", read = (gives: unknown) => readPart("cable", { pts, gives });
+    expect(read("[0.2,0.6]")).toEqual({ part: "cable", args: { pts, gives: "[0.2,0.6]" } });
+    for (const bad of ["[0.6,0.2]", "[0.4,0.4]", "[0.2]", "[0,0.5,1]", "[-0.1,0.5]", "[0.5,1.1]", "[null,1]", "nonsense", [0.2, 0.6]]) expect(read(bad)).toBeString();
+  });
 });
 
 describe("snapping", () => {

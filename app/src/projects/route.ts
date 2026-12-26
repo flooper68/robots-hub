@@ -89,16 +89,44 @@ function pull(path: THREE.Vector3[], free: (p: THREE.Vector3) => number): THREE.
 }
 export const cableLength = (pts: V3[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], p[2] - pts[i][2]), 0);
 
+/** How far along a cable, from 0 to 1, a point that lies on it comes: the nearest of its points. */
+export const alongCable = (pts: V3[], at: V3) => {
+  const far = pts.map(p => Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2])), k = far.indexOf(Math.min(...far));
+  return cableLength(pts.slice(0, k + 1)) / cableLength(pts);
+};
+
+/**
+ * The way from where something was to where `to` puts it, as one swing round an axis: 0 is the start, 1 the end.
+ * Half a turn can go either way round, so `kept` remembers which way it went last time, up to three quarters of a turn.
+ */
+function swing(to: THREE.Matrix4, kept = new THREE.Quaternion()): (part: number, p: THREE.Vector3) => THREE.Vector3 {
+  const shift = new V(), q = new THREE.Quaternion(); to.decompose(shift, q, new V());
+  if (q.w < 0 ? q.w < -Math.SQRT1_2 || q.dot(kept) < 0 : q.w <= Math.SQRT1_2 && q.dot(kept) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+  kept.copy(q);
+  const sin = Math.hypot(q.x, q.y, q.z), angle = 2 * Math.atan2(sin, q.w);
+  if (sin < 1e-3) return (part, p) => p.addScaledVector(shift, part);
+  // it turns round the line through `middle` along `axis`, and slides along it by `rise`
+  const axis = new V(q.x, q.y, q.z).divideScalar(sin), rise = shift.dot(axis), flat = shift.addScaledVector(axis, -rise);
+  const middle = flat.clone().addScaledVector(axis.clone().cross(flat), 1 / Math.tan(angle / 2)).multiplyScalar(0.5);
+  return (part, p) => p.sub(middle).applyAxisAngle(axis, angle * part).add(middle).addScaledVector(axis, rise * part);
+}
+
 /**
  * Where a cable is now: its first points go with the device, its last with the hub, and in between it gives.
- * The matrices take a point from where it was built to where it is.
+ * The matrices take a point from where it was built to where it is. `gives` says from where to where along the
+ * cable it does, both from 0 to 1: without it, all along. `kept` belongs to one cable: see `swing`.
  */
-export function bendCable(pts: V3[], device: THREE.Matrix4, hub: THREE.Matrix4): V3[] {
-  const total = cableLength(pts); let run = 0;
-  return pts.map((p, i) => {
-    if (i) run += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]);
-    const t = i < 2 ? 0 : i > pts.length - 4 ? 1 : run / total, e = t * t * (3 - 2 * t);
-    const q = new V(...p).applyMatrix4(device).lerp(new V(...p).applyMatrix4(hub), e);
-    return [q.x, Math.max(0.3, q.y), q.z] as V3;
+export function bendCable(rest: V3[], device: THREE.Matrix4, hub: THREE.Matrix4, gives?: [from: number, to: number], kept?: THREE.Quaternion): V3[] {
+  const total = cableLength(rest), move = swing(hub.clone().invert().multiply(device), kept), put = (p: V3, e: number) => { const q = move(1 - e, new V(...p)).applyMatrix4(hub); return [q.x, Math.max(0.3, q.y), q.z] as V3; };
+  const ease = (t: number) => t * t * (3 - 2 * t), out: V3[] = [];
+  let run = 0;
+  rest.forEach((p, i) => {
+    const last = rest[i - 1], long = last ? Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) : 0;
+    if (!gives) { run += long; out.push(put(p, ease(i < 2 ? 0 : i > rest.length - 4 ? 1 : run / total))); return; }
+    // where it gives it can go a long way round, so it needs more points there
+    const share = (s: number) => Math.max(0, Math.min(1, (s / total - gives[0]) / (gives[1] - gives[0]))), n = last ? Math.max(1, Math.ceil((share(run + long) - share(run)) * 16)) : 1;
+    for (let k = 1; k <= n; k++) out.push(put(last ? [0, 1, 2].map(c => last[c] + ((p[c] - last[c]) * k) / n) as V3 : p, share(run + (long * k) / n)));
+    run += long;
   });
+  return out;
 }

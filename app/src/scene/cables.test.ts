@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { act, advance, createRoot, extend } from "@react-three/fiber";
 import * as THREE from "three";
-import { bendCable } from "../projects/route";
+import { placementMatrix } from "../kinematics/assemble";
+import { shapesOf, type Shape } from "../kinematics/collide";
+import dancer from "../projects/dancer";
+import { alongCable, bendCable, cableLength } from "../projects/route";
 import type { V3 } from "../projects/types";
 import xylophone from "../projects/xylophone";
 import { World } from "../sim/World";
@@ -52,4 +55,59 @@ test("a cable is drawn at its motor in the same frame in which the motor moves, 
   await show(null);
   expect(shapes.size).toBe(0);
   g.fetch = fetched;
+});
+
+const REST: V3[] = [[3, 9, 0], [3, 8, 0], [3, 6, 0], [3, 4, 0], [5, 3, 0], [6, 3, 0], [7, 3, 0]], still = new THREE.Matrix4();
+/** Something that has turned round the upright line through x = `x`. */
+const turned = (deg: number, x = 0) => new THREE.Matrix4().makeTranslation(x, 0, 0).multiply(new THREE.Matrix4().makeRotationY((deg * Math.PI) / 180)).multiply(new THREE.Matrix4().makeTranslation(-x, 0, 0));
+const near = (a: V3, b: V3) => { for (const c of [0, 1, 2]) expect(a[c]).toBeCloseTo(b[c], 4); };
+
+test("a cable winds round the axis that its motor turns about, and doesn't cut across it", () => {
+  for (const x of [0, 1.5]) for (const deg of [-170, -90, 45, 90, 170]) {
+    const now = bendCable(REST, turned(deg, x), still);
+    now.forEach((p, i) => { expect(Math.hypot(p[0] - x, p[2])).toBeCloseTo(REST[i][0] - x, 4); expect(p[1]).toBeCloseTo(REST[i][1], 4); });
+    near(now[6], REST[6]); near(now[0], new THREE.Vector3(...REST[0]).applyMatrix4(turned(deg, x)).toArray());
+  }
+  // a motor that also rises along the axis, like a screw, lifts its end of the cable and less and less of the rest
+  const lifted = bendCable(REST, new THREE.Matrix4().makeTranslation(0, 2, 0).multiply(turned(90)), still).map((p, i) => p[1] - REST[i][1]);
+  expect(lifted[0]).toBeCloseTo(2, 4); expect(lifted[2]).toBeGreaterThan(0.5); expect(lifted[2]).toBeLessThan(1.9); expect(lifted[6]).toBeCloseTo(0, 4);
+  // the hub may turn as well, and what only slides stays straight
+  const both = bendCable(REST, turned(120), turned(120)); both.forEach((p, i) => near(p, new THREE.Vector3(...REST[i]).applyMatrix4(turned(120)).toArray()));
+  const slid = bendCable(REST, new THREE.Matrix4().makeTranslation(0, 2, 0), still); near(slid[0], [3, 11, 0]); near(slid[6], [7, 3, 0]); slid.forEach((p, i) => { expect(p[0]).toBe(REST[i][0]); expect(p[2]).toBeCloseTo(0, 9); });
+});
+
+test("where a cable gives, it is wound; before that it goes with the motor and after that it lies still", () => {
+  const total = cableLength(REST), gives: [number, number] = [alongCable(REST, [3, 6, 0]), alongCable(REST, [3, 4, 0])];
+  expect(gives[0]).toBeCloseTo(3 / total, 6); expect(gives[1]).toBeCloseTo(5 / total, 6);
+  const now = bendCable(REST, turned(180), still, gives);
+  expect(now.length).toBeGreaterThan(15);
+  for (const p of now) { if (p[1] > 6.01) near(p, [-3, p[1], 0]); if (p[1] < 3.99) expect(p[2]).toBeCloseTo(0, 6); }
+  const wound = now.filter(p => p[1] <= 6 && p[1] >= 4);
+  for (const p of wound) expect(Math.hypot(p[0], p[2])).toBeCloseTo(3, 4);
+  expect(Math.max(...wound.map(p => Math.abs(p[2])))).toBeGreaterThan(2.9);
+});
+
+test("a cable stays on its side when the motor goes a little past half a turn, and comes back when everything is reset", () => {
+  const kept = new THREE.Quaternion(), side = (deg: number) => Math.sign(bendCable(REST, turned(deg), still, undefined, kept)[3][2]);
+  const way = side(90); for (const a of [150, 180, 185, 200, 180, 170]) expect(side(a)).toBe(way);
+  for (const a of [90, 0, -90, -150, -180, -185, -200, -175]) if (a) expect(side(a)).toBe(a > 0 ? way : -way); else side(a);
+  side(0); expect(side(90)).toBe(way); // from half a turn straight back to the start
+});
+
+test("no cable goes through a part of the break dancer, however it is turned", () => {
+  const w = new World(dancer, dancer.steps.length - 1, { atStart: true }), P = dancer.placements, bodies = (i: number) => ["main", "housing", "rotor"].flatMap(sub => { const b = w.mech.bodyOf.get(`${i}:${sub}`); return b === undefined ? [] : [{ b, sub }]; });
+  const outside = (s: Shape, p: THREE.Vector3) => (s.kind === "sphere" ? p.distanceTo(s.c) - s.r : s.kind === "cyl" ? Math.max(Math.hypot(p.x - s.c.x, p.y - s.c.y) - s.r, Math.abs(p.z - s.c.z) - s.h) : Math.max(Math.abs(p.x - s.c.x) - s.h.x, Math.abs(p.y - s.c.y) - s.h.y, Math.abs(p.z - s.c.z) - s.h.z));
+  const cables = P.filter(p => p.part === "cable").map(p => ({ to: p.args!.to, rest: JSON.parse(p.args!.pts as string) as V3[], gives: p.args!.gives ? (JSON.parse(p.args!.gives as string) as [number, number]) : undefined, kept: new THREE.Quaternion() }));
+  expect(cables).toHaveLength(3);
+  for (const a of [0, 45, 90, 135, 180, 135, 90, 45, 0, -45, -90, -135, -180]) {
+    w.setMotor("A", a); w.tick(0);
+    const back = w.bodyMatrix(w.mech.root).clone().invert(), at = (i: number) => back.clone().multiply(w.bodyMatrix(bodies(i)[0].b));
+    for (const c of cables) {
+      const curve = new THREE.CatmullRomCurve3(bendCable(c.rest, at(P.findIndex(p => p.args?.port === c.to)), at(P.findIndex(p => p.part === "hub")), c.gives, c.kept).map(p => new THREE.Vector3(...p)), false, "chordal"), long = curve.getLength();
+      // without its two ends, which are in the motor and in the hub
+      const dots = curve.getSpacedPoints(120).filter((_, k) => (k / 120) * long > 0.7 && (1 - k / 120) * long > 1.3), hit: string[] = [];
+      P.forEach((p, i) => { if (!p.prop && p.part !== "cable") for (const { b, sub } of bodies(i)) { const inv = back.clone().multiply(w.bodyMatrix(b)).multiply(placementMatrix(p)).invert(); for (const s of shapesOf(p, sub === "main" ? undefined : sub)) if (dots.some(d => outside(s, d.clone().applyMatrix4(inv)) < 0.1)) hit.push(`${c.to} at ${a}: ${p.part} ${i}`); } });
+      expect(hit).toEqual([]);
+    }
+  }
 });

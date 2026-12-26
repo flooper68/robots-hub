@@ -104,6 +104,8 @@ The [curling stone](/app/#/robot/curling) is pushed by somebody in the simulatio
 
 At the [safe](/app/#/robot/safe) somebody in the simulation turns the dial by hand, at most three quarters of a turn a second, and stops exactly at each number. A real hand stops a little beside it, and the program rounds to the nearest number. They wait at a number until the program has read the motor for about a second and a half, and while the program looks away they wait too. The bolt and the door can't pass through each other, so a door motor that pushes against the bolt stalls. How hard it could push before a real beam bends is not simulated.
 
+The [break dancer](/app/#/robot/dancer) turns at once when the program says so, and it never falls over. On a table its legs swing past the pose a little, and a fast start can make the plate rock. If yours does, make the speed and the acceleration smaller. When one leg runs into the other, its motor stops there, here and on the table. Here every run starts with the dancer facing you. On the table it starts wherever you left it, so turn it to the front first, with its cables hanging loose.
+
 The reels of the [fruit machine](/app/#/robot/fruits) stop exactly where the program sends them. A real reel can stop a degree or two beside that, so before each play the program measures how far off it is and makes up for it. Which pictures come is decided by `random`, in the simulation and on a real hub. Somebody in the simulation pulls the lever a second after it is back up, but only while the program looks at its motor.
 
 ## The parts on screen

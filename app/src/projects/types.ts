@@ -371,6 +371,8 @@ export interface Project {
   stuck?: [prop: number, part: number][];
   /** Reels with pictures round them. */
   reels?: ReelsDef;
+  /** Ports of motors: the world remembers where each of them was while a program was at work. */
+  trail?: string[];
   /** A dial for somebody to turn. */
   dial?: DialDef;
   /** What the sticks knock on. With `notes` as well, there is one for each note, in the same order, and one strip shows both. */

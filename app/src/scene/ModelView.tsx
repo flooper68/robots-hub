@@ -52,22 +52,23 @@ function Placed({ p, index, sub }: { p: Placement; index: number; sub?: string }
 
 /** A cable from a device to its port (`to`): it bends along when the device moves away from the hub. Drawn in the frame's body. It is in `cables` while it is there, and has to be called when the bodies have got their places. */
 function LiveCable({ p, index, world, cables }: { p: Placement; index: number; world: World; cables: Set<() => void> }) {
-  const pts = p.args!.pts as string, rest = useMemo(() => JSON.parse(pts) as V3[], [pts]), cable = useRef<THREE.Group>(null);
+  const pts = p.args!.pts as string, gives = p.args!.gives as string | undefined, rest = useMemo(() => JSON.parse(pts) as V3[], [pts]), cable = useRef<THREE.Group>(null);
   const ends = useMemo(() => {
     const P = world.project.placements, body = (i: number) => world.mech.bodyOf.get(`${i}:main`) ?? world.mech.bodyOf.get(`${i}:housing`) ?? world.mech.root;
     return { device: body(P.findIndex(q => q.args?.port === p.args!.to)), hub: body(P.findIndex(q => q.part === "hub")) };
   }, [p, world]);
   useLayoutEffect(() => {
     let last = "", shape: THREE.BufferGeometry | undefined;
+    const kept = new THREE.Quaternion(), where = gives ? (JSON.parse(gives) as [number, number]) : undefined;
     const lay = () => {
       if (!cable.current || (ends.device === ends.hub && ends.hub === world.mech.root)) return;
       const back = world.bodyMatrix(world.mech.root).clone().invert(), D = back.clone().multiply(world.bodyMatrix(ends.device)), H = back.multiply(world.bodyMatrix(ends.hub));
       const now = [...D.elements, ...H.elements].map(x => Math.round(x * 100)).join();
-      if (now !== last) { last = now; shape = layCable(cable.current, bendCable(rest, D, H)); }
+      if (now !== last) { last = now; shape = layCable(cable.current, bendCable(rest, D, H, where, kept)); }
     };
     cables.add(lay);
     return () => { cables.delete(lay); shape?.dispose(); };
-  }, [cables, ends, rest, world]);
+  }, [cables, ends, gives, rest, world]);
   return <group userData={{ placement: index }}><Cable ref={cable} pts={pts} /></group>;
 }
 
