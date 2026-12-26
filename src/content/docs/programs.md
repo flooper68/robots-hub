@@ -53,7 +53,7 @@ Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** 
 - Under the robot, the treasure hunter has a small map of its coloured tiles. Each press lays another colour at that place, or none. Your tiles stay when you run the program again, and **Put back** lays them as they were.
 - Under the brick record player there is a round map of its bricks, as they lie at the start, seen from above. Each press lays another brick at that place, or none, and they stay like the tiles. A strip in the picture shows the last six seconds of notes: the higher the note, the higher its row. On a phone, hide the console to see the strip.
 - Under the little bus there are two buttons for each passenger: the stop where they get on, and the one where they get off. A passenger can also stay at home. Choose before you press Run: once the bus has moved, a new choice counts from the next run. It stays when you run the program again, and **Put back** makes it as it was.
-- The drummer's knocks make a sound, and a strip in the picture shows the last four seconds of them. Dots one above the other were knocks at the same time.
+- The drummer's knocks make a sound, and a strip in the picture shows the last four seconds of them. Dots one above the other were knocks at the same time. The xylophone player has one strip for its strikes and its notes, six seconds long: a white dot is a strike, and the coloured stripe next to it is the hub's beep.
 - When a program draws with the line graph, the graph appears in the picture.
 - The delivery cart has a program that is broken on purpose. The **Hints** panel below its code says for each mistake what goes wrong, then where to look, then the answer, one press at a time.
 - **2×** runs the simulation twice as fast.

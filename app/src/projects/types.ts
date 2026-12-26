@@ -371,7 +371,7 @@ export interface Project {
   reels?: ReelsDef;
   /** A dial for somebody to turn. */
   dial?: DialDef;
-  /** What the sticks knock on. */
+  /** What the sticks knock on. With `notes` as well, there is one for each note, in the same order, and one strip shows both. */
   drums?: DrumDef[];
   /** The notes this robot plays, from low to high: a strip shows every beep of the hub, each in its row. */
   notes?: NoteDef[];

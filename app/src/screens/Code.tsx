@@ -325,7 +325,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <Clock world={world} idle={status === "ready"} />
             <Matrix world={world} />
             <div className="handson">
-              {project.drums && <LiveScore world={world} />}
+              {project.drums && !project.notes && <LiveScore world={world} />}
               {project.notes && <LiveNotes world={world} />}
               <LiveGraph world={world} />
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
