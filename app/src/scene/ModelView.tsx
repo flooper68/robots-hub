@@ -4,7 +4,7 @@ import { MutableRefObject, ReactNode, useEffect, useLayoutEffect, useMemo, useRe
 import { MatrixContext } from "../parts/electronics";
 import * as THREE from "three";
 import { placementMatrix } from "../kinematics/assemble";
-import { Cable } from "../parts/basic";
+import { Cable, layCable } from "../parts/basic";
 import { PartView } from "../parts/catalog";
 import { LookContext, PLASTIC } from "../parts/materials";
 import { bendCable } from "../projects/route";
@@ -50,21 +50,25 @@ function Placed({ p, index, sub }: { p: Placement; index: number; sub?: string }
   );
 }
 
-/** A cable from a device to its port (`to`): it bends along when the device moves away from the hub. Drawn in the frame's body. */
-function LiveCable({ p, index, world }: { p: Placement; index: number; world: World }) {
-  const rest = useMemo(() => JSON.parse(p.args!.pts as string) as V3[], [p]);
-  const [pts, setPts] = useState(p.args!.pts as string), last = useRef("");
+/** A cable from a device to its port (`to`): it bends along when the device moves away from the hub. Drawn in the frame's body. It is in `cables` while it is there, and has to be called when the bodies have got their places. */
+function LiveCable({ p, index, world, cables }: { p: Placement; index: number; world: World; cables: Set<() => void> }) {
+  const pts = p.args!.pts as string, rest = useMemo(() => JSON.parse(pts) as V3[], [pts]), cable = useRef<THREE.Group>(null);
   const ends = useMemo(() => {
     const P = world.project.placements, body = (i: number) => world.mech.bodyOf.get(`${i}:main`) ?? world.mech.bodyOf.get(`${i}:housing`) ?? world.mech.root;
     return { device: body(P.findIndex(q => q.args?.port === p.args!.to)), hub: body(P.findIndex(q => q.part === "hub")) };
   }, [p, world]);
-  useFrame(() => {
-    if (ends.device === ends.hub && ends.hub === world.mech.root) return;
-    const back = world.bodyMatrix(world.mech.root).clone().invert(), D = back.clone().multiply(world.bodyMatrix(ends.device)), H = back.multiply(world.bodyMatrix(ends.hub));
-    const now = [...D.elements, ...H.elements].map(x => Math.round(x * 100)).join();
-    if (now !== last.current) { last.current = now; setPts(JSON.stringify(bendCable(rest, D, H))); }
-  });
-  return <group userData={{ placement: index }}><Cable pts={pts} /></group>;
+  useLayoutEffect(() => {
+    let last = "", shape: THREE.BufferGeometry | undefined;
+    const lay = () => {
+      if (!cable.current || (ends.device === ends.hub && ends.hub === world.mech.root)) return;
+      const back = world.bodyMatrix(world.mech.root).clone().invert(), D = back.clone().multiply(world.bodyMatrix(ends.device)), H = back.multiply(world.bodyMatrix(ends.hub));
+      const now = [...D.elements, ...H.elements].map(x => Math.round(x * 100)).join();
+      if (now !== last) { last = now; shape = layCable(cable.current, bendCable(rest, D, H)); }
+    };
+    cables.add(lay);
+    return () => { cables.delete(lay); shape?.dispose(); };
+  }, [cables, ends, rest, world]);
+  return <group userData={{ placement: index }}><Cable ref={cable} pts={pts} /></group>;
 }
 
 export interface ViewOptions {
@@ -207,7 +211,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
   world: World; options?: ViewOptions; showProps?: boolean; highlight?: boolean; labels?: boolean;
 }) {
   const { project, step, mech } = world;
-  const bodyRefs = useRef(new Map<number, THREE.Group>());
+  const bodyRefs = useRef(new Map<number, THREE.Group>()), cables = useRef(new Set<() => void>()).current;
   const payloadRef = useRef<THREE.Group>(null);
   const ghostRef = useRef<THREE.Group>(null);
   const propRefs = useRef(new Map<number, THREE.Group>());
@@ -282,6 +286,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
     if (payloadRef.current) payloadRef.current.matrix.copy(world.payload);
     // a ball and other loose props follow the physics
     propRefs.current.forEach((g, i) => { const m = world.propMatrix(i); if (m) g.matrix.copy(m); else g.matrix.identity(); });
+    cables.forEach(lay => lay());
   });
 
   const props = project.placements.map((p, i) => ({ p, i })).filter(x => x.p.prop), stuck = new Map(project.stuck);
@@ -319,7 +324,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
                 : isCur ? "highlight" : options.focus ? "ghost" : "normal";
               const parts = xs.map(x => (
                 <LookContext.Provider key={`${x.i}:${x.sub}`} value={lookOf(x.i)}>
-                  {project.placements[x.i].args?.to ? <LiveCable p={project.placements[x.i]} index={x.i} world={world} /> : <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />}
+                  {project.placements[x.i].args?.to ? <LiveCable p={project.placements[x.i]} index={x.i} world={world} cables={cables} /> : <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />}
                   {/* what is stuck to a part looks like it and is pointed at with it. It isn't measured: a part of a robot is, paper isn't */}
                   {!x.sub && [...stuck].filter(([, on]) => on === x.i).map(([k]) => <group key={k} userData={{ stuck: true }}>{project.tiles?.at.includes(k) ? <LaidTile world={world} p={project.placements[k]} index={k} as={x.i} /> : <Placed p={project.placements[k]} index={x.i} />}</group>)}
                 </LookContext.Provider>

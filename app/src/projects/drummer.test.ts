@@ -11,17 +11,25 @@ const run = (w: World, seconds: number) => { for (let i = 0; i < Math.round(seco
 const fast = { acc: 10000, dec: 10000 };
 const turn = (w: World, port: "A" | "E", to: number) => { void w.hub.runForDegrees(port, to - (w.hub.angles()[port] ?? 0), 1000, fast); run(w, 0.3); };
 
+const at = (...above: number[]) => above.map(a => ({ above: a, aside: 0 }));
+
 test("a stick has to be lifted before it can knock again", () => {
   const d = new Drums(2);
-  expect(d.step(0, [0.5, 0.5])).toEqual([]); // both lay there from the start
-  expect(d.step(1, [3, 1])).toEqual([]);
-  expect(d.step(2, [0.5, 0.5])).toEqual([0]); // the second one wasn't high enough
-  expect(d.step(3, [0.8, 3])).toEqual([]);
-  expect(d.step(4, [0.4, 0.4])).toEqual([1]);
+  expect(d.step(0, at(0.1, 0.1))).toEqual([]); // both lay there from the start
+  expect(d.step(1, at(3, 0.25))).toEqual([]);
+  expect(d.step(2, at(0.1, 0.1))).toEqual([0]); // the second one wasn't high enough
+  expect(d.step(3, at(0.2, 3))).toEqual([]);
+  expect(d.step(4, at(-0.1, -0.1))).toEqual([1]);
   expect([d.times(0), d.times(1)]).toEqual([[2], [4]]);
   d.reset();
-  expect(d.step(5, [0.4, 0.4])).toEqual([]);
+  expect(d.step(5, at(0.1, 0.1))).toEqual([]);
   expect(d.knocks).toEqual([]);
+});
+
+test("a stick that comes down beside its drum and slides onto it doesn't knock, nor does one that stops above it", () => {
+  const d = new Drums(1);
+  for (const [above, aside] of [[2, 2], [0, 2], [0, 0], [0.3, 0], [0, 0], [2, 0], [0.2, 0], [0.2, 2]]) expect(d.step(0, [{ above, aside }])).toEqual([]);
+  expect(d.step(1, [{ above: 0.1, aside: 0.5 }])).toEqual([0]);
 });
 
 test("each stick knocks on its own drum, 4 degrees below level", () => {
@@ -41,6 +49,15 @@ test("a stick that goes through its drum knocks once, on the way down", () => {
   for (let k = 0; k < 3; k++) { turn(w, "A", 30); turn(w, "A", -30); }
   turn(w, "A", 30);
   expect(w.drums!.times(0).length).toBe(3);
+});
+
+test("a stick knocks only on what is under its tip, seen from the side and from the front", () => {
+  const knocks = (dx: number, dz: number) => {
+    const w = new World({ ...drummer, drums: drummer.drums!.map(d => ({ ...d, at: [d.at[0] + dx, d.at[1], d.at[2] + dz] as typeof d.at })) }, drummer.steps.length - 1, { atStart: true });
+    turn(w, "A", 30); turn(w, "A", -4);
+    return w.drums!.times(0).length;
+  };
+  expect([knocks(0, 0), knocks(1, 0), knocks(0, 1)]).toEqual([1, 0, 0]);
 });
 
 test("no knock is missed or counted twice on slow and fast screens", () => {

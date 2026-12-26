@@ -178,7 +178,7 @@ function Picture({ v }: { v: Video }) {
         {st.labels.map((l, i) => { const p = project(spot(s, l.tag, l.hole)); if (!p) return null; const [dx, dy] = l.by ?? [110, -90]; return <span key={i} className="tag" style={{ left: Math.min(W - 130, Math.max(130, p.x + dx)), top: Math.min(H - 110, Math.max(100, p.y + dy)), opacity: smooth((st.t - l.since) / 0.35) }}>{l.text}</span>; })}
       </>}
       {reads.length > 0 && <dl className="reads">{reads.map(r => [<dt key={r.k}>{r.k}</dt>, <dd key={r.k + "v"} style={{ color: COLOURS[r.c] }}>{r.v}</dd>])}</dl>}
-      {s && !!st.readouts && s.world.drums && <div className="strip"><Score world={s.world} /></div>}
+      {s && !!st.readouts && s.world.drums && !s.world.project.notes && <div className="strip"><Score world={s.world} /></div>}
       {s && !!st.readouts && s.world.project.notes && <div className="strip"><Notes world={s.world} /></div>}
       {s && !!st.readouts && s.world.hub.graph && <div className="strip"><Graph world={s.world} names={st.graph} /></div>}
       {st.code && <div className="codebox"><h4>{st.code.file ?? "program.py"}</h4><pre className={st.mark.length ? "dim" : ""}>{st.code.text.trimEnd().split("\n").map((l, i) => <div key={i} className={st.mark.includes(i + 1) ? "on" : ""}>{l ? paint(l) : " "}</div>)}</pre></div>}

@@ -1,5 +1,5 @@
-/** Holes from the middle of a stick's tip to the drum: this close is a knock, and this far away it can knock again. */
-export const NEAR = 0.6, AWAY = 1.1;
+/** In holes. A knock: the stick is this close above its drum, and not further than `NEAR` to the side. It can knock again when it was lifted by `LIFT`. */
+export const TOUCH = 0.15, NEAR = 0.6, LIFT = 0.3;
 
 /** Counts knocks: when a stick comes down on its drum. It has to be lifted before it can knock again. */
 export class Drums {
@@ -11,13 +11,15 @@ export class Drums {
 
   constructor(count: number) { this.lifted = Array<boolean>(count).fill(false); }
 
-  /** `far`: how far each stick is from its drum now. Returns the drums that are knocked on at this moment. */
-  step(t: number, far: number[]): number[] {
+  /** For each drum how high its stick is above it now, and how far to the side. Returns the drums that are knocked on at this moment. */
+  step(t: number, sticks: { above: number; aside: number }[]): number[] {
     this.now = t;
-    return far.map((d, i) => {
-      if (d > AWAY) this.lifted[i] = true;
-      if (d > NEAR || !this.lifted[i]) return -1;
+    return sticks.map(({ above, aside }, i) => {
+      if (above > LIFT) this.lifted[i] = true;
+      if (above > TOUCH || !this.lifted[i]) return -1;
+      // down it is, on the drum or beside it. From there it can only slide onto the drum, which is no knock
       this.lifted[i] = false;
+      if (aside > NEAR) return -1;
       this.knocks.push({ drum: i, t });
       return i;
     }).filter(i => i >= 0);

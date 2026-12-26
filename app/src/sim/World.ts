@@ -17,7 +17,7 @@ import { Pan } from "./pan";
 import { Dial, SEEN } from "./dial";
 import { Reels } from "./reels";
 import { Pusher } from "./pusher";
-import { AWAY, Drums } from "./drums";
+import { Drums } from "./drums";
 import { Riders } from "./riders";
 import { Saddle } from "./saddle";
 import { Tiles } from "./tiles";
@@ -241,13 +241,12 @@ export class World {
   private knock() {
     // a stick moved by hand or by a slider makes no sound
     if (!this.drums || !this.atWork) return;
-    const list = this.project.drums!, far = list.map(d => {
+    const list = this.project.drums!, sticks = list.map(d => {
       const p = new THREE.Vector3(...d.tip).applyMatrix4(placementMatrix(this.project.placements[d.by])).applyMatrix4(this.bodyMatrix(this.mech.bodyOf.get(`${d.by}:main`) ?? this.mech.root));
-      const at = new THREE.Vector3(...d.at).applyMatrix4(this.bodyMatrix(this.mech.root)), far = p.distanceTo(at);
-      // nothing stops a stick, so it can go through its drum: down there it isn't lifted, and the way back up is no knock
-      return p.y < at.y ? Math.min(far, AWAY) : far;
+      const at = new THREE.Vector3(...d.at).applyMatrix4(this.bodyMatrix(this.mech.root));
+      return { above: p.y - at.y - (d.radius ?? 0), aside: Math.hypot(p.x - at.x, p.z - at.z) }; // nothing stops a stick: it can go through its drum
     });
-    for (const i of this.drums.step(this.hub.time, far)) this.hub.knock(list[i].tone);
+    for (const i of this.drums.step(this.hub.time, sticks)) this.hub.knock(list[i].tone);
   }
 
   // --- a slice of bread in a toaster --------------------------------------------------

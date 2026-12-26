@@ -21,7 +21,7 @@ export const COURSE: Unit[] = [
     lessons: [
       { id: "lever-kinds", title: "Force or distance", goal: "Push further from the pivot than the load is, and you gain force. Push closer to the pivot than the load is, and you gain distance.", mechanisms: ["lever"], robots: ["uselessbox", "drummer"] },
       { id: "balance", title: "Balance", goal: "A beam stays level when weight times distance from the pivot is the same on both sides.", mechanisms: ["balance"], robots: ["gate", "scale"] },
-      { id: "throwing", title: "Through the air", goal: "The longer the arm, the faster its end moves at the same motor speed.", mechanisms: ["catapult"], robots: [] },
+      { id: "throwing", title: "Through the air", goal: "The longer the arm, the faster its end moves at the same motor speed. A small angle takes it a long way too: 10 degrees move a long hammer from one bar of a xylophone to the next.", mechanisms: ["catapult"], robots: ["xylophone"] },
     ],
   },
   {

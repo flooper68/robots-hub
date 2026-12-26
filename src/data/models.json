@@ -81,6 +81,16 @@
    "motors": 1
   },
   {
+   "id": "xylophone",
+   "name": "Xylophone player",
+   "about": "One motor turns the hammer to a bar, the other one strikes, and the hub beeps the note. Write a tune as a line of letters, and it plays it.",
+   "level": "Beginner+",
+   "time": "about 30 min",
+   "parts": 50,
+   "steps": 8,
+   "motors": 2
+  },
+  {
    "id": "fruits",
    "name": "Fruit machine",
    "about": "Pull the lever and three reels turn. The hub lets chance decide where they stop. Then work out how often all three pictures are the same, play a hundred times and compare.",

@@ -310,9 +310,11 @@ export interface DrumDef {
   color: string;
   /** What is knocked on, by placement. */
   on: number;
-  /** The stick, by placement, and the middle of its tip, from the stick's own origin. */
+  /** The stick, by placement, and its tip, from the stick's own origin. */
   by: number;
   tip: V3;
+  /** How thick the stick is round `tip`, in holes from its middle. Nothing when `tip` is its very end. */
+  radius?: number;
   /** Where the stick meets it, as built. */
   at: V3;
   /** How high it sounds, in hertz. */
@@ -371,7 +373,7 @@ export interface Project {
   reels?: ReelsDef;
   /** A dial for somebody to turn. */
   dial?: DialDef;
-  /** What the sticks knock on. */
+  /** What the sticks knock on. With `notes` as well, there is one for each note, in the same order, and one strip shows both. */
   drums?: DrumDef[];
   /** The notes this robot plays, from low to high: a strip shows every beep of the hub, each in its row. */
   notes?: NoteDef[];

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { forwardRef, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { axleGeometry, beamGeometry, crossHoleRing, lathe, lBeamGeometry } from "./geometry";
 import { PLASTIC, MM, useMat } from "./materials";
@@ -93,24 +93,27 @@ export function LongPin({ color = PLASTIC.blue }: { color?: string }) {
   return <mesh geometry={geo} material={mat} rotation={[Q, 0, 0]} castShadow />;
 }
 
+/** Where a cable along these points lies, and how its two ends are turned. */
+function cableShape(pts: number[][]) {
+  const v = pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  const curve = new THREE.CatmullRomCurve3(v, false, "chordal");
+  // the plug points along the last stretch of cable, its wide side horizontal (the hub's sockets are). Straight down into a hub on its side: along x
+  const dIn = v[v.length - 1].clone().sub(v[v.length - 2]).normalize();
+  const side = Math.abs(dIn.y) > 0.9 ? new THREE.Vector3(1, 0, 0).addScaledVector(dIn, -dIn.x).normalize() : new THREE.Vector3(0, 1, 0).cross(dIn).normalize();
+  const up = dIn.clone().cross(side).normalize();
+  const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, dIn));
+  const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(0));
+  return { tube: new THREE.TubeGeometry(curve, 96, 1.6 * MM, 10, false), start: v[0], end: v[v.length - 1].clone().add(dIn.clone().multiplyScalar(0.7)), q0, q1 };
+}
+
 /** Motor or sensor cable: a white round lead along a list of points, with a dark plug at the end. */
-export function Cable({ pts }: { pts: string }) {
+export const Cable = forwardRef<THREE.Group, { pts: string }>(function Cable({ pts }, ref) {
   const mat = useMat(PLASTIC.white, "matte");
   const plugMat = useMat("#2b2f31", "matte");
-  const { tube, start, end, q0, q1 } = useMemo(() => {
-    const v = (JSON.parse(pts) as number[][]).map(p => new THREE.Vector3(p[0], p[1], p[2]));
-    const curve = new THREE.CatmullRomCurve3(v, false, "chordal");
-    // the plug points along the last stretch of cable, its wide side horizontal (the hub's sockets are). Straight down into a hub on its side: along x
-    const dIn = v[v.length - 1].clone().sub(v[v.length - 2]).normalize();
-    const side = Math.abs(dIn.y) > 0.9 ? new THREE.Vector3(1, 0, 0).addScaledVector(dIn, -dIn.x).normalize() : new THREE.Vector3(0, 1, 0).cross(dIn).normalize();
-    const up = dIn.clone().cross(side).normalize();
-    const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, dIn));
-    const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(0));
-    return { tube: new THREE.TubeGeometry(curve, 96, 1.6 * MM, 10, false), start: v[0], end: v[v.length - 1].clone().add(dIn.clone().multiplyScalar(0.7)), q0, q1 };
-  }, [pts]);
-  useEffect(() => () => tube.dispose(), [tube]); // a cable that bends makes many
+  const { tube, start, end, q0, q1 } = useMemo(() => cableShape(JSON.parse(pts)), [pts]);
+  useEffect(() => () => tube.dispose(), [tube]);
   return (
-    <group>
+    <group ref={ref}>
       <mesh geometry={tube} material={mat} castShadow />
       {/* strain relief where the cable leaves the motor */}
       <mesh position={start} quaternion={q0} material={mat}><cylinderGeometry args={[2.4 * MM, 2.4 * MM, 0.5, 12]} /></mesh>
@@ -118,6 +121,14 @@ export function Cable({ pts }: { pts: string }) {
       <mesh position={end} quaternion={q1} material={plugMat} castShadow><boxGeometry args={[1.6, 0.66, 1.4]} /></mesh>
     </group>
   );
+});
+/** Lays a drawn cable along other points, at once: a new drawing by React would come a frame or more after the motor has moved. Returns its new shape, to be thrown away at the end. */
+export function layCable(cable: THREE.Group, pts: number[][]) {
+  const { tube, start, end, q0, q1 } = cableShape(pts), [lead, relief, plug] = cable.children as THREE.Mesh[];
+  lead.geometry.dispose(); lead.geometry = tube;
+  relief.position.copy(start); relief.quaternion.copy(q0);
+  plug.position.copy(end); plug.quaternion.copy(q1);
+  return tube;
 }
 
 /** A rubber belt stretched round two pulleys `len` apart along x (groove radius r): a stadium-shaped band. */
