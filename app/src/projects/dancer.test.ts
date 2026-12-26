@@ -82,6 +82,19 @@ test("a leg that goes to and fro without ever standing still doesn't pass, howev
   expect(beat(danced(EIGHT, { gap: 2, v: 60 }))).toBeUndefined(); // slow, but it stands before the next beep
 });
 
+test("a leg that arrives and then waits for the next move stands still, also when the beep comes right after it has arrived", () => {
+  for (const wait of [0.1, 0.3, 0.7, 1.5]) for (const how of [quick, {}]) for (const dt of [1 / 30, 1 / 60, 1 / 144]) {
+    const w = make();
+    for (const [left, right] of EIGHT) {
+      const there = [w.hub.runToRelativePosition("C", -left, 500, how), w.hub.runToRelativePosition("E", right, 500, how)]; let done = false;
+      void Promise.all(there); void w.hub.sleep(3000);
+      while (!done) { run(w, dt, dt); done = Math.abs(w.hub.angles().C! + left) < 0.01 && Math.abs(w.hub.angles().E! - right) < 0.01; }
+      w.hub.beep(440, 50); run(w, wait, dt);
+    }
+    expect(beat(w)).toBeUndefined();
+  }
+});
+
 test("silent beeps don't count", () => {
   const w = danced(EIGHT);
   w.hub.played.forEach(b => (b.volume = 0));

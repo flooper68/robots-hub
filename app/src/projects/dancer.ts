@@ -49,7 +49,8 @@ const counts = (w: World, least: number): string | Pose[] => {
   // a leg that never stands still has to go 20° or more in each gap, so it goes about 2° in a tenth of one
   const at = beeps.map(t => pose(trail.when(t))), look = Math.max(0.05, usual / 10);
   for (const [i, t] of beeps.entries()) {
-    const before = pose(trail.when(t - look)), leg = Math.abs(before.left - at[i].left) > 1 ? "left" : Math.abs(before.right - at[i].right) > 1 ? "right" : undefined;
+    // it goes through the beep when it moved just before and moves on just after: one that arrives and waits stands still
+    const before = pose(trail.when(t - look)), after = pose(trail.when(t + look)), leg = (["left", "right"] as const).find(l => Math.abs(before[l] - at[i][l]) > 1 && Math.abs(after[l] - at[i][l]) >= 0.5);
     if (leg) return `At beep ${i + 1} the ${leg} leg was still on its way, or had only just arrived. Give it more time, or a shorter way.`;
     if (i && apart(at[i - 1], at[i]) < 20 - SLACK) return `At beep ${i + 1} the dancer stood almost as it did at beep ${i}. A leg or the whole dancer should have turned by 20° or more.`;
   }
