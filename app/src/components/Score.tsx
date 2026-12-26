@@ -48,7 +48,7 @@ export function Notes({ world }: { world: World }) {
   return (
     <svg className="score notes" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${world.drums ? `Strikes: ${struck.length}. ` : ""}Notes played: ${heard.length}`}>
       {list.map((d, k) => <g key={d.name}><text x={10} y={row(k) + 4}>{d.name}</text><line x1={x0} x2={END} y1={row(k)} y2={row(k)} /></g>)}
-      {shown.map((b, i) => { const k = rowOf(list, b.freq), from = Math.max(x0, x(b.t)), to = Math.min(END, x(b.t + b.ms / 1000)); return to > from && <rect key={`${b.t} ${i}`} x={from} y={row(k) - 4.5} width={to - from} height={9} rx={3} fill={list[k]?.color ?? "#9aa0a6"} />; })}
+      {shown.map((b, i) => { const k = rowOf(list, b.freq), from = Math.max(x0, x(b.t)), to = Math.min(END, x(b.t + b.ms / 1000)); return to > from && <rect key={`${b.t} ${i}`} x={from} y={row(k) - 4.5} width={to - from} height={9} rx={to - from < 3 ? 0 : 3} fill={list[k]?.color ?? "#9aa0a6"} />; })}
       {struck.filter(k => now - k.t < LONG).map(k => <circle key={`${k.t} ${k.drum}`} cx={x(k.t) - 3} cy={row(k.drum)} r={3.4} fill="#fff" stroke="#1d1f22" strokeWidth={1.6} />)}
     </svg>
   );

@@ -49,6 +49,8 @@ const withMistakes = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.
 const luck = (k: number, seed: number) => PROJECTS.find(p => p.id === "fruits")!.programs[k].code.replace("\nimport motor", `\nimport random; random.seed(${seed})\nimport motor`);
 /** One of the dancer's programs. */
 const dance = (k: number) => PROJECTS.find(p => p.id === "dancer")!.programs[k].code;
+/** The trombone's first program, and as soon as the song is over the glide, all in one run. */
+const slides = () => { const [five, glide] = PROJECTS.find(p => p.id === "trombone")!.programs.map(p => p.code); return five.replace("\nrunloop.run(main())\n", "    light_matrix.clear()\n" + glide.slice(glide.indexOf("    quiet = 0"))); };
 /** One of the xylophone's programs. */
 const bells = (k: number) => PROJECTS.find(p => p.id === "xylophone")!.programs[k].code;
 /** The bull's stopwatch program this wild, with the same luck in every film. */
@@ -344,6 +346,9 @@ runloop.run(main())
     { s: 4.9, text: "… and it plays another tune · faster", acts: [run(disc(0, 260), 0)] },
     { s: 5.1, text: "The arm swings to the inner ring", acts: [run(disc(2, 390).replace(/    await play\(OUTER, 16\)\n/g, "").replace("    await play(INNER, 8)\n", "").replace("ARM, ring, 100", "ARM, ring, 25"), 0.8), then(2.1, "That ring has a tune of its own")] },
   ], at(1.25, [1.4, 4, 0]), 5, undefined, " + 21 bricks"),
+  robot("trombone", [
+    { s: 12.3, text: "The slide picks the note", label: [{ tag: "beam@5#1", hole: [10, 0, 0], text: "Slide", by: [40, 120] }, { tag: "distance@1", hole: [0, 0, 0], text: "Distance sensor", by: [-60, 170] }], acts: [{ readouts: true }, run(slides(), 0), { wait: 3.6, unlabel: true }, then(3.7, "Press the mouthpiece, and it sounds"), then(6, "The first line of “Old MacDonald”"), then(8.4, "Now it glides, like a real trombone")] },
+  ], at(1.1, [2, 0, 0]), 3.1),
   robot("xylophone", [
     { s: 5.1, text: "One motor turns the hammer, one strikes", label: [{ tag: "motorM@6", hole: [-4, 0, 0], text: "Strikes", by: [-190, 20] }, { tag: "motorM@1", hole: [0.6, 0, -2.4], text: "Turns", by: [-330, -60] }], acts: [{ readouts: true }, run(bells(0).replace("sleep_ms(200)", "sleep_ms(340)"), 0.1), { wait: 2.4, unlabel: true }, then(2.5, "Dot: a strike. Colour: the hub beeps")] },
     { s: 9.8, text: "Now it reads a tune: c4 B3 A1 G6 …", acts: [run(bells(1).replace("COUNT = 180", "COUNT = 165"), 0), then(2.3, "G6: strike bar G, and let it last 6 counts"), then(5.9, "It is the carol “Joy to the World”")] },

@@ -12,7 +12,7 @@ export function Beam({ n, color = PLASTIC.black }: { n: number; color?: string }
 }
 
 /** Axle colours by length. */
-export const AXLE_COLOR: Record<number, string> = { 2: PLASTIC.red, 3: PLASTIC.yellow, 4: PLASTIC.black, 5: PLASTIC.lightGrey, 6: PLASTIC.red, 7: PLASTIC.yellow, 8: PLASTIC.black, 9: PLASTIC.lightGrey, 11: PLASTIC.yellow, 12: PLASTIC.red };
+export const AXLE_COLOR: Record<number, string> = { 2: PLASTIC.red, 3: PLASTIC.yellow, 4: PLASTIC.black, 5: PLASTIC.lightGrey, 6: PLASTIC.red, 7: PLASTIC.yellow, 8: PLASTIC.black, 9: PLASTIC.lightGrey, 11: PLASTIC.yellow, 12: PLASTIC.red, 32: PLASTIC.black };
 
 /** Axle along z, centred. `length` in studs. */
 export function Axle({ length, color }: { length: number; color?: string }) {

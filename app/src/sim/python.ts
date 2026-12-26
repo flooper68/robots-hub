@@ -88,7 +88,7 @@ def _tilt():
     return (int(t[0]), int(t[1]), int(t[2]))
 hub.motion_sensor = types.SimpleNamespace(tilt_angles=_tilt, reset_yaw=lambda angle=0: _sim.resetYaw(angle), stable=lambda: True)
 sys.modules["hub.motion_sensor"] = hub.motion_sensor
-hub.sound = types.SimpleNamespace(beep=lambda freq=440, duration=500, volume=100: _sim.beep(freq, duration, volume))
+hub.sound = types.SimpleNamespace(beep=lambda freq=440, duration=500, volume=100: _sim.beep(freq, duration, volume), stop=lambda: _sim.hush())
 sys.modules["hub.light_matrix"] = light_matrix
 orientation = _module("orientation")
 orientation.UP, orientation.RIGHT, orientation.DOWN, orientation.LEFT = range(4)
@@ -247,7 +247,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
 `);
   const P = (p: string) => p as Port;
   py.registerJsModule("_sim", {
-    write: (t: string) => sim.write(t), clear: () => sim.clear(), light: (i: number, bright: number) => sim.light([[i, bright]]), show: (list: string) => sim.light(list.split(",").map((b, i) => [i, +b])), orient: (top: number) => sim.orient(top), top: () => sim.top, beep: (f: number, d: number, v: number) => sim.beep(f, d, v),
+    write: (t: string) => sim.write(t), clear: () => sim.clear(), light: (i: number, bright: number) => sim.light([[i, bright]]), show: (list: string) => sim.light(list.split(",").map((b, i) => [i, +b])), orient: (top: number) => sim.orient(top), top: () => sim.top, beep: (f: number, d: number, v: number) => sim.beep(f, d, v), hush: () => { sim.hush(); },
     run: (p: string, v: number, acc?: number) => sim.run(P(p), v, { acc }), stop: (p: string, coast?: boolean) => sim.stop(P(p), coast),
     runForDegrees: (p: string, d: number, v: number, acc?: number, dec?: number) => sim.runForDegrees(P(p), d, v, { acc, dec }),
     runForTime: (p: string, ms: number, v: number, acc?: number) => sim.runForTime(P(p), ms, v, { acc }),

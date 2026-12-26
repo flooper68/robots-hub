@@ -90,6 +90,10 @@ describe("parts", () => {
       expect([p.part, inSets(p)]).toEqual([p.part, expect.any(Number)]);
     }
   });
+  test("a long axle can be a rail, and other axles have the lengths of the sets", () => {
+    expect(readPart("axle", { length: 32, rail: 1 })).toEqual({ part: "axle", args: { length: 32, rail: 1 } });
+    for (const bad of [{ length: 32, rail: 2 }, { length: 32, rail: "yes" }, { length: 10 }, { length: 31, rail: 1 }]) expect(readPart("axle", bad)).toBeString();
+  });
   test("a cable keeps the stretch that winds round, and a wrong one is refused", () => {
     const pts = "[[0,0,0],[1,1,1],[4,0,0]]", read = (gives: unknown) => readPart("cable", { pts, gives });
     expect(read("[0.2,0.6]")).toEqual({ part: "cable", args: { pts, gives: "[0.2,0.6]" } });

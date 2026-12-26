@@ -20,6 +20,7 @@ import { Trail } from "./trail";
 import { Pusher } from "./pusher";
 import { Drums } from "./drums";
 import { Riders } from "./riders";
+import { Slide } from "./slide";
 import { Saddle } from "./saddle";
 import { Tiles } from "./tiles";
 import { Toast } from "./toast";
@@ -93,6 +94,7 @@ export class World {
     if (project.loader) this.loader = new Loader(project.loader);
     if (project.pan) this.pan = new Pan(project.pan);
     if (project.dial) this.dial = new Dial(project.dial);
+    if (project.slide && here(project.slide.on)) this.slide = new Slide(project.slide);
     if (project.reels) this.reels = new Reels(project.reels);
     if (project.trail) this.trail = new Trail(project.trail);
     this.stuck = new Map(project.stuck?.filter(([prop, part]) => here(prop) && here(part)));
@@ -122,6 +124,8 @@ export class World {
   private worked = -1;
   /** The same for a strip of what has happened: it stands still from then on. In seconds, -1 before a program has started. */
   get workedAt() { return this.worked; }
+  /** The longest picture while a program was at work, in seconds: a program goes on once in each, so its waits may end that much late. A check allows for it. */
+  coarse = 0;
   /** Whether a program is at work. */
   private get atWork() { return this.worked >= 0 && this.hub.time - this.worked < 0.1; }
 
@@ -225,6 +229,19 @@ export class World {
     if (m.mode === "idle") Object.assign(m, now);
   }
 
+  // --- a slide that somebody pulls ------------------------------------------------------
+  slide: Slide | null = null;
+  private pull(dt: number) {
+    const { slide } = this, d = this.project.slide;
+    if (!slide || !d) return;
+    const first = (this.project.cards ? this.lookedAt : Math.min(this.lookedAt ?? Infinity, this.lookedOut ?? Infinity)) ?? Infinity, j = this.mech.jointOfChild.get(this.mech.bodyOf.get(`${d.on}:main`)!);
+    slide.step(dt, first === Infinity ? -1 : this.hub.time - first);
+    if (j?.type === "prismatic") this.solver.value.set(j.child, (slide.mm / 8) * Math.sign(j.dir.dot(new THREE.Vector3(...d.way))));
+    if (this.atWork) slide.note(this.hub.time, this.cardNo() !== null);
+  }
+  /** Somebody at the page moves the slide, to so many mm out. Whoever plays by themselves stops. */
+  slideTo(mm: number) { this.slide?.to(mm); if (this.hand === undefined) this.hand = null; }
+
   // --- where the motors have been ----------------------------------------------------------
   trail: Trail | null = null;
 
@@ -293,6 +310,7 @@ export class World {
   }
   /** Where somebody who passes is, or what they took. Null for anything else. */
   private passing(i: number): THREE.Matrix4 | "gone" | null {
+    if (this.slide && i === this.project.slide!.hand) return this.slide.seen() > 0 ? this.bodyMatrix(this.mech.bodyOf.get(`${this.project.slide!.on}:main`)!) : "gone";
     if (this.pusher && i === this.project.push!.hand) return this.pusher.hand(this.bodyMatrix(this.mech.root)) ?? "gone";
     const rider = this.riders ? this.project.riders!.list.findIndex(p => p.at === i) : -1;
     if (rider >= 0) {
@@ -306,8 +324,8 @@ export class World {
   }
   /** Whether this piece of scenery is there now. */
   shows(i: number) { return this.passing(i) !== "gone"; }
-  /** How much of it can be seen, 0 to 1: the hand that pushes fades in and out. */
-  seen(i: number) { return this.pusher && i === this.project.push!.hand ? this.pusher.seen() : 1; }
+  /** How much of it can be seen, 0 to 1: a hand that pushes or pulls fades in and out. */
+  seen(i: number) { return this.slide && i === this.project.slide!.hand ? this.slide.seen() : this.pusher && i === this.project.push!.hand ? this.pusher.seen() : 1; }
 
   // --- cards somebody holds in front of a sensor ------------------------------------
   /** When the program first looked at a colour or a force sensor: the visitors' time starts there. */
@@ -347,6 +365,7 @@ export class World {
   /** Hold up a card, or none. The visitors stay away until the next start. With `tap` it is a press, and quick clicks are pressed one after the other. */
   hold(card: number | null) {
     this.hand = card;
+    this.slide?.hold();
     const { tap } = this.project.cards ?? {}, last = this.taps[this.taps.length - 1];
     if (!tap || card === null) return;
     const from = last ? Math.max(this.hub.time, last[1] + 0.1) : this.hub.time;
@@ -400,7 +419,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -411,7 +430,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -436,7 +455,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -448,6 +467,7 @@ export class World {
 
   /** Advance by one picture of dt seconds, in steps of at most 1/240 s: the page and the checks both do it this way. */
   frame(dt: number) {
+    if (this.atWork) this.coarse = Math.max(this.coarse, dt);
     const n = Math.max(1, Math.ceil(dt * 240 - 1e-6));
     for (let i = 0; i < n; i++) this.tick(dt / n);
   }
@@ -479,6 +499,7 @@ export class World {
     }
     this.hub.tick(dt, this.reached);
     this.turnDial(dt);
+    this.pull(dt);
     // a robot that needs the physics engine waits for it: a flip asked for before that comes afterwards
     if (this.project.engine !== "dynamic") this.leverAfter(dt, this.leverBefore(dt));
     this.countPlays();

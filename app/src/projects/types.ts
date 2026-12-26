@@ -295,6 +295,25 @@ export interface DialDef {
   door: { port: string; open: number };
 }
 
+/**
+ * A slide that no motor drives, for somebody to pull: a part that goes along two axles with `rail` (see `axle` in MODELS.md).
+ * Visitors move it by themselves, and so can whoever uses the page. Not with `engine: "dynamic"`. With `cards`, its button is what the player blows into.
+ */
+export interface SlideDef {
+  /** A part of the slide, by placement. */
+  on: number;
+  /** The hand that holds it, by placement: a `block` of scenery, built where it holds the slide when that is in. */
+  hand?: number;
+  /** The words beside the slider on the page: "Slide". */
+  ask: string;
+  /** Which way is out, as built. */
+  way: V3;
+  /** How far it can come out, in mm. */
+  most: number;
+  /** From this second on, so many mm out, and gently from one place to the next. The seconds count from when the program first looks at a sensor, with `cards` at theirs, so that both hands keep together. */
+  visitors: [at: number, mm: number][];
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -379,6 +398,8 @@ export interface Project {
   drums?: DrumDef[];
   /** The notes this robot plays, from low to high: a strip shows every beep of the hub, each in its row. */
   notes?: NoteDef[];
+  /** A slide for somebody to pull. */
+  slide?: SlideDef;
   /** A lever for somebody to flip. */
   lever?: LeverDef;
   /** Cards to hold in front of a sensor. */
