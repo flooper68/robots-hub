@@ -41,6 +41,7 @@ export default nodder;
 - `passers` lets somebody come past the robot for a distance sensor to notice: a cat, a hand that takes something. `alarm.ts` has an example. With `touch` they come to press a force sensor instead, gently or hard, as in `cat.ts`.
 - `drums` counts the knocks of a stick on a drum: each one makes a sound and a ring, and the program page draws them as a strip of dots. `drummer.ts` has an example.
 - `toast` makes a slice of bread brown while a part that carries it is down. `toaster.ts` has an example.
+- `loose` names things that are built of parts but only sit on the rest, and `saddle` watches such a figure and remembers when it fell off. Both work with `engine: "dynamic"`. `bull.ts` has an example.
 - `loader` lets somebody put the next loose block between two fingers when a program has opened them. It works with `engine: "dynamic"`. `stacker.ts` has an example.
 - `pan` lets somebody put loose blocks on the pan of a scale, one at a time, and take them off again. It works with `engine: "dynamic"`. `scale.ts` has an example.
 - `rubs` names a pin that rubs as it turns, so that something that swings on it comes to rest. All other hinges turn almost without friction.

@@ -70,7 +70,7 @@ export function readPlan(x: unknown): Plan {
     const step = q.step;
     if (typeof step !== "number" || !Number.isInteger(step) || step < 0 || step >= steps.length) return bad(`${where} belongs to a step that isn't there.`);
     const trace = Array.isArray(q.trace) ? q.trace.slice(0, 4).map(t => vec(t, 40)).filter(t => t !== null) : [];
-    return { ...ref, pos, ...(rot && { rot }), step, ...(trace.length && { trace }) };
+    return { ...ref, pos, ...(rot && { rot }), step, ...(trace.length && { trace }), ...(q.loose === true && { loose: true }) };
   });
   const id = typeof o.id === "string" && /^plan-[a-z0-9]{1,20}$/.test(o.id) ? o.id : newId();
   const code = typeof o.code === "string" ? o.code.slice(0, LIMITS.code) : undefined;

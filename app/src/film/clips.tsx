@@ -47,6 +47,8 @@ const INSIDE: Look = { zoom: 1.16, hole: [3.5, 0.9, 1], az: 4, el: 30 };
 const withMistakes = (n: number) => mended(PROJECTS.find(p => p.id === "cart")!.programs[1], k => k < n).replace("    await ring()\n", "").replace(/    await drive\(-10\).*\n/, s => (n < 2 ? "" : s));
 /** One of the fruit machine's programs, with the same luck in every film. */
 const luck = (k: number, seed: number) => PROJECTS.find(p => p.id === "fruits")!.programs[k].code.replace("\nimport motor", `\nimport random; random.seed(${seed})\nimport motor`);
+/** The bull's stopwatch program this wild, with the same luck in every film. */
+const bucks = (wild: number, seed: number) => PROJECTS.find(p => p.id === "bull")!.programs[2].code.replace(/WILD = \d+ .*/, `WILD = ${wild}\nrandom.seed(${seed})`);
 /** One of a robot's programs with one touch instead of three. */
 const once = (id: string, k: number) => PROJECTS.find(p => p.id === id)!.programs[k].code.replace("touch in range(3)", "touch in range(1)");
 /** Other words, while the labels stay. */
@@ -338,6 +340,15 @@ runloop.run(main())
     { s: 4.9, text: "… and it plays another tune · faster", acts: [run(disc(0, 260), 0)] },
     { s: 5.1, text: "The arm swings to the inner ring", acts: [run(disc(2, 390).replace(/    await play\(OUTER, 16\)\n/g, "").replace("    await play(INNER, 8)\n", "").replace("ARM, ring, 100", "ARM, ring, 25"), 0.8), then(2.1, "That ring has a tune of its own")] },
   ], at(1.25, [1.4, 4, 0]), 5, undefined, " + 21 bricks"),
+  robot("bull", [
+    { s: 3.9, text: "One motor turns the bull, one tips it", label: [{ tag: "motorM@4", hole: [-5, 0, -1.5], text: "Tips", by: [-150, -60] }, { tag: "motorM@1", hole: [-4, 0.5, 0], text: "Turns", by: [-210, 20] }], acts: [run(PROJECTS.find(p => p.id === "bull")!.programs[0].code, 0.3), { wait: 2.2, unlabel: true }, then(2.2, "The loose rider stays on")] },
+    { s: 7.35, text: "Faster now, and chance picks each move", acts: [again, { readouts: true }, run(bucks(5, 73), 0.2), then(3.2, "The rider falls. The button stops the bull"), then(5.45, "The hub shows the time")] },
+    { s: 5.2, text: "Now as wild as it goes", acts: [again, run(bucks(10, 43), 0.1), then(2.55, "This time the rider falls sooner")] },
+  ], at(0.98, [0.6, -1.5, 0]), 7.8, w => {
+    // the hub's own time as soon as it shows one: its clock starts a moment before the bull moves
+    const { began, presses, moved } = w.saddle ?? { began: null, presses: [], moved: 0 };
+    return [{ k: "Ride", v: `${w.hub.matrix || (began === null ? 0 : (presses[0] ?? moved) - began).toFixed(1)} s`, c: "ink" }];
+  }),
   robot("frog", [
     { s: 1.5, text: "One motor and two gears open both jaws", acts: [run(`from hub import port, light_matrix
 import color, color_sensor, motor, runloop

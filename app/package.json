@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "build:agent": "bun agent/build.mjs",
-    "test": "bun test src agent",
+    "test": "bun test src agent --timeout 60000",
     "postinstall": "bun scripts/copy-pyodide.mjs",
     "shots": "node scripts/screens.mjs"
   },

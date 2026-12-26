@@ -411,6 +411,16 @@
    "motors": 2
   },
   {
+   "id": "bull",
+   "name": "Rodeo bull",
+   "about": "It tips and turns by chance until somebody presses the button. How long does the rider stay on?",
+   "level": "Beginner+",
+   "time": "about 40 min",
+   "parts": 57,
+   "steps": 10,
+   "motors": 2
+  },
+  {
    "id": "arm",
    "name": "Robot arm",
    "about": "It turns, lifts, reaches and grips, with one motor for each. Three of the motors stay low down, two of them heavy ones; only one light one rides on the arm.",
