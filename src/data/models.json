@@ -421,6 +421,16 @@
    "motors": 2
   },
   {
+   "id": "dancer",
+   "name": "Break dancer",
+   "about": "It stands on its head and dances with its legs. Every move is a small function, and a dance is a list of them.",
+   "level": "Beginner+",
+   "time": "about 35 min",
+   "parts": 44,
+   "steps": 8,
+   "motors": 3
+  },
+  {
    "id": "bull",
    "name": "Rodeo bull",
    "about": "It tips and turns by chance until somebody presses the button. How long does the rider stay on?",

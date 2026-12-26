@@ -6,7 +6,7 @@ import { orient } from "../library/orient";
 import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
-import { hasCable, routeCable, SOCKETS } from "./route";
+import { alongCable, hasCable, routeCable, SOCKETS } from "./route";
 import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, V3 } from "./types";
 
 /**
@@ -44,6 +44,8 @@ export interface RobotDef {
   stuck?: Record<string, string>;
   /** Reels with pictures round them, each on its own motor. */
   reels?: Project["reels"];
+  /** Ports of motors that the world remembers all positions of, for a check that looks back: `w.trail`. */
+  trail?: string[];
   /** A dial on a motor, for somebody to turn. */
   dial?: Project["dial"];
   /** What the sticks knock on: `on` is its tag and `by` the tag of the stick, `tip` the middle of its tip from its own origin, `at` where the two meet. */
@@ -86,14 +88,18 @@ type More = Partial<Omit<Step, "title" | "goal" | "do">>;
 export class Robot extends Build {
   private more: More[] = [];
   private does: string[][] = [];
-  private via: Record<string, { at: V3[]; exact?: boolean }> = {};
+  private via: Record<string, { at: V3[]; exact?: boolean; gives?: [V3, V3] }> = {};
   /**
    * One build step: everything added until the next. `goal` says what is there at the end, `todo` what to do,
    * one instruction a line. Every part of it joins what is already there.
    */
   override step(title: string, goal: string, todo: string[] = [], more: More = {}) { super.step(title, goal); this.does.push(todo); this.more.push(more); return this; }
-  /** Places a port's cable has to pass, when the way it finds by itself is in the way of something that moves. */
-  cable(port: string, at: V3[], exact?: boolean) { this.via[port] = { at, exact }; return this; }
+  /**
+   * Places a port's cable has to pass, when the way it finds by itself is in the way of something that moves.
+   * `gives`: two of these places. Before the first the cable goes with its motor, after the second it lies still, and in
+   * between it winds round. Without them it gives all along.
+   */
+  cable(port: string, at: V3[], exact?: boolean, gives?: [V3, V3]) { this.via[port] = { at, exact, gives }; return this; }
 
   /**
    * A drive base in five steps: the hub between two Beam 15s, a medium motor along the outside of each (A left,
@@ -163,9 +169,10 @@ export class Robot extends Build {
       if (!(port in SOCKETS)) throw new Error(`${def.id}: ${nameOf(p)} (#${i}) has no port`);
       if (ports[port]) throw new Error(`${def.id}: two things in port ${port}`);
       ports[port] = called(p);
-      this.P.push({ step: cables, part: "cable", pos: [0, 0, 0], args: { to: port, pts: JSON.stringify(routeCable(this.P, i, port, this.via[port]?.at, this.via[port]?.exact)) } });
+      const { at, exact, gives } = this.via[port] ?? {}, pts = routeCable(this.P, i, port, at, exact);
+      this.P.push({ step: cables, part: "cable", pos: [0, 0, 0], args: { to: port, pts: JSON.stringify(pts), ...(gives && { gives: JSON.stringify(gives.map(g => alongCable(pts, g))) }) } });
     }
-    steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves once by hand: no cable gets caught or pulled tight." });
+    steps.push({ title: "Cables", goal: "Every motor and sensor plugged into its port.", ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: "Turn everything that moves by hand, only as far as the programs turn it: no cable gets caught or pulled tight." });
     steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
     // scenery comes when the robot is done, but what is stuck to a part comes with it
     const stuck = new Set(Object.keys(def.stuck ?? {}).map(t => this.tags[t]));
@@ -221,7 +228,7 @@ export function robot(def: RobotDef): Project {
     stuck: () => def.stuck && Object.entries(def.stuck).map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, notes: def.notes, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, trail: def.trail, notes: def.notes, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;

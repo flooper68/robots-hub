@@ -4,7 +4,8 @@ import { partLdraw, partName } from "../parts/catalog";
 import { PLASTIC } from "../parts/materials";
 import { MORE } from "../parts/more";
 import { AXLE_ID, BEAM_ID, GEAR_ID, LBEAM_ID } from "../parts/real";
-import type { PartRef } from "../projects/types";
+import { cableLength } from "../projects/route";
+import type { PartRef, V3 } from "../projects/types";
 
 type Args = Record<string, string | number>;
 
@@ -76,7 +77,15 @@ const cablePts: Rule = v => {
   if (typeof v !== "string" || v.length > 4000) return undefined;
   try {
     const p = JSON.parse(v) as unknown;
-    return Array.isArray(p) && p.length >= 2 && p.length <= 60 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(n => typeof n === "number" && Math.abs(n) <= 400)) ? v : undefined;
+    return Array.isArray(p) && p.length >= 2 && p.length <= 60 && p.every(q => Array.isArray(q) && q.length === 3 && q.every(n => typeof n === "number" && Math.abs(n) <= 400)) && cableLength(p as V3[]) > 0.1 ? v : undefined;
+  } catch { return undefined; }
+};
+/** Between which two places along the cable, as shares of its length, it winds round. */
+const cableGives: Rule = v => {
+  if (typeof v !== "string" || v.length > 80) return undefined;
+  try {
+    const p = JSON.parse(v) as unknown;
+    return Array.isArray(p) && p.length === 2 && p.every(n => typeof n === "number" && n >= 0 && n <= 1) && p[0] < p[1] ? v : undefined;
   } catch { return undefined; }
 };
 const nums = (o: object) => Object.keys(o).map(Number);
@@ -89,7 +98,7 @@ const RULES: Record<string, Record<string, Rule>> = {
   pin: {}, longPin: {}, smoothPin: {}, smoothLongPin: {}, smoothAxlePin: {}, axlePin3: {}, halfBush: {}, axlePin: {}, bush: {}, axle: { length: oneOf(nums(AXLE_ID)), ...colour },
   gear: { teeth: oneOf(nums(GEAR_ID)), "clutch?": oneOf([0, 1]), "ratchet?": oneOf([0, 1]) }, rack: { n: oneOf([13, 7]) }, qrack: colour,
   wheel: { d: oneOf([24, 56, 88]), w: num(1, 40) }, pulley: {}, belt: { len: num(1, 60), "r?": num(0.2, 5), "crossed?": oneOf([0, 1]), ...colour },
-  ball: {}, cable: { pts: cablePts, "to?": oneOf(["A", "B", "C", "D", "E", "F"]) },
+  ball: {}, cable: { pts: cablePts, "gives?": cableGives, "to?": oneOf(["A", "B", "C", "D", "E", "F"]) },
   ld: { id: v => (KIT.some(k => k.ldraw && k.ldraw === v) ? (v as string) : undefined), "hex?": hex, "code?": num(0, 100000), "name?": text, "cat?": oneOf(PART_CATS) },
 };
 
