@@ -1,6 +1,6 @@
 /**
- * PS5 DualSense (and standard W3C Gamepad) reader + 10-byte binary relay to
- * the SPIKE Prime 3 hub (via TunnelMessage 0x32) and the local 3D simulator.
+ * PS5 DualSense (WebHID + standard W3C Gamepad API) reader + 10-byte binary
+ * relay to the SPIKE Prime 3 hub (via TunnelMessage 0x32) and the 3D simulator.
  *
  * Packet layout (<BBbbbbBBH in Python struct, 10 bytes):
  *   byte 0:    0x47 ('G') magic
@@ -20,6 +20,14 @@ import { readStore, writeStore } from "../state";
 export const PACKET_MAGIC = 0x47; // 'G'
 export const PACKET_VERSION = 1;
 export const PACKET_SIZE = 10;
+
+export const SONY_VENDOR_ID = 0x054c;
+export const DUALSENSE_PRODUCT_ID = 0x0ce6;
+export const DUALSENSE_EDGE_PRODUCT_ID = 0x0df2;
+export const DUALSENSE_HID_FILTERS = [
+  { vendorId: SONY_VENDOR_ID, productId: DUALSENSE_PRODUCT_ID },
+  { vendorId: SONY_VENDOR_ID, productId: DUALSENSE_EDGE_PRODUCT_ID },
+];
 
 export const BTN = {
   CROSS: 1 << 0,
@@ -54,9 +62,13 @@ export const NEUTRAL_STATE: ControllerState = {
   lx: 0, ly: 0, rx: 0, ry: 0, l2: 0, r2: 0, buttons: 0,
 };
 
+export type ControllerSource = "none" | "hid" | "gamepad" | "virtual";
+
 export interface GamepadSnapshot {
   supported: boolean;
+  hidSupported: boolean;
   connected: boolean;
+  source: ControllerSource;
   isDualSense: boolean;
   padName: string;
   state: ControllerState;
@@ -68,7 +80,11 @@ export interface GamepadSnapshot {
   lastPacketHex: string;
 }
 
-/** Normalize a raw stick axis (-1..1) with radial/scalar deadzone to -100..100. */
+export function isWebHidSupported(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.hid?.requestDevice === "function";
+}
+
+/** Normalize a raw stick axis (-1..1) with deadzone to -100..100. */
 export function normalizeAxis(raw: number, deadzone: number, invert = false): number {
   const v = invert ? -raw : raw;
   const clamped = Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
@@ -105,6 +121,84 @@ export function readGamepadState(pad: Gamepad, deadzone: number): ControllerStat
     ry: normalizeAxis(axes[3] ?? 0, deadzone, true),
     l2: normalizeTrigger(btns[6]?.value ?? 0),
     r2: normalizeTrigger(btns[7]?.value ?? 0),
+    buttons: mask,
+  };
+}
+
+/**
+ * Parse a Sony PS5 DualSense WebHID input report into ControllerState.
+ * Supports all three DualSense input report formats (report ID stripped by WebHID):
+ *  - USB 0x01 (63 bytes): axes 0..3, L2=4, R2=5, seq=6, buttons0=7, buttons1=8
+ *  - Bluetooth compact 0x01 (9 bytes): axes 0..3, buttons0=4, buttons1=5, L2=7, R2=8
+ *  - Bluetooth extended 0x31 (77 bytes): hdr=0, axes 1..4, L2=5, R2=6, seq=7, buttons0=8, buttons1=9
+ */
+export function parseDualSenseHidReport(reportId: number, data: DataView, deadzone: number): ControllerState | null {
+  let lxB: number, lyB: number, rxB: number, ryB: number, l2B: number, r2B: number, b0: number, b1: number;
+
+  if (reportId === 0x01 && data.byteLength >= 10) {
+    lxB = data.getUint8(0);
+    lyB = data.getUint8(1);
+    rxB = data.getUint8(2);
+    ryB = data.getUint8(3);
+    l2B = data.getUint8(4);
+    r2B = data.getUint8(5);
+    b0 = data.getUint8(7);
+    b1 = data.getUint8(8);
+  } else if (reportId === 0x01 && data.byteLength === 9) {
+    lxB = data.getUint8(0);
+    lyB = data.getUint8(1);
+    rxB = data.getUint8(2);
+    ryB = data.getUint8(3);
+    b0 = data.getUint8(4);
+    b1 = data.getUint8(5);
+    l2B = data.getUint8(7);
+    r2B = data.getUint8(8);
+  } else if (reportId === 0x31 && data.byteLength >= 11) {
+    lxB = data.getUint8(1);
+    lyB = data.getUint8(2);
+    rxB = data.getUint8(3);
+    ryB = data.getUint8(4);
+    l2B = data.getUint8(5);
+    r2B = data.getUint8(6);
+    b0 = data.getUint8(8);
+    b1 = data.getUint8(9);
+  } else {
+    return null;
+  }
+
+  const stick = (u8: number) => (u8 - 128) / 127.5;
+  let mask = 0;
+
+  // D-pad hat switch in lower 4 bits of b0 (0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW, 8+=neutral)
+  const dpad = b0 & 0x0f;
+  if (dpad === 0 || dpad === 1 || dpad === 7) mask |= BTN.UP;
+  if (dpad === 1 || dpad === 2 || dpad === 3) mask |= BTN.RIGHT;
+  if (dpad === 3 || dpad === 4 || dpad === 5) mask |= BTN.DOWN;
+  if (dpad === 5 || dpad === 6 || dpad === 7) mask |= BTN.LEFT;
+
+  // Face buttons in upper 4 bits of b0
+  if (b0 & 0x10) mask |= BTN.SQUARE;
+  if (b0 & 0x20) mask |= BTN.CROSS;
+  if (b0 & 0x40) mask |= BTN.CIRCLE;
+  if (b0 & 0x80) mask |= BTN.TRIANGLE;
+
+  // Bumpers, triggers, menu, stick clicks in b1
+  if (b1 & 0x01) mask |= BTN.L1;
+  if (b1 & 0x02) mask |= BTN.R1;
+  if ((b1 & 0x04) || l2B > 128) mask |= BTN.L2;
+  if ((b1 & 0x08) || r2B > 128) mask |= BTN.R2;
+  if (b1 & 0x10) mask |= BTN.CREATE;
+  if (b1 & 0x20) mask |= BTN.OPTIONS;
+  if (b1 & 0x40) mask |= BTN.L3;
+  if (b1 & 0x80) mask |= BTN.R3;
+
+  return {
+    lx: normalizeAxis(stick(lxB), deadzone, false),
+    ly: normalizeAxis(stick(lyB), deadzone, true), // 0 is up -> +100
+    rx: normalizeAxis(stick(rxB), deadzone, false),
+    ry: normalizeAxis(stick(ryB), deadzone, true),
+    l2: normalizeTrigger(l2B / 255),
+    r2: normalizeTrigger(r2B / 255),
     buttons: mask,
   };
 }
@@ -159,8 +253,8 @@ const HEARTBEAT_INTERVAL_MS = 250; // keeps hub deadman watchdog alive
 export type TunnelSink = (packet: Uint8Array) => void;
 
 /**
- * Polls physical PS5 DualSense / standard gamepads (plus optional keyboard or
- * virtual-pad test input) and relays 10-byte packets to registered sinks:
+ * Reads physical PS5 DualSense controllers (via WebHID or W3C Web Gamepad API)
+ * plus optional keyboard/mouse virtual pad input, and relays 10-byte packets to:
  *  - active 3D simulator (SimHub)
  *  - connected physical SPIKE Prime 3 hub (when relayToHub is enabled and hub program is running)
  */
@@ -175,9 +269,16 @@ export class GamepadRelay {
   private virtualState: ControllerState = { ...NEUTRAL_STATE };
   private keys = new Set<string>();
   private keyListenerAttached = false;
+  private hidDevice: HIDDevice | null = null;
+  private hidState: ControllerState | null = null;
+  private hidHasReport = false;
+  private hidAutoChecked = false;
+  private gamepadListenerAttached = false;
   private snap: GamepadSnapshot = {
     supported: typeof navigator !== "undefined" && typeof navigator.getGamepads === "function",
+    hidSupported: isWebHidSupported(),
     connected: false,
+    source: "none",
     isDualSense: false,
     padName: "",
     state: NEUTRAL_STATE,
@@ -194,7 +295,10 @@ export class GamepadRelay {
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
     this.activeConsumers += 1;
-    if (this.activeConsumers === 1) this.startLoop();
+    if (this.activeConsumers === 1) {
+      this.startLoop();
+      void this.tryAutoAttachHid();
+    }
     return () => {
       this.listeners.delete(fn);
       this.activeConsumers = Math.max(0, this.activeConsumers - 1);
@@ -206,12 +310,66 @@ export class GamepadRelay {
   attachSimSink(sink: TunnelSink): () => void {
     this.simSinks.add(sink);
     this.startLoop();
-    // Immediately send current state so a freshly started program sees current sticks
     sink(encodeControllerPacket(this.snap.state));
     return () => {
       this.simSinks.delete(sink);
       if (this.activeConsumers === 0 && this.simSinks.size === 0) this.stopLoop();
     };
+  }
+
+  /**
+   * Explicitly connect a PS5 DualSense controller.
+   * Uses Chrome/Edge WebHID device picker when available (works immediately over
+   * USB-C or Bluetooth without waiting for a button press), and falls back to
+   * checking the W3C Web Gamepad API.
+   */
+  async connectDualSense(): Promise<{ source: "hid" | "gamepad"; name: string }> {
+    // 1. Prefer Web Gamepad API if the browser already sees the controller (most reliable over macOS Bluetooth).
+    const existingPad = this.findGamepad();
+    if (existingPad) {
+      this.step(typeof performance !== "undefined" ? performance.now() : Date.now(), existingPad);
+      return { source: "gamepad", name: existingPad.id };
+    }
+    if (this.hidDevice?.opened && this.hidHasReport) {
+      return { source: "hid", name: this.hidDevice.productName || "DualSense Wireless Controller" };
+    }
+    // 2. Otherwise try Chrome/Edge WebHID picker (works directly over USB-C, and on Windows/Linux Bluetooth).
+    if (isWebHidSupported()) {
+      const devices = await navigator.hid!.requestDevice({ filters: DUALSENSE_HID_FILTERS });
+      if (devices.length > 0) {
+        await this.attachHidDevice(devices[0]);
+        // Wait briefly to see if either WebHID or Web Gamepad starts delivering reports.
+        await new Promise(r => setTimeout(r, 120));
+        const padAfter = this.findGamepad();
+        if (padAfter) {
+          this.step(typeof performance !== "undefined" ? performance.now() : Date.now(), padAfter);
+          return { source: "gamepad", name: padAfter.id };
+        }
+        return { source: "hid", name: devices[0].productName || "DualSense Wireless Controller" };
+      }
+      const padFallback = this.findGamepad();
+      if (padFallback) {
+        this.step(typeof performance !== "undefined" ? performance.now() : Date.now(), padFallback);
+        return { source: "gamepad", name: padFallback.id };
+      }
+      throw new Error("No controller selected. If paired via macOS Bluetooth, just press ✕ or PS on the controller (or plug in USB-C).");
+    }
+    throw new Error("Pair your PS5 DualSense in Bluetooth settings (or plug in USB-C), then press ✕ or PS on the controller.");
+  }
+
+  async disconnectDualSense(): Promise<void> {
+    const dev = this.hidDevice;
+    this.detachHidDevice();
+    if (dev?.opened) {
+      try { await dev.close(); } catch { /* ignore */ }
+    }
+    // Immediately send a neutral stop packet if anything is listening
+    const neutral = encodeControllerPacket(NEUTRAL_STATE);
+    this.simSinks.forEach(s => s(neutral));
+    if (this.snap.relayToHub && spikeHub.getSnapshot().programRunning) {
+      spikeHub.sendTunnel(neutral);
+    }
+    this.step(typeof performance !== "undefined" ? performance.now() : Date.now());
   }
 
   setDeadzone(dz: number) {
@@ -222,7 +380,6 @@ export class GamepadRelay {
 
   setRelayToHub(on: boolean) {
     if (!on && this.snap.relayToHub) {
-      // Send a neutral stop frame before pausing so the robot halts immediately
       spikeHub.sendTunnel(encodeControllerPacket(NEUTRAL_STATE));
     }
     this.patch({ relayToHub: on });
@@ -266,18 +423,31 @@ export class GamepadRelay {
 
   /** Testable single-tick evaluation at timestamp `nowMs`. */
   step(nowMs: number, injectedPad?: Gamepad | null) {
+    // Prefer Web Gamepad API when available (macOS Bluetooth often silences WebHID inputreports).
     const pad = injectedPad !== undefined ? injectedPad : this.findGamepad();
-    const connected = !!pad;
-    const isDS = pad ? isDualSenseId(pad.id) : false;
-    const padName = pad?.id ?? "";
+    const hasHid = !pad && !!this.hidDevice?.opened && this.hidHasReport && this.hidState !== null;
 
-    let nextState: ControllerState;
+    let source: ControllerSource = "none";
+    let connected = false;
+    let isDS = false;
+    let padName = "";
+    let nextState: ControllerState = NEUTRAL_STATE;
+
     if (pad) {
+      source = "gamepad";
+      connected = true;
+      isDS = isDualSenseId(pad.id);
+      padName = pad.id;
       nextState = readGamepadState(pad, this.snap.deadzone);
+    } else if (hasHid && this.hidDevice && this.hidState) {
+      source = "hid";
+      connected = true;
+      isDS = true;
+      padName = this.hidDevice.productName || "DualSense Wireless Controller (WebHID)";
+      nextState = this.hidState;
     } else if (this.snap.virtualMode) {
+      source = "virtual";
       nextState = this.computeVirtualWithKeys();
-    } else {
-      nextState = NEUTRAL_STATE;
     }
 
     const changed = !statesEqual(nextState, this.lastSentState);
@@ -314,14 +484,61 @@ export class GamepadRelay {
 
     if (
       connected !== this.snap.connected
+      || source !== this.snap.source
       || padName !== this.snap.padName
       || !statesEqual(nextState, this.snap.state)
       || hz !== this.snap.hz
       || packetsSent !== this.snap.packetsSent
       || lastPacketHex !== this.snap.lastPacketHex
     ) {
-      this.patch({ connected, isDualSense: isDS, padName, state: nextState, hz, packetsSent, lastPacketHex });
+      this.patch({ connected, source, isDualSense: isDS, padName, state: nextState, hz, packetsSent, lastPacketHex });
     }
+  }
+
+  private onHidReport = (ev: HIDInputReportEvent) => {
+    const parsed = parseDualSenseHidReport(ev.reportId, ev.data, this.snap.deadzone);
+    if (parsed) {
+      this.hidHasReport = true;
+      this.hidState = parsed;
+    }
+  };
+
+  private onHidDisconnect = (ev: HIDConnectionEvent) => {
+    if (ev.device !== this.hidDevice) return;
+    this.detachHidDevice();
+    this.step(typeof performance !== "undefined" ? performance.now() : Date.now());
+  };
+
+  private async attachHidDevice(device: HIDDevice) {
+    if (this.hidDevice && this.hidDevice !== device) this.detachHidDevice();
+    if (!device.opened) await device.open();
+    this.hidDevice = device;
+    this.hidState = null;
+    this.hidHasReport = false;
+    device.addEventListener("inputreport", this.onHidReport);
+    navigator.hid?.addEventListener("disconnect", this.onHidDisconnect);
+  }
+
+  private detachHidDevice() {
+    if (this.hidDevice) {
+      this.hidDevice.removeEventListener("inputreport", this.onHidReport);
+      this.hidDevice = null;
+    }
+    this.hidState = null;
+    this.hidHasReport = false;
+    if (typeof navigator !== "undefined") {
+      navigator.hid?.removeEventListener("disconnect", this.onHidDisconnect);
+    }
+  }
+
+  private async tryAutoAttachHid() {
+    if (this.hidAutoChecked || this.hidDevice || !isWebHidSupported()) return;
+    this.hidAutoChecked = true;
+    try {
+      const devices = await navigator.hid!.getDevices();
+      const ds = devices.find(d => d.vendorId === SONY_VENDOR_ID && (d.productId === DUALSENSE_PRODUCT_ID || d.productId === DUALSENSE_EDGE_PRODUCT_ID));
+      if (ds) await this.attachHidDevice(ds);
+    } catch { /* ignore */ }
   }
 
   private computeVirtualWithKeys(): ControllerState {
@@ -353,8 +570,17 @@ export class GamepadRelay {
     return fallback;
   }
 
+  private onGamepadEvent = () => {
+    this.step(typeof performance !== "undefined" ? performance.now() : Date.now());
+  };
+
   private startLoop() {
     if (this.snap.virtualMode) this.attachKeyboard();
+    if (!this.gamepadListenerAttached && typeof window !== "undefined") {
+      this.gamepadListenerAttached = true;
+      window.addEventListener("gamepadconnected", this.onGamepadEvent);
+      window.addEventListener("gamepaddisconnected", this.onGamepadEvent);
+    }
     if (this.raf || typeof requestAnimationFrame === "undefined") return;
     const tick = (now: number) => {
       this.step(now);
@@ -367,6 +593,11 @@ export class GamepadRelay {
     if (this.raf && typeof cancelAnimationFrame !== "undefined") {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
+    }
+    if (this.gamepadListenerAttached && typeof window !== "undefined") {
+      this.gamepadListenerAttached = false;
+      window.removeEventListener("gamepadconnected", this.onGamepadEvent);
+      window.removeEventListener("gamepaddisconnected", this.onGamepadEvent);
     }
     this.keys.clear();
     this.detachKeyboard();

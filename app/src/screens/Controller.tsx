@@ -1,13 +1,12 @@
 /**
  * PS5 DualSense Controller & SPIKE Prime 3 Hub Relay screen (#/controller).
  *
- * Connects a PS5 DualSense (or standard gamepad) to the browser via the Web
- * Gamepad API, visualizes live axes/triggers/buttons, and relays compact
- * 10-byte packets over BLE/USB TunnelMessage (0x32) to a running SPIKE hub
- * program—plus one-click RC presets for real hubs and the 3D simulator.
+ * Provides explicit WebHID + Web Gamepad connection for PS5 DualSense, a clear
+ * step-by-step pairing guide, live stick/trigger/button visual, explicit hub
+ * slot selection, and one-click RC presets for real hubs and the 3D simulator.
  */
 import { DualSensePad } from "../components/DualSensePad";
-import { DeployToHubButton, HubConnectPill } from "../components/HubBar";
+import { HubConnectPill, PS5SetupGuide, triggerConnectPS5 } from "../components/HubBar";
 import { Split } from "../components/Split";
 import { toast } from "../components/Toasts";
 import { Icon, StopIcon } from "../components/ui";
@@ -41,53 +40,66 @@ export function Controller() {
       </header>
 
       <div className="content">
-        <Split id="controller" side="start" initial={500} min={340} max={740}>
-          {/* Left pane: PS5 DualSense live visual & packet inspector */}
+        <Split id="controller" side="start" initial={510} min={340} max={760}>
+          {/* Left pane: PS5 DualSense connect button, pairing guide, live visual & packet inspector */}
           <section className="pane bordered-r ctrl-pane" aria-label="PS5 Controller">
             <div className="ctrl-card">
               <div className="ctrl-card-head">
                 <div>
-                  <div className="eyebrow">Input device</div>
+                  <div className="eyebrow">Input controller</div>
                   <h1 className="h1p" style={{ marginTop: 2 }}>
                     {pad.connected ? (pad.isDualSense ? "PS5 DualSense" : "Gamepad connected") : "PS5 DualSense"}
                   </h1>
                 </div>
-                <span className={"status-pill"} style={{
+                <span className="status-pill" style={{
                   background: pad.connected ? "var(--blue-bg)" : pad.virtualMode ? "var(--amber-bg)" : "var(--fill)",
                   color: pad.connected ? "var(--blue-ink)" : pad.virtualMode ? "var(--amber-ink)" : "var(--text-2)",
                 }}>
                   <span className="dot" style={{ background: pad.connected ? "var(--blue)" : pad.virtualMode ? "var(--amber)" : "var(--faint)" }} />
-                  {pad.connected ? "Connected" : pad.virtualMode ? "Virtual test" : "Waiting…"}
+                  {pad.connected ? (pad.source === "hid" ? "Connected (WebHID)" : "Connected") : pad.virtualMode ? "Virtual test" : "Not connected"}
                 </span>
               </div>
 
-              {pad.connected ? (
-                <p className="muted small" style={{ wordBreak: "break-word" }}>{pad.padName}</p>
-              ) : (
-                <p className="body">
-                  Pair your PS5 DualSense via Bluetooth or plug it in with USB-C, then press any button to wake it.
-                  Or switch on virtual mode to drag sticks and test with <span className="kbd">WASD</span> / arrows.
-                </p>
-              )}
-
-              <div className="dualsense-stage">
-                <DualSensePad state={pad.state} connected={pad.connected} interactive={pad.virtualMode && !pad.connected} />
-              </div>
-
               <div className="ctrl-controls-row">
+                {!pad.connected ? (
+                  <button type="button" className="btn primary" onClick={() => void triggerConnectPS5()}>
+                    <Icon name="gamepad" size={14} />Connect PS5 controller
+                  </button>
+                ) : (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    {pad.source === "hid" && (
+                      <button type="button" className="btn" onClick={() => { void gamepadRelay.disconnectDualSense(); toast("PS5 controller disconnected."); }}>
+                        Disconnect PS5
+                      </button>
+                    )}
+                    {pad.source === "gamepad" && (
+                      <button type="button" className="btn" onClick={() => gamepadRelay.rumble(140, 0.3, 0.5)}>
+                        Test rumble
+                      </button>
+                    )}
+                  </div>
+                )}
                 <label className="checkline" style={{ fontSize: 12.5 }}>
                   <input
                     type="checkbox"
                     checked={pad.virtualMode}
                     onChange={e => gamepadRelay.setVirtualMode(e.target.checked)}
                   />
-                  <span>Virtual / keyboard test mode</span>
+                  <span>Virtual / keyboard test</span>
                 </label>
-                {pad.connected && (
-                  <button type="button" className="btn" onClick={() => gamepadRelay.rumble(140, 0.3, 0.5)}>
-                    Test rumble
-                  </button>
-                )}
+              </div>
+
+              {pad.connected && (
+                <p className="muted small" style={{ wordBreak: "break-word" }}>{pad.padName}</p>
+              )}
+
+              <details className="ps5-guide-box" open={!pad.connected}>
+                <summary>How to connect a PS5 DualSense controller</summary>
+                <PS5SetupGuide />
+              </details>
+
+              <div className="dualsense-stage">
+                <DualSensePad state={pad.state} connected={pad.connected} interactive={pad.virtualMode && !pad.connected} />
               </div>
 
               <label className="ctrl-slider-row">
@@ -127,7 +139,7 @@ export function Controller() {
             </div>
           </section>
 
-          {/* Right pane: Hub relay status, RC starter presets & hub console */}
+          {/* Right pane: Hub relay status, explicit slot picker, RC starter presets & hub console */}
           <section className="pane ctrl-pane" aria-label="SPIKE Hub Relay and RC Presets">
             <div className="ctrl-card">
               <div className="ctrl-card-head">
@@ -142,7 +154,7 @@ export function Controller() {
                   color: relayLive ? "#0e6453" : connectedHub ? "var(--blue-ink)" : "var(--text-2)",
                 }}>
                   <span className="dot" style={{ background: relayLive ? "var(--teal)" : connectedHub ? "var(--blue)" : "var(--faint)" }} />
-                  {relayLive ? "Relaying live" : hub.state === "uploading" ? `Uploading ${Math.round(hub.uploadProgress * 100)}%` : connectedHub ? "Connected (idle)" : "Disconnected"}
+                  {relayLive ? `Relaying · Slot ${hub.slot}` : hub.state === "uploading" ? `Uploading Slot ${hub.slot} · ${Math.round(hub.uploadProgress * 100)}%` : connectedHub ? "Connected (idle)" : "Disconnected"}
                 </span>
               </div>
 
@@ -152,7 +164,7 @@ export function Controller() {
                     type="button"
                     className="btn primary"
                     disabled={!isBluetoothSupported() || hub.state === "connecting"}
-                    onClick={() => void spikeHub.connect("ble").then(() => toast("Hub connected."), e => { const m = String(e.message ?? e); if (!/cancelled/i.test(m)) toast(m, { bad: true }); })}
+                    onClick={() => void spikeHub.connect("ble").then(() => toast(`Hub connected (Slot ${spikeHub.getSnapshot().slot}).`), e => { const m = String(e.message ?? e); if (!/cancelled/i.test(m)) toast(m, { bad: true }); })}
                   >
                     <Icon name="bluetooth" size={14} />Connect over Bluetooth
                   </button>
@@ -160,7 +172,7 @@ export function Controller() {
                     type="button"
                     className="btn"
                     disabled={!isSerialSupported() || hub.state === "connecting"}
-                    onClick={() => void spikeHub.connect("usb").then(() => toast("Hub connected over USB."), e => { const m = String(e.message ?? e); if (!/cancelled/i.test(m)) toast(m, { bad: true }); })}
+                    onClick={() => void spikeHub.connect("usb").then(() => toast(`Hub connected over USB (Slot ${spikeHub.getSnapshot().slot}).`), e => { const m = String(e.message ?? e); if (!/cancelled/i.test(m)) toast(m, { bad: true }); })}
                   >
                     <Icon name="usb" size={14} />Connect over USB
                   </button>
@@ -177,15 +189,15 @@ export function Controller() {
                       <b>Relay controller to hub</b>
                       <small>
                         {hub.programRunning
-                          ? `Streaming 10-byte frames at up to 20 Hz via TunnelMessage (0x32). Sent: ${hub.tunnelTxCount}.`
-                          : "Start an RC program on the hub first—frames only stream while a program is running."}
+                          ? `Streaming 10-byte frames at up to 20 Hz to Slot ${hub.slot} via TunnelMessage (0x32). Sent: ${hub.tunnelTxCount}.`
+                          : "Start an RC program from the Code editor first—frames only stream while a program is running."}
                       </small>
                     </span>
                   </label>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                     {hub.programRunning && (
                       <button type="button" className="btn" onClick={() => void spikeHub.stopProgram()}>
-                        <StopIcon size={11} />Stop hub
+                        <StopIcon size={11} />Stop Slot {hub.slot}
                       </button>
                     )}
                     <button type="button" className="btn" onClick={() => void spikeHub.disconnect()}>Disconnect</button>
@@ -206,37 +218,20 @@ export function Controller() {
 
             <div className="ctrl-card">
               <div>
-                <div className="eyebrow">One-click remote control</div>
-                <div className="h2" style={{ marginTop: 2 }}>RC starter programs</div>
-                <p className="muted small" style={{ marginTop: 3 }}>
-                  Each program uses <code className="mono">hub.config["module_tunnel"]</code>, so the same Python runs in the 3D simulator and on your real SPIKE Prime 3 hub.
-                </p>
+                <div className="eyebrow">RC starter programs</div>
+                <div className="h2" style={{ marginTop: 2 }}>Open a remote-control project</div>
               </div>
 
               <div className="ctrl-presets">
                 {RC_TEMPLATES.map(tpl => (
-                  <div key={tpl.id} className="ctrl-preset">
-                    <div className="ctrl-preset-top">
-                      <b>{tpl.title}</b>
-                      <p className="muted small">{tpl.subtitle}</p>
+                  <a key={tpl.id} className="linkcard" href={tpl.programRoute}>
+                    <span className="icontile"><Icon name="program" size={16} /></span>
+                    <div>
+                      <b style={{ display: "block", fontWeight: 500 }}>{tpl.title}</b>
+                      <span className="note">{tpl.subtitle}</span>
                     </div>
-                    <ul className="ctrl-map">
-                      {tpl.controls.map(([k, v]) => (
-                        <li key={k}><span className="tag-mono">{k}</span><span>{v}</span></li>
-                      ))}
-                    </ul>
-                    <div className="ctrl-preset-actions">
-                      <DeployToHubButton
-                        code={tpl.code}
-                        label="Deploy & drive"
-                        variant="primary"
-                        onDeployed={() => gamepadRelay.setRelayToHub(true)}
-                      />
-                      <a className="btn tool" href={tpl.programRoute}>
-                        <Icon name="program" size={14} />Try in simulator
-                      </a>
-                    </div>
-                  </div>
+                    <Icon name="arrow" size={15} />
+                  </a>
                 ))}
               </div>
             </div>

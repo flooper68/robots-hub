@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
 import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
 import { DualSensePad } from "../components/DualSensePad";
-import { DeployToHubButton, HubConnectPill } from "../components/HubBar";
+import { ControllerConnectPill, DeployToHubButton, HubConnectPill, triggerConnectPS5 } from "../components/HubBar";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
 import { LiveGraph } from "../components/Graph";
 import { LiveNotes, LiveScore } from "../components/Score";
@@ -103,7 +103,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
   const [status, setStatus] = useState<Status>("ready");
   const [rows, setRows] = useState<Row[]>([]);
   const [speed, setSpeed] = useStore<"1" | "2">("simSpeed", "1");
-  const [tab, setTab] = useState<"tune" | "ref" | "ctrl" | "hints">(initialTab ?? (program.mistakes ? "hints" : "tune"));
+  const [tab, setTab] = useState<"tune" | "ref" | "ctrl" | "hints">(initialTab ?? (program.mistakes ? "hints" : program.code.includes("module_tunnel") ? "ctrl" : "tune"));
   const [hints, setHints] = useState<number[]>(() => program.mistakes?.map(() => 0) ?? []); // how much of each is open
   const [out, setOut] = useState<"console" | "ports">("console");
   const [portSource, setPortSource] = useState<"sim" | "hub">("sim");
@@ -267,9 +267,10 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
           <button className="btn tool" onClick={stop} disabled={!running}><StopIcon />Stop</button>
           <button className="btn ghost tool" onClick={reset}><Icon name="reset" />Reset world</button>
           <span className="vdiv" style={{ alignSelf: "center" }} />
-          <DeployToHubButton code={code} variant="accent" />
+          <DeployToHubButton code={code} label="Deploy" variant="accent" />
         </div>
         <div>
+          <ControllerConnectPill compact />
           <HubConnectPill compact />
           <span className="status-pill" role="status" style={{ background: pill[1], color: pill[2] }}>{status === "loading" ? <GearWait /> : <span className="dot" style={{ background: pill[3] }} />}{pill[0]}</span>
           <Seg label="Simulation speed" value={speed} onChange={setSpeed} options={[["1", "1×"], ["2", "2×"]]} />
@@ -308,16 +309,21 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
                 </div>
                 <div className="code-ctrl-info">
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <b style={{ fontWeight: 500 }}>{pad.connected ? (pad.isDualSense ? "PS5 DualSense" : "Gamepad") : pad.virtualMode ? "Virtual pad" : "No controller detected"}</b>
+                    <b style={{ fontWeight: 500 }}>{pad.connected ? (pad.isDualSense ? "PS5 DualSense" : "Gamepad") : pad.virtualMode ? "Virtual pad" : "No controller connected"}</b>
                     <span className="tag-mono">{pad.hz} Hz</span>
-                    <a className="linkbtn" style={{ marginLeft: "auto" }} href="#/controller">Full setup →</a>
+                    <a className="linkbtn" style={{ marginLeft: "auto" }} href="#/controller">Setup guide →</a>
                   </div>
                   <span className="muted" style={{ fontSize: 12 }}>
                     {pad.connected
                       ? `Sticks (${pad.state.lx}, ${pad.state.ly}) · (${pad.state.rx}, ${pad.state.ry}) · Triggers L2 ${pad.state.l2}% / R2 ${pad.state.r2}%`
-                      : "Press any button on your PS5 controller, or turn on virtual test mode to drag sticks or use WASD / arrows."}
+                      : "Pair via Bluetooth (Create + PS) or USB-C, then click Connect PS5 controller or press any button."}
                   </span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    {!pad.connected && (
+                      <button type="button" className="btn primary" onClick={() => void triggerConnectPS5()}>
+                        <Icon name="gamepad" size={13} />Connect PS5
+                      </button>
+                    )}
                     <label className="checkline" style={{ fontSize: 12 }}>
                       <input type="checkbox" checked={pad.virtualMode} onChange={e => gamepadRelay.setVirtualMode(e.target.checked)} />
                       <span>Virtual / keyboard test</span>

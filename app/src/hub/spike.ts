@@ -273,6 +273,39 @@ export class SpikeHubClient {
     }
   }
 
+  /** Start whatever program is already stored in `slot` without re-uploading. */
+  async startProgram(slot = this.snap.slot): Promise<void> {
+    if (!this.transport) throw new Error("Not connected to a hub.");
+    const targetSlot = clampSlot(slot);
+    if (targetSlot !== this.snap.slot) this.setSlot(targetSlot);
+    if (this.snap.programRunning) {
+      await this.stopProgram(targetSlot);
+    }
+    this.stoppedDuringStart = false;
+    try {
+      const flowRes = await this.request(encodeProgramFlowRequest(false, targetSlot), MSG.PROGRAM_FLOW_RESPONSE);
+      if (flowRes.id !== MSG.PROGRAM_FLOW_RESPONSE || !flowRes.success) {
+        throw new Error(`Could not start slot ${targetSlot}. Make sure a program is deployed there.`);
+      }
+      const stillRunning = !this.stoppedDuringStart && !!this.transport;
+      this.patch({
+        state: !this.transport ? "disconnected" : stillRunning ? "running" : "connected",
+        programRunning: stillRunning,
+        lastError: null,
+      });
+      this.log("info", stillRunning ? `Started hub program (slot ${targetSlot})` : `Program finished immediately (slot ${targetSlot})`);
+    } catch (err) {
+      const msg = readableError(err);
+      this.patch({
+        state: this.transport ? "connected" : "disconnected",
+        programRunning: false,
+        lastError: msg,
+      });
+      this.log("error", msg);
+      throw new Error(msg);
+    }
+  }
+
   /** Stop the currently running program on the hub. */
   async stopProgram(slot = this.snap.slot): Promise<void> {
     if (!this.transport) return;

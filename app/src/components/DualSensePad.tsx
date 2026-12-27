@@ -131,12 +131,31 @@ export function DualSensePad({
       <path d="M165 72 L172 117" stroke={lightbarColor} strokeWidth="2.8" strokeLinecap="round" />
       <path d="M275 72 L268 117" stroke={lightbarColor} strokeWidth="2.8" strokeLinecap="round" />
       <text x="220" y="99" textAnchor="middle" fontSize="10" fontWeight="600" fill="#6e727a">
-        {connected ? "DUALSENSE" : interactive ? "VIRTUAL PAD" : "PS5 RELAY"}
+        {connected ? "DUALSENSE" : interactive ? "VIRTUAL PAD" : "TOUCHPAD"}
       </text>
 
-      {/* Create & Options */}
+      {/* Create (Share) & Options — highlight Create + PS with pairing callouts when waiting */}
       <g {...bindBtn(BTN.CREATE)}>
-        <rect x="142" y="74" width="8" height="16" rx="4" fill={activeFill(on(BTN.CREATE))} stroke={activeStroke(on(BTN.CREATE))} strokeWidth="1.3" />
+        {!connected && !interactive && !compact && (
+          <circle cx="146" cy="82" r="14" fill="#eaf1fb" stroke="#2569c2" strokeWidth="1.5" strokeDasharray="3 2.5" />
+        )}
+        <rect
+          x="142"
+          y="74"
+          width="8"
+          height="16"
+          rx="4"
+          fill={!connected && !interactive ? "#2569c2" : activeFill(on(BTN.CREATE))}
+          stroke={!connected && !interactive ? "#1d4f94" : activeStroke(on(BTN.CREATE))}
+          strokeWidth="1.3"
+        />
+        {!connected && !interactive && !compact && (
+          <>
+            <path d="M146 68 L146 28 L164 28" fill="none" stroke="#2569c2" strokeWidth="1.3" />
+            <text x="169" y="25" fontSize="10" fontWeight="700" fill="#1d4f94">1. Hold Create</text>
+            <text x="169" y="37" fontSize="9" fill="#5f636b">(left of touchpad)</text>
+          </>
+        )}
       </g>
       <g {...bindBtn(BTN.OPTIONS)}>
         <rect x="290" y="74" width="8" height="16" rx="4" fill={activeFill(on(BTN.OPTIONS))} stroke={activeStroke(on(BTN.OPTIONS))} strokeWidth="1.3" />
@@ -204,8 +223,25 @@ export function DualSensePad({
       </g>
 
       {/* Center PS button */}
-      <circle cx="220" cy="158" r="8" fill={connected ? "#eaf1fb" : "#fff"} stroke={connected ? "#2569c2" : "#c9ccd2"} strokeWidth="1.4" />
-      <circle cx="220" cy="158" r="3" fill={connected ? "#2569c2" : "#a3a7ae"} />
+      {!connected && !interactive && !compact && (
+        <circle cx="220" cy="158" r="15" fill="#eaf1fb" stroke="#2569c2" strokeWidth="1.5" strokeDasharray="3 2.5" />
+      )}
+      <circle
+        cx="220"
+        cy="158"
+        r="9"
+        fill={!connected && !interactive ? "#2569c2" : connected ? "#eaf1fb" : "#fff"}
+        stroke={!connected && !interactive ? "#1d4f94" : connected ? "#2569c2" : "#c9ccd2"}
+        strokeWidth="1.5"
+      />
+      <text x="220" y="161" textAnchor="middle" fontSize="7.5" fontWeight="700" fill={!connected && !interactive ? "#fff" : connected ? "#1d4f94" : "#6e727a"}>PS</text>
+      {!connected && !interactive && !compact && (
+        <>
+          <path d="M220 173 L220 218" fill="none" stroke="#2569c2" strokeWidth="1.3" />
+          <text x="220" y="232" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#1d4f94">2. + Hold PS (3–5 sec, controller off first)</text>
+          <text x="220" y="246" textAnchor="middle" fontSize="9.5" fill="#5f636b">Lightbar flashes double-blue → pair in Bluetooth</text>
+        </>
+      )}
     </svg>
   );
 }
