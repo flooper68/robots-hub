@@ -3,10 +3,14 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Split } from "../components/Split";
 import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
+import { DualSensePad } from "../components/DualSensePad";
+import { DeployToHubButton, HubConnectPill } from "../components/HubBar";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
 import { LiveGraph } from "../components/Graph";
 import { LiveNotes, LiveScore } from "../components/Score";
 import { TileButtons } from "../components/TileButtons";
+import { gamepadRelay, useGamepadRelay } from "../gamepad/dualsense";
+import { spikeHub, useSpikeHub } from "../hub/spike";
 import type { Mistake, ProgramDef, Project, V3 } from "../projects/types";
 import { ModelView, WorldTicker } from "../scene/ModelView";
 import { Stage } from "../scene/Stage";
@@ -88,7 +92,7 @@ export interface Bench { project: Project; step: number; camera: { pos: V3; targ
 const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT), camera: FORKLIFT.programCamera ?? programCamera(FORKLIFT), atStart: true, props: true, back: { href: "#/program", label: "Program" } });
 
 /** Full-screen Python editor next to the 3D simulator. */
-export function Code({ program, bench = robotBench() }: { program: ProgramDef; bench?: Bench }) {
+export function Code({ program, bench = robotBench(), initialTab }: { program: ProgramDef; bench?: Bench; initialTab?: "tune" | "ref" | "ctrl" | "hints" }) {
   const { project } = bench;
   const { LIFT_PORT, SENSOR_PORT } = portsOf(project, bench.step);
   const world = useMemo(() => new World(project, bench.step, { atStart: bench.atStart }), [project, bench.step, bench.atStart]);
@@ -99,9 +103,10 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   const [status, setStatus] = useState<Status>("ready");
   const [rows, setRows] = useState<Row[]>([]);
   const [speed, setSpeed] = useStore<"1" | "2">("simSpeed", "1");
-  const [tab, setTab] = useState<"tune" | "ref" | "hints">(program.mistakes ? "hints" : "tune");
+  const [tab, setTab] = useState<"tune" | "ref" | "ctrl" | "hints">(initialTab ?? (program.mistakes ? "hints" : "tune"));
   const [hints, setHints] = useState<number[]>(() => program.mistakes?.map(() => 0) ?? []); // how much of each is open
   const [out, setOut] = useState<"console" | "ports">("console");
+  const [portSource, setPortSource] = useState<"sim" | "hub">("sim");
   const [sel, setSel] = useState<{ line: number; start: number } | null>(null);
   const [showTune, setShowTune] = useStore("code:showTune", true);
   const [showOut, setShowOut] = useStore("code:showOut", true);
@@ -109,6 +114,9 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
   const cancelled = useRef(false);
   const stats = useRef({ maxLift: 0, carried: false });
   const [errLine, setErrLine] = useState<{ line: number; message: string } | null>(null);
+  const hub = useSpikeHub();
+  const pad = useGamepadRelay();
+  const hubConnected = hub.state !== "disconnected" && hub.state !== "connecting";
   const running = status === "running" || status === "loading";
   const lines = code.split("\n");
   const origLines = program.code.split("\n");
@@ -116,6 +124,14 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
 
   const add = (text: string, mark: Row["mark"] = "info") => setRows(r => [...r.slice(-300), { t: world.hub.time, mark, text }]);
   useEffect(() => () => { cancelled.current = true; handle.current?.stop(); world.hub.onEvent = null; }, [world]);
+  useEffect(() => {
+    if (status !== "running") return;
+    return gamepadRelay.attachSimSink(pkt => world.hub.deliverTunnel(pkt));
+  }, [status, world]);
+  useEffect(() => spikeHub.onConsole(line => {
+    setRows(r => [...r.slice(-300), { t: world.hub.time, mark: "out", text: `[hub] ${line}` }]);
+  }), [world]);
+  useEffect(() => { if (!hubConnected && portSource === "hub") setPortSource("sim"); }, [hubConnected, portSource]);
 
   function describe(e: HubEvent) {
     switch (e.type) {
@@ -246,12 +262,15 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
           <span className="vdiv" />
           {!/^(m|plan)-/.test(program.id) && <span className="mono muted" style={{ fontSize: 12 }}>{program.id}</span>}<span style={{ fontWeight: 500 }}>{program.title}</span>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
           <button className="btn primary tool" onClick={run} disabled={running} style={{ paddingLeft: 10 }}><PlayIcon />{running ? "Running…" : "Run"}<span className="kbd-d">⌘↵</span></button>
           <button className="btn tool" onClick={stop} disabled={!running}><StopIcon />Stop</button>
           <button className="btn ghost tool" onClick={reset}><Icon name="reset" />Reset world</button>
+          <span className="vdiv" style={{ alignSelf: "center" }} />
+          <DeployToHubButton code={code} variant="accent" />
         </div>
         <div>
+          <HubConnectPill compact />
           <span className="status-pill" role="status" style={{ background: pill[1], color: pill[2] }}>{status === "loading" ? <GearWait /> : <span className="dot" style={{ background: pill[3] }} />}{pill[0]}</span>
           <Seg label="Simulation speed" value={speed} onChange={setSpeed} options={[["1", "1×"], ["2", "2×"]]} />
         </div>
@@ -276,10 +295,41 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <div className="panelhead" role="tablist">
               <button role="tab" aria-selected={tab === "tune"} onClick={() => setTab("tune")}>Tune</button>
               <button role="tab" aria-selected={tab === "ref"} onClick={() => setTab("ref")}>Reference</button>
+              <button role="tab" aria-selected={tab === "ctrl"} onClick={() => setTab("ctrl")}>
+                Controller{(pad.connected || pad.virtualMode) && <span className="dot" style={{ background: "var(--blue)", marginLeft: 6 }} />}
+              </button>
               {program.mistakes && <button role="tab" aria-selected={tab === "hints"} onClick={() => setTab("hints")}>Hints</button>}
               <button className="hide" onClick={() => setShowTune(false)} aria-label="Hide the tune panel" title="Hide"><Icon name="down" size={14} /></button>
             </div>
-            {tab === "hints" && program.mistakes ? <Hints mistakes={program.mistakes} open={hints} setOpen={setHints} /> : tab === "tune" ? (
+            {tab === "hints" && program.mistakes ? <Hints mistakes={program.mistakes} open={hints} setOpen={setHints} /> : tab === "ctrl" ? (
+              <div className="code-ctrl-panel">
+                <div className="code-ctrl-pad">
+                  <DualSensePad state={pad.state} connected={pad.connected} interactive={pad.virtualMode && !pad.connected} compact />
+                </div>
+                <div className="code-ctrl-info">
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <b style={{ fontWeight: 500 }}>{pad.connected ? (pad.isDualSense ? "PS5 DualSense" : "Gamepad") : pad.virtualMode ? "Virtual pad" : "No controller detected"}</b>
+                    <span className="tag-mono">{pad.hz} Hz</span>
+                    <a className="linkbtn" style={{ marginLeft: "auto" }} href="#/controller">Full setup →</a>
+                  </div>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {pad.connected
+                      ? `Sticks (${pad.state.lx}, ${pad.state.ly}) · (${pad.state.rx}, ${pad.state.ry}) · Triggers L2 ${pad.state.l2}% / R2 ${pad.state.r2}%`
+                      : "Press any button on your PS5 controller, or turn on virtual test mode to drag sticks or use WASD / arrows."}
+                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                    <label className="checkline" style={{ fontSize: 12 }}>
+                      <input type="checkbox" checked={pad.virtualMode} onChange={e => gamepadRelay.setVirtualMode(e.target.checked)} />
+                      <span>Virtual / keyboard test</span>
+                    </label>
+                    <label className="checkline" style={{ fontSize: 12 }}>
+                      <input type="checkbox" checked={pad.relayToHub} onChange={e => gamepadRelay.setRelayToHub(e.target.checked)} />
+                      <span>Relay to hub (0x32)</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            ) : tab === "tune" ? (
               tune && selTok ? (
                 <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
@@ -310,7 +360,7 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             )}
           </div>
           </Split>
-          {!showTune && <div className="showbar"><span>Tune · Reference{program.mistakes && " · Hints"}</span><button onClick={() => setShowTune(true)}><Icon name="up" size={12} /> Show</button></div>}
+          {!showTune && <div className="showbar"><span>Tune · Reference · Controller{program.mistakes && " · Hints"}</span><button onClick={() => setShowTune(true)}><Icon name="up" size={12} /> Show</button></div>}
         </section>
 
         <section style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }} aria-label="Simulator">
@@ -344,10 +394,15 @@ export function Code({ program, bench = robotBench() }: { program: ProgramDef; b
             <div className="panelhead" role="tablist">
               <button role="tab" aria-selected={out === "console"} onClick={() => setOut("console")}>Console <span className={"countbadge" + (warn ? " warn" : "")}>{warn || rows.length}</span></button>
               <button role="tab" aria-selected={out === "ports"} onClick={() => setOut("ports")}>Hub ports</button>
+              {out === "ports" && hubConnected && (
+                <div style={{ marginLeft: "auto", display: "flex", alignItems: "center" }}>
+                  <Seg label="Port telemetry source" value={portSource} onChange={setPortSource} options={[["sim", "Sim"], ["hub", "Real hub"]]} />
+                </div>
+              )}
               {out === "console" && <button className="linkbtn" style={{ marginLeft: "auto", alignSelf: "center", color: "var(--muted)" }} onClick={() => setRows([])}>Clear</button>}
-              <button className="hide" style={out === "console" ? { marginLeft: 6 } : undefined} onClick={() => setShowOut(false)} aria-label="Hide the console" title="Hide"><Icon name="down" size={14} /></button>
+              <button className="hide" style={out === "console" || (out === "ports" && hubConnected) ? { marginLeft: 6 } : undefined} onClick={() => setShowOut(false)} aria-label="Hide the console" title="Hide"><Icon name="down" size={14} /></button>
             </div>
-            {out === "console" ? <Console rows={rows} /> : <Ports world={world} project={project} lift={LIFT_PORT} sensor={SENSOR_PORT} />}
+            {out === "console" ? <Console rows={rows} /> : portSource === "hub" && hubConnected ? <RealHubPorts /> : <Ports world={world} project={project} lift={LIFT_PORT} sensor={SENSOR_PORT} />}
           </div>
           </Split>
           {!showOut && <div className="showbar"><span>Console <span className={"countbadge" + (warn ? " warn" : "")}>{warn || rows.length}</span> · Hub ports</span><button onClick={() => setShowOut(true)}><Icon name="up" size={12} /> Show</button></div>}
@@ -395,6 +450,7 @@ const REFERENCE: [string, string][] = [
   ["await runloop.sleep_ms(ms)", "Wait without stopping the motors."],
   ["linegraph.plot(color.RED, x, y)", "Put a point on the line of this colour in the app's line graph. First: from app import linegraph, then linegraph.show(False)."],
   ["light_matrix.write(text)", "Show text on the hub's 5×5 lights."],
+  ["hub.config[\"module_tunnel\"].callback(fn)", "Receive live 10-byte PS5 controller packets (TunnelMessage 0x32): unpack with struct.unpack(\"<BBbbbbBBH\", data[:10])."],
 ];
 
 function Console({ rows }: { rows: Row[] }) {
@@ -410,6 +466,27 @@ function Console({ rows }: { rows: Row[] }) {
           {r.mark === "out" || r.text.includes("\n") ? <pre>{r.text}</pre> : <span>{r.text}</span>}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Live readings from a connected physical SPIKE Prime 3 hub (DeviceNotification 0x3C). */
+function RealHubPorts() {
+  const hub = useSpikeHub();
+  return (
+    <div style={{ overflow: "auto" }}>
+      {(["A", "B", "C", "D", "E", "F"] as Port[]).map(p => {
+        const live = hub.ports[p];
+        const name = live ? live.kind[0].toUpperCase() + live.kind.slice(1) : "Not connected";
+        return (
+          <div key={p} className="portrow" style={!live ? { opacity: .5 } : undefined}>
+            <span className="portbadge">{p}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="dot" style={{ background: PORT_COLOR[p] ?? "#8A8E96" }} />{name}</span>
+            <Bar pct={live?.pct ?? 0} color={PORT_COLOR[p] ?? "#8A8E96"} />
+            <span className="mono" style={{ textAlign: "right", fontSize: 12 }}>{live?.summary ?? "—"}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }

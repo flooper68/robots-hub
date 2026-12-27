@@ -97,6 +97,10 @@ export class SimHub {
   listeners = new Set<() => void>();
   /** Called for each command the program gives (console messages). */
   onEvent: ((e: HubEvent) => void) | null = null;
+  /** Callback registered by a program via hub.config["module_tunnel"].callback(fn). */
+  private tunnelReceiver: ((bytes: Uint8Array) => void) | null = null;
+  /** Called when a program calls hub.config["module_tunnel"].send(bytes). */
+  onTunnelOut: ((bytes: Uint8Array) => void) | null = null;
   private timers: Timer[] = [];
   /** Whether a program has something going on: a motor on its way, or a wait. */
   get busy() { return this.timers.length > 0 || Object.values(this.motors).some(m => m.mode !== "idle"); }
@@ -331,8 +335,16 @@ export class SimHub {
     } catch { /* no audio */ }
   }
 
+  /** Register the active Python program's tunnel callback (`module_tunnel.callback`). */
+  setTunnelCallback(fn: ((bytes: Uint8Array) => void) | null) { this.tunnelReceiver = fn; }
+  /** Deliver an incoming tunnel message (e.g. PS5 controller packet) into the simulated hub program. */
+  deliverTunnel(bytes: Uint8Array) { this.tunnelReceiver?.(bytes); }
+  /** Called by the simulated program via `module_tunnel.send(bytes)`. */
+  emitTunnelOut(bytes: Uint8Array) { this.onTunnelOut?.(bytes); }
+
   stopAll() {
     this.hush();
+    this.tunnelReceiver = null;
     // when a program ends, the hub lets go of the motors that may turn freely
     for (const p of PORTS) { const m = this.motors[p]; if (m) { this.finish(m); if (this.devices.coasts?.(p)) m.told = false; } }
     this.timers = [];

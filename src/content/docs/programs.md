@@ -3,7 +3,7 @@ title: Write and run a program
 description: The editor, the hub modules that work here, and what each call really does.
 ---
 
-Programs are written in Python and run in the browser, on a simulated hub. The hub is the box with the computer in it. Its six ports, A to F, are the sockets for motors and sensors. The names are the same as on the real hub, so a program can be copied into a Python project in the hub's own coding app, LEGO® Education SPIKE™.
+Programs are written in Python and run in the browser, on a simulated hub. The hub is the box with the computer in it. Its six ports, A to F, are the sockets for motors and sensors. The names are the same as on the real hub, so you can [deploy a program directly to a SPIKE Prime 3 hub](#deploy-to-a-real-hub) over Bluetooth or USB with one button, or copy it into the hub's own coding app, LEGO® Education SPIKE™.
 
 ## A first program
 
@@ -81,6 +81,7 @@ A module is a group of commands that a program fetches with `import`. This is th
 | `motion_sensor.tilt_angles()` | Three angles of the hub, in tenths of a degree. Yaw is which way it faces, and is larger after a turn to the left. Pitch is larger when its front goes up, and roll when its left side goes up. |
 | `motion_sensor.reset_yaw(angle)` | Makes the way it faces now count as `angle`, also in tenths of a degree. |
 | `motion_sensor.stable()` | Always `True`. |
+| `hub.config["module_tunnel"]` | Bidirectional byte tunnel (`callback(fn)` and `send(bytes)`) used to receive live [PS5 controller relay](#ps5-controller-relay) packets in both the simulator and on a real SPIKE Prime 3 hub. |
 
 ### motor
 
@@ -169,3 +170,39 @@ Calls that end by themselves, such as `run_for_degrees`, also take `acceleration
 ## When something is wrong
 
 An error marks the line it came from. Using a motor or a sensor on an empty port gives `OSError: [Errno 19] ENODEV`, as on the hub: no device there. On the real robot, that usually means a cable is in the wrong port or not pushed in until it clicks.
+
+## Deploy to a real hub
+
+You can deploy any program straight to a physical **LEGO® Education SPIKE™ Prime** hub running stock SPIKE 3 firmware (no firmware flashing needed), using Chrome or Edge over HTTPS or `localhost`:
+
+1. Turn on the hub and press its Bluetooth button so the blue ring blinks (or plug it in with a USB cable).
+2. Open any robot's **Program** screen or the **Code** editor. Use the **Connect hub** menu in the header to pick a hub slot (`Slot 0` to `Slot 19`) or connect over Bluetooth / USB.
+3. Press **Deploy to hub**.
+
+Robots Hub connects over the official SPIKE Prime 3 BLE service (`0000fd02-0000-1000-8000-00805f9b34fb`) or USB serial (115200 baud), clears the chosen slot, uploads `program.py` with a 4-byte aligned CRC-32 check, and starts it immediately. Hub `print()` output streams into the console, and **Hub ports** can switch to **Real hub** to read live motor positions, sensors and battery level. Press **Stop hub** at any time to stop the running program.
+
+## PS5 controller relay
+
+Open [Controller & hub](/app/#/controller) from the sidebar (or the **Controller** tab inside the Code editor) to drive robots with a **PS5 DualSense** (or standard) game controller:
+
+1. Pair your PS5 DualSense controller with your computer over Bluetooth (hold **Create + PS** until the lightbar flashes) or connect it via USB-C, then press any button to wake it in the browser.
+2. Without a physical controller, turn on **Virtual / keyboard test mode** to drag the sticks with a mouse or drive with `WASD`, arrow keys, `Q`/`E`, and `Space`.
+3. Pick a ready-made RC starter (such as **Drive base RC** or **Steering car RC**) and press **Deploy & drive** to send it to your hub, or **Try in simulator** to drive the 3D robot on screen first.
+
+While a program is running on the hub and **Relay controller to hub** is enabled, the browser sends a compact 10-byte binary frame via SPIKE 3's **`TunnelMessage` (`0x32`)** at up to 20 Hz (plus a 250 ms heartbeat so hub programs can stop safely if the link drops). Frames are never sent while no program is running.
+
+Unpack the 10-byte packet in MicroPython with `struct.unpack("<BBbbbbBBH", data[:10])`:
+
+| Byte | Format | Field | Range |
+|---|---|---|---|
+| `0` | `B` | Magic byte | `0x47` (`'G'`) |
+| `1` | `B` | Version | `1` |
+| `2` | `b` | Left stick X (`lx`) | `−100` (left) to `+100` (right) |
+| `3` | `b` | Left stick Y (`ly`) | `−100` (down) to `+100` (up) |
+| `4` | `b` | Right stick X (`rx`) | `−100` (left) to `+100` (right) |
+| `5` | `b` | Right stick Y (`ry`) | `−100` (down) to `+100` (up) |
+| `6` | `B` | Left trigger (`l2`) | `0` to `100` |
+| `7` | `B` | Right trigger (`r2`) | `0` to `100` |
+| `8–9` | `H` | Button bitmask (`btns`) | Bits 0–15: ✕, ○, □, △, L1, R1, L2, R2, Create, Options, L3, R3, ↑, ↓, ←, → |
+
+The same `hub.config["module_tunnel"]` callback runs unchanged in both the browser 3D simulator and on a real SPIKE Prime 3 hub.
