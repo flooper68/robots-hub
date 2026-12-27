@@ -218,6 +218,12 @@ describe("SpikeHubClient end-to-end flow", () => {
     const stopPromise = client2.stopProgram(0);
     expect(client2.sendTunnel(Uint8Array.of(0x47, 1, 10, 10, 0, 0, 0, 0, 0, 0))).toBe(false);
     await stopPromise;
+    expect(client2.getSnapshot().programRunning).toBe(false);
+
+    // Restarting via startProgram runs the existing slot without re-uploading
+    await client2.startProgram(0);
+    expect(client2.getSnapshot().programRunning).toBe(true);
+    expect(client2.getSnapshot().state).toBe("running");
     await client2.disconnect();
   });
 });

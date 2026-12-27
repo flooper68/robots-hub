@@ -140,6 +140,104 @@ runloop.run(main())
 runloop.run(main())
 `,
     },
+    {
+      title: "Controller wipers", type: "Sandbox", goal: "Control the wipers live with a PS5 DualSense controller, in the simulator or on a real hub.",
+      desc: "Squeeze R2 (or push the left stick) for proportional speed, press ✕ for one wipe, □ for slow, △ for fast, and ○ to stop and park cleanly at zero.",
+      ideas: ["controller", "tunnel", "state"],
+      uses: [
+        { sig: "hub.config[\"module_tunnel\"].callback(fn)", desc: "receives live 10-byte PS5 controller packets" },
+        { sig: "struct.unpack(\"<BBbbbbBBH\", data[:10])", desc: "reads sticks (−100..100), triggers (0..100) and button bits" },
+      ],
+      code: `from hub import port, light_matrix
+import hub, motor, runloop, struct, time
+
+tunnel = hub.config["module_tunnel"]
+state = [0, 0, 0, 0, 0, 0, 0]   # lx, ly, rx, ry, l2, r2, btns
+last_rx = time.ticks_ms()
+
+def on_tunnel(data):
+    global last_rx
+    if len(data) >= 10 and data[0] == 0x47 and data[1] == 1:
+        _, _, lx, ly, rx, ry, l2, r2, btns = struct.unpack("<BBbbbbBBH", data[:10])
+        state[0], state[1], state[2], state[3] = lx, ly, rx, ry
+        state[4], state[5], state[6] = l2, r2, btns
+        last_rx = time.ticks_ms()
+
+tunnel.callback(on_tunnel)
+
+async def park():
+    await motor.run_to_absolute_position(port.A, 0, 220, direction=motor.CLOCKWISE)
+    motor.stop(port.A)
+    light_matrix.write("0")
+
+async def main():
+    print("PS5 Wipers ready: R2/L-stick=speed, X=1 wipe, Square=slow, Triangle=fast, Circle=park")
+    light_matrix.write("0")
+    mode = 0          # 0=off, 1=slow, 2=fast
+    prev_btns = 0
+    moving = False
+
+    while True:
+        # Stop safely if controller signal drops for > 600 ms
+        if time.ticks_diff(time.ticks_ms(), last_rx) > 600:
+            if moving:
+                motor.stop(port.A)
+                moving = False
+            await runloop.sleep_ms(50)
+            continue
+
+        lx, ly, rx, ry, l2, r2, btns = state
+        pressed = btns & ~prev_btns
+        prev_btns = btns
+
+        if pressed & (1 << 1):          # Circle: stop & park
+            mode = 0
+            moving = False
+            await park()
+            continue
+        if pressed & (1 << 2):          # Square: toggle slow mode
+            mode = 0 if mode == 1 else 1
+            light_matrix.write(str(mode))
+            if mode == 0 and moving:
+                moving = False
+                await park()
+                continue
+        if pressed & (1 << 3):          # Triangle: toggle fast mode
+            mode = 0 if mode == 2 else 2
+            light_matrix.write(str(mode))
+            if mode == 0 and moving:
+                moving = False
+                await park()
+                continue
+        if pressed & (1 << 0):          # Cross: single wipe and park
+            mode = 0
+            moving = False
+            light_matrix.write("1")
+            await motor.run_for_degrees(port.A, 360, 260)
+            await park()
+            continue
+
+        # Analog override: R2 trigger (0..100) or left stick up/down
+        analog = r2 if r2 > 8 else (abs(ly) if abs(ly) > 10 else 0)
+        if analog > 0:
+            speed = int(120 + (analog / 100) * 530)
+            motor.run(port.A, speed)
+            moving = True
+        elif mode == 1:
+            motor.run(port.A, 200)
+            moving = True
+        elif mode == 2:
+            motor.run(port.A, 480)
+            moving = True
+        elif moving:
+            moving = False
+            await park()
+
+        await runloop.sleep_ms(30)
+
+runloop.run(main())
+`,
+    },
   ],
 });
 export default wipers;

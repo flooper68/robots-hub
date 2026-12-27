@@ -176,18 +176,19 @@ An error marks the line it came from. Using a motor or a sensor on an empty port
 You can deploy any program straight to a physical **LEGO® Education SPIKE™ Prime** hub running stock SPIKE 3 firmware (no firmware flashing needed), using Chrome or Edge over HTTPS or `localhost`:
 
 1. Turn on the hub and press its Bluetooth button so the blue ring blinks (or plug it in with a USB cable).
-2. Open any robot's **Program** screen or the **Code** editor. Use the **Connect hub** menu in the header to pick a hub slot (`Slot 0` to `Slot 19`) or connect over Bluetooth / USB.
-3. Press **Deploy to hub**.
+2. Open any program in the **Code** editor and pick the target hub slot (`Slot 0` to `Slot 19`) in the inline slot selector beside the deploy button.
+3. Press **Deploy · Slot N**.
 
-Robots Hub connects over the official SPIKE Prime 3 BLE service (`0000fd02-0000-1000-8000-00805f9b34fb`) or USB serial (115200 baud), clears the chosen slot, uploads `program.py` with a 4-byte aligned CRC-32 check, and starts it immediately. Hub `print()` output streams into the console, and **Hub ports** can switch to **Real hub** to read live motor positions, sensors and battery level. Press **Stop hub** at any time to stop the running program.
+Robots Hub connects over the official SPIKE Prime 3 BLE service (`0000fd02-0000-1000-8000-00805f9b34fb`) or USB serial (115200 baud), clears the chosen slot, uploads `program.py` with a 4-byte aligned CRC-32 check, and starts it immediately. Hub `print()` output streams into the console, and **Hub ports** can switch to **Real hub** to read live motor positions, sensors and battery level. Press **Stop** at any time to stop the running program.
 
 ## PS5 controller relay
 
-Open [Controller & hub](/app/#/controller) from the sidebar (or the **Controller** tab inside the Code editor) to drive robots with a **PS5 DualSense** (or standard) game controller:
+Open [Controller & hub](/app/#/controller) from the sidebar (or click **Connect PS5** in the header of the Program or Code screen) to drive robots with a **PS5 DualSense** (or standard) game controller:
 
-1. Pair your PS5 DualSense controller with your computer over Bluetooth (hold **Create + PS** until the lightbar flashes) or connect it via USB-C, then press any button to wake it in the browser.
-2. Without a physical controller, turn on **Virtual / keyboard test mode** to drag the sticks with a mouse or drive with `WASD`, arrow keys, `Q`/`E`, and `Space`.
-3. Pick a ready-made RC starter (such as **Drive base RC** or **Steering car RC**) and press **Deploy & drive** to send it to your hub, or **Try in simulator** to drive the 3D robot on screen first.
+1. **Pair with your computer:** hold the small pill button top-left of the touchpad (**Create / Share**, above the D-pad) + the **PS logo** button in the center for 3 seconds until the lightbar flashes double-blue, then select *DualSense Wireless Controller* in your OS Bluetooth settings—or plug it in with a USB-C cable.
+2. **Connect to Robots Hub:** click **Connect PS5 controller** (opens Chrome/Edge's WebHID device chooser for DualSense over USB-C or Bluetooth), or simply press any button on the controller so the browser wakes it via the Web Gamepad API.
+3. Without a physical controller, turn on **Virtual / keyboard test** to drag the sticks with a mouse or drive with `WASD`, arrow keys, `Q`/`E`, and `Space`.
+4. Open one of the RC starter projects (**Drive base RC**, **Steering car RC**, or **Minimal tunnel starter**) in the Code editor, pick your target hub slot (`Slot 0`–`19`), and press **Deploy · Slot N** to run it on your hub—or press **Run** to drive the 3D robot in the simulator first.
 
 While a program is running on the hub and **Relay controller to hub** is enabled, the browser sends a compact 10-byte binary frame via SPIKE 3's **`TunnelMessage` (`0x32`)** at up to 20 Hz (plus a 250 ms heartbeat so hub programs can stop safely if the link drops). Frames are never sent while no program is running.
 

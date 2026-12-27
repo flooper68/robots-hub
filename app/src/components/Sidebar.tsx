@@ -53,6 +53,10 @@ export function Sidebar({ section }: { section: Section }) {
           {item("#/anatomy", "Anatomy", "anatomy", "anatomy", `${project.components.length}`)}
           {item("#/parts/checklist", "Parts list", "parts", "checklist", `${pr.readyParts}/${pr.parts.length}`)}
         </nav>
+        <nav className="navgroup" aria-label="Hardware">
+          <div className="navlabel">Hardware</div>
+          {item("#/controller", "Controller & hub", "gamepad", "controller", liveTag)}
+        </nav>
         <SiteLinks />
       </aside>
     );
