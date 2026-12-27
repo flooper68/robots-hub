@@ -22,6 +22,9 @@ import { Course } from "./screens/Course";
 import { MechanismPage, Mechanisms } from "./screens/Mechanisms";
 import { PartsChecklist, PartsLibrary } from "./screens/Parts";
 import { Anatomy } from "./screens/Anatomy";
+import { Controller } from "./screens/Controller";
+import { RC_TEMPLATES } from "./gamepad/templates";
+import { programCamera, programStep } from "./screens/common";
 import { mechanismById } from "./library/mechanisms";
 import { modelOf } from "./library/models";
 import type { ProgramDef } from "./projects/types";
@@ -62,7 +65,9 @@ function Main() {
   // #/build/<robot> picks the robot; a program id belongs to exactly one robot
   const plan = route.a && isPlanId(route.a) ? route.a.replace(/-program$/, "") : undefined;
   const own = plan ? planById(plan) : undefined;
+  const rcTemplate = route.section === "code" && route.a?.startsWith("rc-") ? RC_TEMPLATES.find(t => t.id === route.a!.slice(3)) : undefined;
   const pick = route.section === "edit" ? undefined : route.section === "build" || route.section === "robot" ? robotById(route.a)
+    : rcTemplate ? robotById(rcTemplate.robotId)
     : route.section === "code" ? (plan ? robotById(plan) : PROJECTS.find(p => p.programs.some(x => x.id === route.a))) : undefined;
   const wrongRobot = !!pick && pick.id !== project.id;
   useEffect(() => { if (pick && wrongRobot) setRobot(pick.id); }, [pick, wrongRobot, setRobot]);
@@ -78,6 +83,35 @@ function Main() {
   if (section === "play") return <><Play step={+(a ?? 1) || 1} /><ThumbFactory /></>;
   const program = project.programs.find(p => p.id === a);
   if (section === "code" && program) return <Code key={program.id} program={program} />;
+  // a PS5 remote-control starter template, opened against its matching robot: #/code/rc-<id>
+  if (section === "code" && rcTemplate) {
+    const def: ProgramDef = {
+      id: `rc-${rcTemplate.id}`,
+      title: rcTemplate.title,
+      type: "Sandbox",
+      desc: rcTemplate.subtitle,
+      goal: rcTemplate.subtitle,
+      ideas: [],
+      uses: [],
+      code: rcTemplate.code,
+      needs: "",
+    };
+    return (
+      <Code
+        key={def.id}
+        program={def}
+        initialTab="ctrl"
+        bench={{
+          project,
+          step: programStep(project),
+          camera: project.programCamera ?? programCamera(project),
+          atStart: true,
+          props: true,
+          back: { href: "#/controller", label: "Controller" },
+        }}
+      />
+    );
+  }
   // a mechanism's program, on its own model: #/code/m-<mechanism>/<n>
   if (section === "code" && a?.startsWith("m-")) {
     const mech = mechanismById(a.slice(2)), model = modelOf(a.slice(2)), k = +(b ?? 0) || 0;
@@ -109,6 +143,7 @@ function Main() {
   else if (section === "libraries") { page = <Libraries />; nav = "libraries"; }
   else if (section === "library" && a) { page = <LibraryPage key={a} id={a} />; nav = "libraries"; }
   else if (section === "open") { page = <OpenLibrary from={a ?? ""} />; nav = "libraries"; }
+  else if (section === "controller") { page = <Controller />; nav = "controller"; }
   else if (section === "audit") { page = <div className="pane" style={{ padding: 24 }}><Audit /></div>; nav = "audit"; }
   else if (section === "build" && a) page = <Build key={project.id} />;
   else if (section === "robot" && a) { page = <Overview key={project.id} />; nav = "overview"; }

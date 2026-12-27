@@ -14,6 +14,15 @@ class port:
     D: int = 3
     E: int = 4
     F: int = 5
+
+class _Tunnel:
+    """Bidirectional byte tunnel between the hub and a connected app (TunnelMessage 0x32)."""
+    def callback(self, fn) -> None:
+        """Register a function fn(data: bytes) called when a tunnel message arrives."""
+    def send(self, data: bytes) -> None:
+        """Send raw bytes back to the connected app over the tunnel."""
+
+config: dict[str, _Tunnel] = {"module_tunnel": _Tunnel()}
 `,
   "hub/light_matrix.py": `"""The 5×5 light matrix on the hub."""
 IMAGE_HEART: int

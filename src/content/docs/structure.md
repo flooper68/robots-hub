@@ -34,6 +34,8 @@ Both end up in `dist/`, with [the agent tool](/docs/make-a-library/) in `dist/ag
 | `app/src/parts/` | Part shapes, and `specs.ts` with their connectors |
 | `app/src/kinematics/` | `assemble.ts` finds bodies and joints, `solve.ts` moves them, `collide.ts` finds overlaps |
 | `app/src/sim/` | The simulated hub, the Python modules, the physics engine |
+| `app/src/hub/` | SPIKE Prime 3 BLE and USB serial protocol (COBS, CRC-32, binary messages, one-button deploy) |
+| `app/src/gamepad/` | PS5 DualSense Web Gamepad reader, 10-byte tunnel relay and RC starter programs |
 | `app/src/plans/` | Your own plans and mechanisms: the file format, storage, snapping and checks, with their tests |
 | `app/agent/` | What agents use: `tools.ts` has the tools, `rpc.ts` the protocol, `worker.ts` and `hosted.ts` the server at `/mcp`, `cli.ts` and `local.ts` the tool for one computer, and `guide.md` the guide for all of them |
 | `app/src/webmcp.ts` | Offers the same tools to an agent in the browser |
@@ -70,4 +72,6 @@ The app uses hash routes, so any screen can be linked:
 | `/app/#/libraries` | The libraries you opened |
 | `/app/#/library/<id>` | One of them |
 | `/app/#/open/<address, packed library or l.id>` | Asks whether to open a library |
+| `/app/#/controller` | PS5 DualSense controller visual, hub connection, relay and RC starter presets |
+| `/app/#/code/rc-<id>` | An RC starter program opened against its matching robot |
 | `/app/#/audit` | The model check |

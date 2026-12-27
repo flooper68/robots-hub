@@ -1,6 +1,8 @@
 import { Split } from "../components/Split";
 import { useState } from "react";
+import { DeployToHubButton, HubConnectPill } from "../components/HubBar";
 import { Dot, Icon, StatusIcon, type Status } from "../components/ui";
+import { useSpikeHub } from "../hub/spike";
 import type { ProgramDef } from "../projects/types";
 import { readStore, useStore } from "../state";
 import { ModelPreview, programCamera, programStep, project, RobotCrumb } from "./common";
@@ -15,6 +17,8 @@ export function useProgramStatus(id: string) { return useStore<Status>(`prog:${i
 export function Programs() {
   const [sel, setSel] = useState(project.programs[0].id);
   const p = project.programs.find(x => x.id === sel)!;
+  const savedCode = readStore<string>(`code:${p.id}`, p.code);
+  const hub = useSpikeHub();
   const statuses = Object.fromEntries(project.programs.map(x => [x.id, readStatus(x.id)]));
   const done = Object.values(statuses).filter(s => s === "done").length;
   return (
@@ -22,6 +26,9 @@ export function Programs() {
       <header className="header">
         <RobotCrumb here="Program" />
         <span className="sub">{done} of {project.programs.length} programs done</span>
+        <div className="right">
+          <HubConnectPill />
+        </div>
       </header>
       <div className="content"><Split id="program" initial={380} min={300} max={640}>
         <div className="pane">
@@ -53,7 +60,22 @@ export function Programs() {
               <span className="eyebrow" style={{ marginBottom: 4 }}>You will use</span>
               {p.uses.map(u => <div key={u.sig} className="userow"><code>{u.sig}</code><span>{u.desc}</span></div>)}
             </div>
-            <a className="btn primary lg" href={`#/code/${p.id}`} style={{ marginTop: "auto" }}><Icon name="program" size={14} width={2} />{statuses[p.id] === "progress" ? "Continue in editor" : "Open in editor"}</a>
+            <div className="prog-actions">
+              <a className="btn primary lg" href={`#/code/${p.id}`} style={{ flex: 1 }}><Icon name="program" size={14} width={2} />{statuses[p.id] === "progress" ? "Continue in editor" : "Open in editor"}</a>
+              <DeployToHubButton code={savedCode} size="lg" variant="accent" />
+            </div>
+            {hub.state === "uploading" && (
+              <div className="prog-hub-status">
+                <span>Uploading to slot {hub.slot}… {Math.round(hub.uploadProgress * 100)}%</span>
+                <span className="bar thick"><span style={{ width: `${Math.round(hub.uploadProgress * 100)}%`, background: "var(--blue)" }} /></span>
+              </div>
+            )}
+            {hub.programRunning && (
+              <div className="callout" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <span className="tx" style={{ fontSize: 12 }}>Running on <b>{hub.name || "hub"}</b> (slot {hub.slot}).</span>
+                <a className="linkbtn" href="#/controller">Controller →</a>
+              </div>
+            )}
           </div>
         </aside>
       </Split></div>

@@ -94,6 +94,26 @@ orientation = _module("orientation")
 orientation.UP, orientation.RIGHT, orientation.DOWN, orientation.LEFT = range(4)
 sys.modules["hub.sound"] = hub.sound
 
+# module_tunnel: matches SPIKE Prime 3 hub.config["module_tunnel"]
+_tunnel_cb = None
+def _set_tunnel_cb(fn):
+    global _tunnel_cb
+    _tunnel_cb = fn
+    _sim.setTunnel(fn is not None)
+def _tunnel_deliver(csv):
+    if _tunnel_cb is not None:
+        data = bytes(int(x) for x in csv.split(",")) if csv else b""
+        _tunnel_cb(data)
+def _tunnel_send(data):
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    elif not isinstance(data, (bytes, bytearray)):
+        raise TypeError("tunnel.send() expects bytes")
+    _sim.tunnelOut(",".join(str(b) for b in data))
+_module_tunnel = types.SimpleNamespace(callback=_set_tunnel_cb, send=_tunnel_send)
+hub.config = {"module_tunnel": _module_tunnel}
+hub._tunnel_deliver = _tunnel_deliver
+
 # motor -----------------------------------------------------------------------
 motor = _module("motor")
 motor.READY, motor.RUNNING, motor.STALLED = 0, 1, 2
@@ -264,6 +284,16 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
     colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
     tilt: () => sim.tilt(), resetYaw: (a: number) => sim.resetYaw(a),
     plot: (c: number, x: number, y: number) => sim.plot(c, x, y), showGraph: (on: boolean) => sim.showGraph(on), clearGraph: (c?: number) => sim.clearGraph(c), heights: (c: number) => sim.heights(c).join(","),
+    setTunnel: (on: boolean) => {
+      if (!on) { sim.setTunnelCallback(null); return; }
+      sim.setTunnelCallback(bytes => {
+        try {
+          const fn = py.runPython("import hub\nhub._tunnel_deliver");
+          fn(Array.from(bytes).join(","));
+        } catch { /* program ended or callback threw */ }
+      });
+    },
+    tunnelOut: (csv: string) => sim.emitTunnelOut(csv ? Uint8Array.from(csv.split(",").map(Number)) : new Uint8Array(0)),
     sleep: (ms: number) => sim.sleep(ms), now: () => sim.time * 1000,
   });
   return start(py, code, sim);

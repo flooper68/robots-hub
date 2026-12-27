@@ -7,9 +7,11 @@ import { PROJECTS } from "../projects";
 import { LESSONS } from "../library/course";
 import { MECHANISMS } from "../library/mechanisms";
 import { ModelThumb } from "../scene/Thumbs";
+import { useGamepadRelay } from "../gamepad/dualsense";
+import { useSpikeHub } from "../hub/spike";
 import { Icon, Mark } from "./ui";
 
-export type Section = "course" | "robots" | "overview" | "edit" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "libraries" | "audit";
+export type Section = "course" | "robots" | "overview" | "edit" | "build" | "program" | "anatomy" | "checklist" | "mechanisms" | "parts" | "libraries" | "controller" | "audit";
 const ROBOT_SECTIONS: Section[] = ["overview", "build", "program", "anatomy", "checklist"];
 
 /** Back to the site around the app: its home page, docs and credits. */
@@ -27,6 +29,8 @@ export function Sidebar({ section }: { section: Section }) {
   const project = currentProject, all = usePlans();
   const plans = all.filter(p => !p.mech);
   const pr = useProgress(project), libraries = useLibraries().length, from = libraryOf(project.id);
+  const hub = useSpikeHub(), pad = useGamepadRelay();
+  const liveTag = hub.state !== "disconnected" || pad.connected ? "Live" : undefined;
   const item = (to: string, name: string, icon: string, sec: Section, count?: string) => (
     <a href={to} className="navitem" aria-current={section === sec ? "page" : undefined}>
       <Icon name={icon} />{name}{count && <span className="count">{count}</span>}
@@ -65,6 +69,10 @@ export function Sidebar({ section }: { section: Section }) {
         {item("#/mechanisms", "Mechanisms", "mechanisms", "mechanisms", String(MECHANISMS.length + all.length - plans.length))}
         {item("#/parts", "All parts", "parts", "parts")}
         {item("#/libraries", "Libraries", "libraries", "libraries", libraries ? String(libraries) : undefined)}
+      </nav>
+      <nav className="navgroup" aria-label="Hardware">
+        <div className="navlabel">Hardware</div>
+        {item("#/controller", "Controller & hub", "gamepad", "controller", liveTag)}
       </nav>
       <SiteLinks />
     </aside>
