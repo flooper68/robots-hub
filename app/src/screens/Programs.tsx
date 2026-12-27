@@ -35,9 +35,9 @@ export function Programs() {
           <div className="grouphead">Programs <span className="n">{project.programs.length}</span></div>
           {project.programs.map(x => {
             return (
-              <button key={x.id} className="row" aria-pressed={x.id === sel} onClick={() => setSel(x.id)} style={{ gridTemplateColumns: "18px 40px minmax(0,1fr) auto", minHeight: 64 }}>
+              <button key={x.id} className="row" aria-pressed={x.id === sel} onClick={() => setSel(x.id)} style={{ gridTemplateColumns: "18px minmax(40px, auto) minmax(0,1fr) auto", minHeight: 64 }}>
                 <StatusIcon s={statuses[x.id]} />
-                <span className="id" style={{ fontSize: 12 }}>{x.id}</span>
+                <span className="id" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{x.id}</span>
                 <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                   <span className="t">{x.title}</span>
                   <span className="d">{x.desc}</span>

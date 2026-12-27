@@ -82,6 +82,7 @@ export function DualSensePad({
       aria-label={connected ? "PS5 DualSense controller live state" : "PS5 DualSense controller diagram"}
       onPointerMove={e => { if (dragRef.current) stickFromEvent(e, dragRef.current); }}
       onPointerUp={() => { if (dragRef.current) releaseStick(dragRef.current); }}
+      onPointerCancel={() => { if (dragRef.current) releaseStick(dragRef.current); }}
     >
       {/* L2 / R2 analog triggers */}
       <g {...bindTrigger("l2", BTN.L2)}>
@@ -171,7 +172,7 @@ export function DualSensePad({
       {/* Left analog stick */}
       <g
         style={interactive ? { cursor: "grab" } : undefined}
-        onPointerDown={interactive ? e => { e.preventDefault(); dragRef.current = "left"; stickFromEvent(e, "left"); } : undefined}
+        onPointerDown={interactive ? e => { e.preventDefault(); try { svgRef.current?.setPointerCapture(e.pointerId); } catch { /* ignore */ } dragRef.current = "left"; stickFromEvent(e, "left"); } : undefined}
       >
         <circle cx="156" cy="158" r="24" fill="#ebecef" stroke="#d4d7dd" strokeWidth="1.4" />
         <circle
@@ -188,7 +189,7 @@ export function DualSensePad({
       {/* Right analog stick */}
       <g
         style={interactive ? { cursor: "grab" } : undefined}
-        onPointerDown={interactive ? e => { e.preventDefault(); dragRef.current = "right"; stickFromEvent(e, "right"); } : undefined}
+        onPointerDown={interactive ? e => { e.preventDefault(); try { svgRef.current?.setPointerCapture(e.pointerId); } catch { /* ignore */ } dragRef.current = "right"; stickFromEvent(e, "right"); } : undefined}
       >
         <circle cx="284" cy="158" r="24" fill="#ebecef" stroke="#d4d7dd" strokeWidth="1.4" />
         <circle

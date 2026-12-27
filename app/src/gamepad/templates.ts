@@ -54,10 +54,18 @@ async def main():
     light_matrix.show_image(light_matrix.IMAGE_HAPPY)
     print("PS5 Drive RC ready (ports A + B)")
     horn_on = False
+    has_aux = True
+    aux_running = False
     while True:
         # Deadman stop: halt motors if no controller packet arrived in 600 ms
         if time.ticks_diff(time.ticks_ms(), last_rx) > 600:
             motor_pair.stop(motor_pair.PAIR_1)
+            if aux_running:
+                try:
+                    motor.stop(port.C)
+                except OSError:
+                    has_aux = False
+                aux_running = False
             await runloop.sleep_ms(50)
             continue
 
@@ -75,15 +83,20 @@ async def main():
             motor_pair.move_tank(motor_pair.PAIR_1, left_v, right_v)
 
         # Optional Port C auxiliary motor (L1 / R1)
-        try:
-            if btns & (1 << 4):      # L1
-                motor.run(port.C, -260)
-            elif btns & (1 << 5):    # R1
-                motor.run(port.C, 260)
-            else:
-                motor.stop(port.C)
-        except OSError:
-            pass
+        if has_aux:
+            try:
+                if btns & (1 << 4):      # L1
+                    motor.run(port.C, -260)
+                    aux_running = True
+                elif btns & (1 << 5):    # R1
+                    motor.run(port.C, 260)
+                    aux_running = True
+                elif aux_running:
+                    motor.stop(port.C)
+                    aux_running = False
+            except OSError:
+                has_aux = False
+                aux_running = False
 
         # Cross button (bit 0) = horn beep
         if (btns & 1) and not horn_on:
@@ -133,6 +146,7 @@ async def main():
     while True:
         if time.ticks_diff(time.ticks_ms(), last_rx) > 600:
             motor.stop(port.A)
+            motor.stop(port.B)
             await runloop.sleep_ms(50)
             continue
 

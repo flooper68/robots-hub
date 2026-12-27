@@ -287,10 +287,13 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
     setTunnel: (on: boolean) => {
       if (!on) { sim.setTunnelCallback(null); return; }
       sim.setTunnelCallback(bytes => {
+        let fn: { (csv: string): void; destroy?: () => void } | null = null;
         try {
-          const fn = py.runPython("import hub\nhub._tunnel_deliver");
-          fn(Array.from(bytes).join(","));
-        } catch { /* program ended or callback threw */ }
+          fn = py.runPython("import hub\nhub._tunnel_deliver");
+          fn?.(Array.from(bytes).join(","));
+        } catch { /* program ended or callback threw */ } finally {
+          try { fn?.destroy?.(); } catch { /* ignore */ }
+        }
       });
     },
     tunnelOut: (csv: string) => sim.emitTunnelOut(csv ? Uint8Array.from(csv.split(",").map(Number)) : new Uint8Array(0)),

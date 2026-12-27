@@ -162,4 +162,62 @@ describe("SpikeHubClient end-to-end flow", () => {
     await client.disconnect();
     expect(client.getSnapshot().state).toBe("disconnected");
   });
+
+  test("does not leave tunnel enabled when a deployed program exits immediately or during stopProgram", async () => {
+    // Fast-exiting hub: returns ProgramFlowResponse + ProgramFlowNotification(stopped=1) in one chunk
+    let onDataCb: ((chunk: Uint8Array) => void) | null = null;
+    const rxDecoder = new FrameDecoder();
+    const fastTransport: SpikeTransport = {
+      kind: "ble",
+      name: "Fast Exit Hub",
+      onData: cb => { onDataCb = cb; },
+      onDisconnect: () => undefined,
+      async write(chunk) {
+        for (const raw of rxDecoder.push(chunk)) {
+          const id = raw[0];
+          if (id === MSG.INFO_REQUEST) {
+            const res = new Uint8Array(17);
+            const v = new DataView(res.buffer);
+            v.setUint8(0, MSG.INFO_RESPONSE);
+            v.setUint16(9, 180, true); v.setUint16(11, 5000, true); v.setUint16(13, 512, true);
+            queueMicrotask(() => onDataCb?.(packFrame(res)));
+          } else if (id === MSG.GET_HUB_NAME_REQUEST) {
+            queueMicrotask(() => onDataCb?.(packFrame(Uint8Array.of(MSG.GET_HUB_NAME_RESPONSE, 0))));
+          } else if (id === MSG.DEVICE_NOTIFICATION_REQUEST) {
+            queueMicrotask(() => onDataCb?.(packFrame(Uint8Array.of(MSG.DEVICE_NOTIFICATION_RESPONSE, 0))));
+          } else if (id === MSG.CLEAR_SLOT_REQUEST) {
+            queueMicrotask(() => onDataCb?.(packFrame(Uint8Array.of(MSG.CLEAR_SLOT_RESPONSE, 0))));
+          } else if (id === MSG.START_FILE_UPLOAD_REQUEST) {
+            queueMicrotask(() => onDataCb?.(packFrame(Uint8Array.of(MSG.START_FILE_UPLOAD_RESPONSE, 0))));
+          } else if (id === MSG.TRANSFER_CHUNK_REQUEST) {
+            queueMicrotask(() => onDataCb?.(packFrame(Uint8Array.of(MSG.TRANSFER_CHUNK_RESPONSE, 0))));
+          } else if (id === MSG.PROGRAM_FLOW_REQUEST) {
+            const ack = packFrame(Uint8Array.of(MSG.PROGRAM_FLOW_RESPONSE, 0));
+            const stopped = packFrame(Uint8Array.of(MSG.PROGRAM_FLOW_NOTIFICATION, 1));
+            const combined = Uint8Array.of(...ack, ...stopped);
+            queueMicrotask(() => onDataCb?.(combined));
+          }
+        }
+      },
+      async close() { /* noop */ },
+    };
+
+    const client = new SpikeHubClient();
+    await client.connect("ble", fastTransport);
+    await client.deployAndRun("print('done')", 0);
+    expect(client.getSnapshot().programRunning).toBe(false);
+    expect(client.getSnapshot().state).toBe("connected");
+    expect(client.sendTunnel(Uint8Array.of(0x47, 1, 0, 0, 0, 0, 0, 0, 0, 0))).toBe(false);
+
+    // Also verify stopProgram locks out sendTunnel synchronously before ACK returns
+    const normalHub = createMockHub();
+    const client2 = new SpikeHubClient();
+    await client2.connect("ble", normalHub.transport);
+    await client2.deployAndRun("print('run')", 0);
+    expect(client2.getSnapshot().programRunning).toBe(true);
+    const stopPromise = client2.stopProgram(0);
+    expect(client2.sendTunnel(Uint8Array.of(0x47, 1, 10, 10, 0, 0, 0, 0, 0, 0))).toBe(false);
+    await stopPromise;
+    await client2.disconnect();
+  });
 });

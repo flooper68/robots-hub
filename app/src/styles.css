@@ -733,12 +733,6 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
   .course:not(.one) .split-pane:last-child, .course.one .split-pane:first-child { display: none; }
   .coursepage { padding: 18px 16px 28px; }
   .asklist { max-height: none; }
-  .header-full { height: auto; grid-template-columns: 1fr; padding: 8px 10px; gap: 8px; }
-  .header-full .vdiv { display: none; }
-  .header-full > :last-child { justify-self: start; flex-wrap: wrap; }
-  .prog-actions { flex-direction: column; }
-  .ctrl-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .code-ctrl-panel { flex-direction: column; }
 }
 
 /* SPIKE Hub connector & PS5 DualSense controller relay ----------------------- */
@@ -789,3 +783,13 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
 .code-ctrl-panel { padding: 10px 14px; display: flex; align-items: center; gap: 14px; overflow: auto; }
 .code-ctrl-pad { flex: none; background: var(--canvas); border: 1px solid var(--row-line); border-radius: 8px; padding: 6px 8px; }
 .code-ctrl-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+
+@media (max-width: 640px) {
+  .header-full { height: auto; grid-template-columns: 1fr; padding: 8px 10px; gap: 8px; }
+  .header-full .vdiv { display: none; }
+  .header-full > :last-child { justify-self: start; flex-wrap: wrap; }
+  .header-full .hubmenu { left: 0; right: auto; max-width: calc(100vw - 20px); }
+  .prog-actions { flex-direction: column; }
+  .ctrl-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .code-ctrl-panel { flex-direction: column; }
+}

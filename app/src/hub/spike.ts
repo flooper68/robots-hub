@@ -85,7 +85,9 @@ export class SpikeHubClient {
   private tunnelListeners = new Set<(payload: Uint8Array) => void>();
   private tunnelInFlight = false;
   private queuedTunnel: Uint8Array | null = null;
+  private stoppedDuringStart = false;
   private rpcQueue: Promise<unknown> = Promise.resolve();
+  private txQueue: Promise<void> = Promise.resolve();
   private snap: HubSnapshot = {
     state: "disconnected",
     transport: null,
@@ -199,11 +201,13 @@ export class SpikeHubClient {
     if (!this.transport) throw new Error("Not connected to a hub.");
 
     // Stop any running program before clearing/uploading to avoid slot busy errors.
+    // Disallow tunnel sends BEFORE transmitting stop so nothing races behind stop on the wire.
+    this.queuedTunnel = null;
     if (this.snap.programRunning) {
+      this.patch({ programRunning: false, state: "connected" });
       try {
         await this.request(encodeProgramFlowRequest(true, targetSlot), MSG.PROGRAM_FLOW_RESPONSE, 2500);
       } catch { /* proceed */ }
-      this.patch({ programRunning: false });
     }
 
     const bytes = new TextEncoder().encode(code);
@@ -242,13 +246,20 @@ export class SpikeHubClient {
         this.patch({ uploadProgress: Math.min(1, (offset + chunk.length) / total) });
       }
 
+      this.stoppedDuringStart = false;
       const flowRes = await this.request(encodeProgramFlowRequest(false, targetSlot), MSG.PROGRAM_FLOW_RESPONSE);
       if (flowRes.id !== MSG.PROGRAM_FLOW_RESPONSE || !flowRes.success) {
         throw new Error(`Program uploaded to slot ${targetSlot}, but could not be started.`);
       }
 
-      this.patch({ state: "running", uploadProgress: 1, programRunning: true, lastError: null });
-      this.log("info", `Running on hub (slot ${targetSlot})`);
+      const stillRunning = !this.stoppedDuringStart && !!this.transport;
+      this.patch({
+        state: !this.transport ? "disconnected" : stillRunning ? "running" : "connected",
+        uploadProgress: 1,
+        programRunning: stillRunning,
+        lastError: null,
+      });
+      this.log("info", stillRunning ? `Running on hub (slot ${targetSlot})` : `Program finished immediately (slot ${targetSlot})`);
     } catch (err) {
       const msg = readableError(err);
       this.patch({
@@ -265,7 +276,9 @@ export class SpikeHubClient {
   /** Stop the currently running program on the hub. */
   async stopProgram(slot = this.snap.slot): Promise<void> {
     if (!this.transport) return;
+    // Lock out TunnelMessage sends immediately before transmitting stop.
     this.queuedTunnel = null;
+    this.patch({ programRunning: false, state: "connected" });
     try {
       await this.request(encodeProgramFlowRequest(true, clampSlot(slot)), MSG.PROGRAM_FLOW_RESPONSE, 3000);
     } finally {
@@ -371,7 +384,10 @@ export class SpikeHubClient {
       }
       case MSG.PROGRAM_FLOW_NOTIFICATION: {
         const running = !msg.stopped;
-        if (!running) this.queuedTunnel = null;
+        if (!running) {
+          this.stoppedDuringStart = true;
+          this.queuedTunnel = null;
+        }
         this.patch({
           programRunning: running,
           state: this.transport ? (running ? "running" : "connected") : "disconnected",
@@ -446,14 +462,19 @@ export class SpikeHubClient {
     return next;
   }
 
-  private async writeFrame(payload: Uint8Array): Promise<void> {
-    const t = this.transport;
-    if (!t) throw new Error("Not connected to a hub.");
-    const frame = packFrame(payload);
-    const packetSize = Math.max(20, this.info?.maxPacketSize ?? DEFAULT_MAX_PACKET);
-    for (let i = 0; i < frame.length; i += packetSize) {
-      await t.write(frame.subarray(i, Math.min(frame.length, i + packetSize)));
-    }
+  private writeFrame(payload: Uint8Array): Promise<void> {
+    // Serialize whole COBS frames so concurrent RPC and tunnel multi-packet writes never interleave.
+    const next = this.txQueue.then(async () => {
+      const t = this.transport;
+      if (!t) throw new Error("Not connected to a hub.");
+      const frame = packFrame(payload);
+      const packetSize = Math.max(20, this.info?.maxPacketSize ?? DEFAULT_MAX_PACKET);
+      for (let i = 0; i < frame.length; i += packetSize) {
+        await t.write(frame.subarray(i, Math.min(frame.length, i + packetSize)));
+      }
+    });
+    this.txQueue = next.catch(() => undefined);
+    return next;
   }
 
   private rejectPending(err: Error) {

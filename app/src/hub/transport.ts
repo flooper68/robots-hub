@@ -43,13 +43,12 @@ export async function openBleTransport(): Promise<SpikeTransport> {
   });
   const server = await device.gatt?.connect();
   if (!server) throw new Error("Could not open a Bluetooth GATT connection to the hub.");
-  const service = await server.getPrimaryService(SPIKE_BLE_SERVICE);
-  const rx = await service.getCharacteristic(SPIKE_BLE_RX);
-  const tx = await service.getCharacteristic(SPIKE_BLE_TX);
 
   let dataCb: ((chunk: Uint8Array) => void) | null = null;
   let discCb: (() => void) | null = null;
   let closed = false;
+  let tx: BluetoothRemoteGATTCharacteristic | null = null;
+  let rx: BluetoothRemoteGATTCharacteristic;
 
   const handleValue = (ev: Event) => {
     const view = (ev.target as BluetoothRemoteGATTCharacteristic | null)?.value;
@@ -62,9 +61,19 @@ export async function openBleTransport(): Promise<SpikeTransport> {
     discCb?.();
   };
 
-  tx.addEventListener("characteristicvaluechanged", handleValue);
-  device.addEventListener("gattserverdisconnected", handleDisconnect);
-  await tx.startNotifications();
+  try {
+    const service = await server.getPrimaryService(SPIKE_BLE_SERVICE);
+    rx = await service.getCharacteristic(SPIKE_BLE_RX);
+    tx = await service.getCharacteristic(SPIKE_BLE_TX);
+    tx.addEventListener("characteristicvaluechanged", handleValue);
+    device.addEventListener("gattserverdisconnected", handleDisconnect);
+    await tx.startNotifications();
+  } catch (err) {
+    tx?.removeEventListener("characteristicvaluechanged", handleValue);
+    device.removeEventListener("gattserverdisconnected", handleDisconnect);
+    try { if (server.connected) server.disconnect(); } catch { /* ignore */ }
+    throw err;
+  }
 
   // Serialize GATT writes: browsers reject overlapping writeValueWithoutResponse calls.
   let queue: Promise<void> = Promise.resolve();
@@ -110,6 +119,13 @@ export async function openSerialTransport(): Promise<SpikeTransport> {
   const writer = port.writable?.getWriter();
   let queue: Promise<void> = Promise.resolve();
 
+  const cleanup = async () => {
+    try { await reader?.cancel(); } catch { /* ignore */ }
+    try { reader?.releaseLock(); } catch { /* ignore */ }
+    try { writer?.releaseLock(); } catch { /* ignore */ }
+    try { await port.close(); } catch { /* ignore */ }
+  };
+
   if (reader) {
     void (async () => {
       try {
@@ -123,6 +139,7 @@ export async function openSerialTransport(): Promise<SpikeTransport> {
       } finally {
         if (!closed) {
           closed = true;
+          await cleanup();
           cbs.disc?.();
         }
       }
@@ -145,10 +162,7 @@ export async function openSerialTransport(): Promise<SpikeTransport> {
     async close() {
       if (closed) return;
       closed = true;
-      try { await reader?.cancel(); } catch { /* ignore */ }
-      try { reader?.releaseLock(); } catch { /* ignore */ }
-      try { writer?.releaseLock(); } catch { /* ignore */ }
-      try { await port.close(); } catch { /* ignore */ }
+      await cleanup();
       cbs.disc?.();
     },
   };

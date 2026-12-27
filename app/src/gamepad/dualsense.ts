@@ -318,6 +318,7 @@ export class GamepadRelay {
       || !statesEqual(nextState, this.snap.state)
       || hz !== this.snap.hz
       || packetsSent !== this.snap.packetsSent
+      || lastPacketHex !== this.snap.lastPacketHex
     ) {
       this.patch({ connected, isDualSense: isDS, padName, state: nextState, hz, packetsSent, lastPacketHex });
     }
@@ -353,6 +354,7 @@ export class GamepadRelay {
   }
 
   private startLoop() {
+    if (this.snap.virtualMode) this.attachKeyboard();
     if (this.raf || typeof requestAnimationFrame === "undefined") return;
     const tick = (now: number) => {
       this.step(now);
@@ -366,11 +368,12 @@ export class GamepadRelay {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
     }
+    this.keys.clear();
     this.detachKeyboard();
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
-    if (isTypingTarget(e.target)) return;
+    if (isTypingTarget(e.target, e.code)) return;
     if (["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
       this.keys.add(e.code);
@@ -381,11 +384,16 @@ export class GamepadRelay {
     this.keys.delete(e.code);
   };
 
+  private onBlur = () => {
+    this.keys.clear();
+  };
+
   private attachKeyboard() {
     if (this.keyListenerAttached || typeof window === "undefined") return;
     this.keyListenerAttached = true;
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.onBlur);
   }
 
   private detachKeyboard() {
@@ -393,6 +401,7 @@ export class GamepadRelay {
     this.keyListenerAttached = false;
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
+    window.removeEventListener("blur", this.onBlur);
   }
 
   private patch(part: Partial<GamepadSnapshot>) {
@@ -406,10 +415,18 @@ function clampDeadzone(dz: number): number {
   return Math.max(0, Math.min(0.35, Math.round(dz * 100) / 100));
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
+function isTypingTarget(target: EventTarget | null, code: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || target.closest(".monaco-editor")) return true;
   const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable || !!target.closest(".monaco-editor");
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag === "INPUT") {
+    const type = (target as HTMLInputElement).type;
+    if (type === "checkbox" || type === "radio") return code === "Space";
+    if (type === "range") return code.startsWith("Arrow");
+    return true;
+  }
+  return false;
 }
 
 /** Shared PS5 DualSense relay singleton. */
