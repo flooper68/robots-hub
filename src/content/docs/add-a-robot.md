@@ -32,7 +32,7 @@ export default nodder;
 ```
 
 - Everything added after `b.step` belongs to that build step.
-- `b.base()` adds a drive base with two motors in five steps.
+- `b.base()` adds a drive base with two motors in five steps. `b.base({ wheels: false })` leaves out the wheels, for a robot that walks or hops on it, as in `rabbit.ts`.
 - Part names are the keys of `CATALOG` in `app/src/parts/catalog.tsx`. Their connectors are in `app/src/parts/specs.ts`.
 - Motors and sensors need a `port`. Their cables, and the step that plugs them in, are made for you.
 - Scenery, such as a box, takes `prop: true` and stays out of the parts list.
