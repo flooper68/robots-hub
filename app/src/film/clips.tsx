@@ -606,7 +606,7 @@ runloop.run(main())
     { s: 2.9, show: "robot:hopper+1", text: "Long legs take long steps", acts: legs("Long legs take long steps") },
     { s: 4, show: "robot:hopper+2", text: "One-sided legs push once in a turn", acts: legs("One-sided legs push once in a turn") },
     { s: 4, show: "robot:hopper+3", text: "Feet roll over the floor", acts: [...legs("Feet roll over the floor"), then(2.1, "The long legs win: one metre in 4.4 seconds")] },
-    { s: 3.1, show: "robot:hopper+2", text: "Too fast, and it falls on its back · 2× speed", acts: [{ look: RACE }, { readouts: false }, rate(2), run(PROJECTS.find(p => p.id === "hopper")!.programs[0].code.replace("300", "900"), 0)] },
+    { s: 3.1, show: "robot:hopper+2", text: "One-sided legs, too fast: it falls over · 2× speed", acts: [{ look: RACE }, { readouts: false }, rate(2), run(PROJECTS.find(p => p.id === "hopper")!.programs[0].code.replace("300", "900"), 0)] },
   ], NEAR, 15.6, w => {
     const list = PROJECTS.find(p => p.id === "hopper")!.shapes!.list, now = Math.max(0, list.findIndex(s => s.project === w.project)), t = w.track?.time;
     if (t != null) raced[now] = `${t.toFixed(1)} s`;
