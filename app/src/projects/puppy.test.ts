@@ -65,7 +65,7 @@ test("cards held up by hand count in any order, and a wrong trick doesn't", asyn
 
 test("one card can follow the other without a gap, and the same one can come back at once", async () => {
   const touching: [number, number, number][] = [[0.5, 3, GREEN], [3, 6, BLUE], [6, 9, RED]];
-  for (const k of [1, 3]) expect((await run(k, { hand: touching })).says).toBeUndefined();
+  for (const k of [1, 3]) for (const more of [[], [[9, 12, GREEN]]] as [number, number, number][][]) expect((await run(k, { hand: [...touching, ...more] })).says).toBeUndefined(); // a fourth card comes too late to matter
   const { w, says } = await run(1, { hand: [[0.5, 3, GREEN], [3.1, 6, GREEN], [6.1, 9, GREEN]] }); expect(says).toBeUndefined(); expect(w.cardsSeen).toHaveLength(3);
 }, 60000);
 test("turning round twice is not once", async () => {

@@ -90,7 +90,7 @@ async def back_off():
 
 TRICKS = {color.GREEN: wag, color.BLUE: turn_round, color.RED: back_off}
 
-card = color.UNKNOWN
+card = None
 
 def card_there():
     return color_sensor.color(port.D) in TRICKS
@@ -258,11 +258,11 @@ runloop.run(main())
       code: `${PRE}${MOVES}async def main():
     global card
     for n in range(3):
+        await runloop.until(card_gone)
         await runloop.until(card_there)
         card = color_sensor.color(port.D)
         trick = TRICKS[card]
         await trick()
-        await runloop.until(card_gone)
 
 runloop.run(main())
 `,
@@ -306,11 +306,11 @@ async def main():
     global card
     to_do = []
     while len(to_do) < HOW_MANY:
+        await runloop.until(card_gone)
         await runloop.until(card_there)
         card = color_sensor.color(port.D)
         to_do.append(TRICKS[card])
         print(len(to_do), "cards seen")
-        await runloop.until(card_gone)
     for trick in to_do:
         await runloop.sleep_ms(500)
         await trick()
