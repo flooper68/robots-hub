@@ -321,6 +321,16 @@
    "motors": 0
   },
   {
+   "id": "strongarm",
+   "name": "Strong arm",
+   "about": "An arm that holds a dumbbell. Push it lightly with one finger, and the motor does the heavy part.",
+   "level": "Beginner+",
+   "time": "about 25 min",
+   "parts": 30,
+   "steps": 6,
+   "motors": 1
+  },
+  {
    "id": "cat",
    "name": "Purring cat",
    "about": "Stroke its head, and it purrs and kneads its cushion. Poke it, and its tail lashes. Its mood is a number in the program that goes up and down.",

@@ -11,6 +11,8 @@ export type Act = When & {
   turn?: { port?: string; to: number; over?: number; steady?: boolean };
   program?: string | number;
   reset?: true;
+  /** What the finger under the arm wants, by its place in the list. −1: it lets go. */
+  finger?: number;
   /** Push the robot, with the push at this place in its list. Nobody else pushes it then. */
   push?: number;
   /** Turn the dial to these numbers, one after the other. Nobody else turns it then. */

@@ -109,9 +109,9 @@ export function Card({ x, y, z, color, sign }: { x: number; y: number; z: number
 }
 
 /** The tip of a finger that points down, as big as a block. */
-export function Finger({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
-  const skin = useMat(color ?? "#e8b48f", "matte"), r = x / 2;
-  return <group scale={[1, 1, z / x]}><mesh position={[0, -y / 2 + r, 0]} material={skin} castShadow><sphereGeometry args={[r, 28, 20]} /></mesh><mesh position={[0, r / 2, 0]} material={skin} castShadow><cylinderGeometry args={[r, r, y - r, 28]} /></mesh></group>;
+export function Finger({ x, y, z, color, nail = false }: { x: number; y: number; z: number; color?: string; nail?: boolean }) {
+  const skin = useMat(color ?? "#e8b48f", "matte"), pale = useMat("#f8ddcd", "matte"), r = x / 2;
+  return <group scale={[1, 1, z / x]}><mesh position={[0, -y / 2 + r, 0]} material={skin} castShadow><sphereGeometry args={[r, 28, 20]} /></mesh><mesh position={[0, r / 2, 0]} material={skin} castShadow><cylinderGeometry args={[r, r, y - r, 28]} /></mesh>{nail && <mesh position={[0, -y / 2 + r * 1.15, r * 0.72]} rotation={[-0.12, 0, 0]} scale={[0.68, 1, 0.4]} material={pale}><sphereGeometry args={[r * 0.86, 24, 16]} /></mesh>}</group>;
 }
 
 /** A hand that reaches along −z, in a sleeve, as big as a block. */

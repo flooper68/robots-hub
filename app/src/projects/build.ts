@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { alongCable, hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, SlideDef, ThrowsDef, V3 } from "./types";
+import type { Cards, Component, DrumDef, FingerDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, SlideDef, ThrowsDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -38,6 +38,8 @@ export interface RobotDef {
   coasts?: string[];
   /** Somebody who pushes the robot along and lets go. `hand`: the tag of the hand. */
   push?: Omit<PushDef, "hand"> & { hand: string };
+  /** Somebody's finger that pushes a force sensor on an arm and goes along with it. `tag`: the `block` of scenery that is the finger. */
+  finger?: Omit<FingerDef, "at"> & { tag: string };
   /** Tags of parts that stop each other, without the physics engine: a motor that turns one of them into another stalls. */
   solid?: string[];
   /** Scenery that is stuck to a part and goes where it goes: the tag of the scenery, and the tag of the part. */
@@ -226,6 +228,7 @@ export function robot(def: RobotDef): Project {
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
     slide: () => def.slide && { ...def.slide, on: tagged(def.slide.on), hand: def.slide.hand === undefined ? undefined : tagged(def.slide.hand) },
+    finger: () => { if (!def.finger) return undefined; const { tag, ...f } = def.finger; return { ...f, at: tagged(tag) }; },
     throws: () => def.throws && { ...def.throws, ball: tagged(def.throws.ball), box: tagged(def.throws.box) },
     push: () => def.push && { ...def.push, hand: tagged(def.push.hand) },
     rubs: () => def.rubs && Object.entries(def.rubs).map(([t, by]): [number, number] => [tagged(t), by]),
