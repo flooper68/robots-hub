@@ -29,6 +29,13 @@ const FROM_OUTSIDE = (s: number): V3 => (s > 0 ? [Math.PI, 0, 0] : [0, 0, 0]);
 const where = (t: Thrown) => t.in ? "in the box" : t.mm < t.box[0] ? `${Math.max(1, Math.round(t.box[0] - t.mm))} mm in front of the box` : t.mm > t.box[1] ? `${Math.max(1, Math.round(t.mm - t.box[1]))} mm behind the box` : "beside the box";
 const thrown = (w: World) => w.throws!.list;
 const NONE = "No ball has come down yet. The wheels have to turn opposite ways before the arm pushes the ball, and the program has to wait until it has landed.";
+/** The hand comes only while the arm is out of the way. */
+const HAND = "The hand brings the ball back once the arm is at 0 again.";
+/** What is wrong, but first of all whether the arm has pushed without a ball: then nobody can say which throw is missing. */
+const orEmpty = (w: World, wrong: string | undefined) => {
+  const { list, pushes } = w.throws!;
+  return wrong && list.length && list.length < pushes ? `The arm pushed ${pushes} times, but only ${list.length === 1 ? "1 ball" : `${list.length} balls`} came down. The wheels have to be fast enough to throw it. Wait after each throw until the ball has landed and the hand has brought it back.` : wrong;
+};
 
 const THROW = `async def throw(speed):
     motor.run(port.A, -speed)
@@ -38,7 +45,7 @@ const THROW = `async def throw(speed):
     await motor.run_to_absolute_position(port.C, 0, 500)
     motor.stop(port.A)
     motor.stop(port.B)
-    await runloop.sleep_ms(2000)  # a hand brings the ball back
+    await runloop.sleep_ms(2000)  # arm at 0: the ball comes back
 `;
 
 export const thrower = robot({
@@ -143,7 +150,7 @@ export const thrower = robot({
     b.add("box", [ZERO + PLACES[0].mm / 8 + BOX.x / 2, BOX.y / 2, 0.5], { args: BOX, prop: true }, "box");
     b.add("ruler", [ZERO, 0, 7], { args: { cm: 25 }, prop: true }, "ruler");
   },
-  throws: { ask: "Box at", ball: "ball", box: "box", zero: ZERO, places: PLACES, back: { C: [-5, 5] } },
+  throws: { ask: "Box at", ball: "ball", box: "box", zero: ZERO, places: PLACES, back: { C: [-15, 15] } },
   camera: { pos: [36, 40, 42], target: [2, 9, 0] },
   programCamera: { pos: [36, 52, 53], target: [15, 5, 1] },
   done: "Every part is in. Put the ball on the rails and turn the arm by hand, to see how the ball gets to the wheels. For the real robot you need a small box without a lid, about 8 cm long and 3 cm high, and a ruler. Lay the ruler with its 0 under the front of the sensor and stand the box 6.5 cm away. Somebody has to bring the ball back between two throws: change 2000 in the programs to 8000, and wait until the wheels stand still. Keep fingers and hair away from the turning wheels, and never aim at a face.",
@@ -210,15 +217,17 @@ async def main():
 
 runloop.run(main())
 `,
-      check: w => {
+      check: w => orEmpty(w, (() => {
         const [a, b, c] = thrown(w);
         if (!a) return NONE;
         if (a.in || a.mm >= a.box[0]) return `The first ball came down ${where(a)}. It should be too short, so throw it more slowly.`;
-        if (!b) return "There was only one throw. The second one should go too far.";
+        if (!b) return `There was only one throw. The second one should go too far. ${HAND}`;
+        // the box at the last place is too far away for the fastest wheels
+        if (b.mm <= b.box[1] && b.box[0] > PLACES[1].mm + 10) return `The wheels can't throw over the box when it is this far away. Choose “${PLACES[0].name}” or “${PLACES[1].name}” under the picture.`;
         if (b.in || b.mm <= b.box[1]) return `The second ball came down ${where(b)}. It should go too far, so throw it faster.`;
-        if (!c) return "There were only two throws. The third one should land in the box.";
+        if (!c) return `There were only two throws. The third one should land in the box. ${HAND}`;
         return c.in ? undefined : `The third ball came down ${where(c)}. Try a speed between that one and the throw on the other side of the box.`;
-      },
+      })()),
     },
     {
       title: "Measure and throw", goal: "Three throws and three hits. After each hit the box stands somewhere else.",
@@ -246,14 +255,14 @@ async def main():
 
 runloop.run(main())
 `,
-      check: w => {
+      check: w => orEmpty(w, (() => {
         const all = thrown(w), miss = all.findIndex(t => !t.in);
         if (!all.length) return NONE;
         if (miss >= 0) return `Ball ${miss + 1} came down ${where(all[miss])}. All of them should be in it.`;
-        if (all.length < 3) return `${all.length === 1 ? "There was only one hit" : "There were only two hits"}. It should be three.`;
+        if (all.length < 3) return `${all.length === 1 ? "There was only one hit" : "There were only two hits"}. It should be three. ${HAND}`;
         const places = new Set(all.map(t => Math.round(t.box[0] / 10))).size;
         return places < 3 ? "The box stood in the same place more than once. Choose “moves after a hit” under the picture." : undefined;
-      },
+      })()),
     },
     {
       title: "Your own game", type: "Sandbox", goal: "No goal. Stand the box where you like and hit it.",

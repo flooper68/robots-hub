@@ -104,7 +104,7 @@ const table = () => {
     t, held, front: () => (now.get(box)!.x - 5 - robot.throws!.zero) * 8, home: () => now.get(ball)!.distanceTo(START) < 0.01,
     /** The ball is `y` holes above the floor (its lowest point), `mm` from the line, and falls at `down` holes a second. */
     fly: (mm: number, y: number, down: number, over = 100) => { now.set(ball, new Vector3(x(mm), y + 19 / 16, 0.5)); pace.set(over, -down, 0); },
-    go: (seconds: number, working = true, arm = 0) => { for (let k = 0; k < Math.round(seconds * 100); k++) t.step(0.01, { C: arm }, working, dyn); },
+    go: (seconds: number, working = true, arm = 0, dt = 0.01) => { for (let k = 0; k < Math.round(seconds / dt); k++) t.step(dt, { C: arm }, working, dyn); },
   };
 };
 test("a throw counts once, where the ball touches the ground", () => {
@@ -121,6 +121,8 @@ test("in slow motion the floor of the box counts as well, and a ball that comes 
   for (let k = 0; k < 1800; k++) w.tick(1 / 2400);
   expect(w.throws!.list.map(t => t.in)).toEqual([true]);
   const b = table(); b.fly(100, 0.32, 0, 0); b.go(0.01); expect(b.t.list.map(t => t.in)).toEqual([true]);
+  // the engine's own steps are longer than these: the ball may turn round before it is seen any lower
+  const c = table(); c.fly(180, 0.4, 100); c.go(0.0005, true, 0, 0.0005); expect(c.t.list).toHaveLength(1); expect(c.t.list[0].mm).toBeCloseTo(183.2, 5);
 });
 test("what counts as in the box: where the ball lies in the end, and not above it", () => {
   const b = table();
@@ -164,19 +166,46 @@ test("too short, too far: one in front, one behind, one in", () => {
   expect(three(told())).toMatch(/^No ball/);
   expect(three(told([100]))).toMatch(/^The first ball came down in the box\. It should be too short/);
   expect(three(told([180]))).toMatch(/^The first ball came down 35 mm behind the box\. It should be too short/);
-  expect(three(told([50]))).toBe("There was only one throw. The second one should go too far.");
+  expect(three(told([50]))).toBe("There was only one throw. The second one should go too far. The hand brings the ball back once the arm is at 0 again.");
   expect(three(told([50], [120]))).toMatch(/^The second ball came down in the box\. It should go too far/);
   expect(three(told([50], [40]))).toMatch(/^The second ball came down 25 mm in front of the box\. It should go too far/);
-  expect(three(told([50], [180]))).toBe("There were only two throws. The third one should land in the box.");
+  expect(three(told([50], [180]))).toBe("There were only two throws. The third one should land in the box. The hand brings the ball back once the arm is at 0 again.");
   expect(three(told([50], [180], [160]))).toMatch(/^The third ball came down 15 mm behind the box\. Try a speed between that one and the throw on the other side/);
 });
 test("measure and throw: three hits, at three places", () => {
   expect(measure(told([105, 65], [170, 130], [135, 95]))).toBeUndefined();
   expect(measure(told())).toMatch(/^No ball/);
-  expect(measure(told([105, 65]))).toBe("There was only one hit. It should be three.");
-  expect(measure(told([105, 65], [170, 130]))).toBe("There were only two hits. It should be three.");
+  expect(measure(told([105, 65]))).toBe("There was only one hit. It should be three. The hand brings the ball back once the arm is at 0 again.");
+  expect(measure(told([105, 65], [170, 130]))).toBe("There were only two hits. It should be three. The hand brings the ball back once the arm is at 0 again.");
   expect(measure(told([105, 65], [100, 130], [170, 130]))).toBe("Ball 2 came down 30 mm in front of the box. All of them should be in it.");
   expect(measure(told([105, 65], [105, 65], [105, 65]))).toMatch(/^The box stood in the same place more than once\./);
+});
+test("the arm pushed without a ball: no throw is blamed for another one", () => {
+  const w = told([175], [120]); w.throws!.pushes = 3; // the first push had no ball
+  expect(three(w)).toMatch(/^The arm pushed 3 times, but only 2 balls came down\./); expect(measure(w)).toMatch(/^The arm pushed 3 times/);
+  w.throws!.pushes = 2; expect(three(w)).toMatch(/^The first ball came down/);
+  const one = told([50]); one.throws!.pushes = 2; expect(three(one)).toMatch(/only 1 ball came down/);
+  const good = told([50], [180], [120]); good.throws!.pushes = 4; expect(three(good)).toBeUndefined();
+  const none = told(); none.throws!.pushes = 3; expect(three(none)).toMatch(/^No ball/);
+});
+test("too far for the wheels: the box at the last place", () => {
+  const w = make(); w.throws!.stand(2); w.resetToStart(); cast(w, 1110); expect(w.throws!.list[0].mm).toBeLessThan(210); // as fast as the motors can
+  expect(three(told([55, 130], [185, 130]))).toBe("The wheels can't throw over the box when it is this far away. Choose “6.5 cm” or “9.5 cm” under the picture.");
+  expect(three(told([55, 95], [160, 95]))).toMatch(/^The second ball came down in the box/); expect(three(told([55, 130], [215, 130], [170, 130]))).toBeUndefined();
+});
+test("the arm's pushes are counted, once each, while a program is at work", () => {
+  const b = table();
+  b.go(1); b.go(0.1, true, 14); expect(b.t.pushes).toBe(0);
+  b.go(0.3, true, 65); b.go(0.3); expect(b.t.pushes).toBe(1); b.go(0.3, true, 65); expect(b.t.pushes).toBe(2);
+  b.go(0.3, false); b.go(0.3, false, 65); expect(b.t.pushes).toBe(2); // somebody moves the slider
+  const w = cast(make(), 650); expect(w.throws!.pushes).toBe(1); w.resetToStart(); expect(w.throws!.pushes).toBe(0);
+});
+test("a button just before a throw: the box is there when the ball lands, and the spot is right", () => {
+  for (const before of [0.4, 0.1]) {
+    const w = make(); w.hub.run("A", -900); w.hub.run("B", 900); wait(w, 1); w.throws!.stand(2); wait(w, before);
+    void w.hub.runToRelativePosition("C", 65, 500); wait(w, 0.5);
+    expect(w.throws!.list).toHaveLength(1); expect(Math.abs(w.throws!.list[0].mm - 177)).toBeLessThan(10); expect(w.throws!.list[0].in).toBe(true); expect(front(w)).toBeCloseTo(130, -0.5);
+  }
 });
 test("the last throw in words", () => {
   const read = (w: World) => robot.readouts!(w)[0].value;

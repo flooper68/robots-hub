@@ -214,7 +214,7 @@ runloop.run(main())
     { s: 3.05, text: "Slow wheels: the ball falls short · slow motion", acts: [rate(0.03), rate(0.35, 0.5), rate(1, 1.65), then(1.65, "Slow wheels: the ball falls short")] },
     { s: 3.8, text: "Faster: it flies over the box", acts: [then(1.15, "Faster: it flies over the box · slow motion"), rate(0.4, 1.15), rate(1, 2.35), then(2.35, "Faster: it flies over the box")] },
     { s: 2.9, text: "In between: it lands in the box", acts: [then(0.95, "In between: it lands in the box · slow motion"), rate(0.4, 0.95), rate(1, 2.15), then(2.15, "In between: it lands in the box")] },
-    { s: 2.35, text: "The box moves, and the sensor measures again", label: { tag: "distance@1", text: "Sensor", by: [10, 185] }, acts: [rate(0.15, 1.5)] },
+    { s: 2.35, text: "The box moves, and the sensor measures again", label: { tag: "distance@1", text: "Sensor", by: [10, 185] }, acts: [rate(0.15, 1.5), then(1.5, "The sensor measures again · slow motion")] },
     { s: 2.2, text: "It works out the speed and hits · slow motion", acts: [rate(0.4), rate(1, 1.4), then(1.4, "It works out the speed and hits")] },
   ], at(0.92, [7.5, -2.2, 0], { az: -28, el: 6 }), 13.75, w => [{ k: "Motor", v: `${Math.round(Math.abs(w.hub.motors.B?.speed ?? 0))} °/s`, c: "out" }, { k: "Sensor", v: `${(Math.max(0, w.distance("D")) / 10).toFixed(1)} cm`, c: "out" }]),
   robot("spinner", [

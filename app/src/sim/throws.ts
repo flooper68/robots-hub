@@ -34,6 +34,9 @@ export interface Thrown {
 export class Throws {
   /** Every throw since the start, one after the other. */
   list: Thrown[] = [];
+  /** How often the motors in `back` have left their place since the start: the arm has pushed, with a ball or without one. */
+  pushes = 0;
+  private free = true;
   /** Which of the places the box stands at, or is on its way to. */
   place = 0;
   /** The page has chosen the place, so the box doesn't move after a hit. */
@@ -49,7 +52,7 @@ export class Throws {
 
   /** A new start: the ball is in its place, and the box is where it was built, or at the place that the page has chosen. */
   reset(dyn: Dynamics | null) {
-    this.list = []; this.down = false; this.lain = 0; this.hand = null; this.stands = 0;
+    this.list = []; this.pushes = 0; this.free = true; this.down = false; this.lain = 0; this.hand = null; this.stands = 0;
     if (!this.chosen) this.place = 0;
     if (!dyn || !this.place) return;
     dyn.hold(this.def.box, this.spot(), new THREE.Quaternion()); dyn.letGo(this.def.box); this.stands = this.place;
@@ -61,6 +64,11 @@ export class Throws {
   /** Advance by dt seconds. `at` has the motors' angles in degrees, `working` says whether a program is at work. */
   step(dt: number, at: Record<string, number>, working: boolean, dyn: Dynamics) {
     const { ball, box, back } = this.def;
+    const free = Object.entries(back).every(([port, [lo, hi]]) => at[port] >= lo && at[port] <= hi);
+    if (this.free && !free && working) this.pushes++;
+    this.free = free;
+    // the box is on its way alone and the next ball leaves already: the box is put down at once, or nobody would see where the ball lands
+    if (this.hand && !this.hand.ball && dyn.propAt(ball).distanceTo(this.home) > PLACE) this.hand.gone = 1;
     if (this.hand) { this.carry(dt, dyn); return; }
     const p = dyn.propAt(ball), v = dyn.propPace(ball), away = p.distanceTo(this.home) > PLACE, now = this.list[this.list.length - 1];
     const high = p.y - R - (this.inside(p, dyn) ? CARD : 0), falls = Math.max(0, -v.y);
@@ -73,7 +81,6 @@ export class Throws {
     }
     if (this.down) now.in = this.inside(p, dyn);
     this.lain = this.down || (away && v.length() < SLOW) ? this.lain + dt : 0;
-    const free = Object.entries(back).every(([port, [lo, hi]]) => at[port] >= lo && at[port] <= hi);
     // when the program is over the ball stays where it is, unless the box has to go somewhere else
     const fetch = away && this.lain >= (this.down ? LIE : STOPPED) && free && (working || this.place !== this.stands);
     if (!fetch && (away || this.place === this.stands)) return;
