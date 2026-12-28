@@ -96,7 +96,7 @@ test("the mat can be moved while the launcher is still tilted: only the dart has
   const u = make(); void u.hub.runToRelativePosition("A", 45, 100); wait(u, 0.8); u.throws!.stand(2); wait(u, 1.8, { work: false }); expect(front(u)).toBeCloseTo(310, 3); expect(u.throws!.list).toEqual([]);
   // before anything has come down, a program at work keeps its mat
   const b = table(); b.lie(100, 9); b.fall(-50, 50); b.t.stand(2); b.go(2); expect(b.mat()).toBeCloseTo(270, 5);
-  b.lie(270); b.go(0.1); expect(b.mat()).toBeLessThan(349); b.go(1.5); // it glides there expect(b.mat()).toBeCloseTo(350, 5);
+  b.lie(270); b.go(0.1); expect(b.mat()).toBeLessThan(349); b.go(1.5); expect(b.mat()).toBeCloseTo(350, 5); // it glides there
 });
 
 /** The rules without physics: the test says where the dart is and how the motors stand. */
@@ -111,6 +111,11 @@ const table = () => {
     go: (seconds: number, turn = 0) => { for (let k = 0; k < Math.round(seconds * 100); k++) { motors.B += turn / 100; t.step(0.01, motors, true, dyn); } },
   };
 };
+test("moving the mat again and again doesn't make the hand late with the dart", () => {
+  const back = (...presses: number[]) => { const b = table(); b.lie(270); let n = 0; for (; !b.home() && n < 500; n++) { const k = presses.indexOf(n); if (k >= 0) b.t.stand(k % 2 ? 2 : 0); b.go(0.01); } b.go(1); return [n, Math.round(b.mat())]; };
+  const [n] = back(); expect(n).toBeLessThan(200);
+  expect(back(10)).toEqual([n, 190]); expect(back(5, 30)).toEqual([n, 350]); expect(back(20, 60, 90)).toEqual([n, 190]); expect(back(10, 40, 70, 100)).toEqual([n, 350]);
+});
 test("only the arm's motor counts as a push, and the launch belongs to the last one", () => {
   const b = table();
   b.motors.A = 45; b.go(0.5, 600); expect(b.t.pushes).toBe(0); // it only tilts

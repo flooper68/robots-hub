@@ -82,6 +82,8 @@ export class Throws {
     this.pushing = pushing;
     // the box is on its way alone and the next ball leaves already: the box is put down at once, or nobody would see where the ball lands
     if (this.hand && !this.hand.ball && !this.hand.late && dyn.propAt(ball).distanceTo(this.home) > PLACE) this.hand.gone = 1;
+    // a mat on its way doesn't hold up the dart: when that is due, the hand turns to it and lays the mat down on the way
+    if (this.hand?.late) { this.lain += dt; if (working && free && this.lain >= LIE) this.hand = null; }
     if (this.hand) { this.carry(dt, dyn); return; }
     const p = dyn.propAt(ball), v = dyn.propPace(ball), away = p.distanceTo(this.home) > PLACE, now = this.list[this.list.length - 1];
     const low = dyn.propLow(ball), high = low.y - (!this.flat && this.inside(low, dyn) ? CARD : 0), falls = Math.max(0, -v.y);

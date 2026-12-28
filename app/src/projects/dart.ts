@@ -197,7 +197,7 @@ export const dart = robot({
   programs: [
     {
       title: "One launch", goal: "The dart lands on the mat.",
-      desc: "First the large motor tilts the launcher. Then the wheels get up to speed, and the arm pushes the dart between them. Try ANGLE = 20 and ANGLE = 60. Each dart leaves a spot with its number on the floor, and one beside the ruler, where you can read how far it got. This dart doesn't glide like a paper plane with wings: it flies like a thrown stone, and its fin only keeps the nose in front.",
+      desc: "First the large motor tilts the launcher. Then the wheels get up to speed, and the arm pushes the dart between them. Try ANGLE = 20 and ANGLE = 60. Each dart leaves a spot with its number on the floor, and one beside the ruler, where you can read how far it got. If one flies past the end of the ruler, Last launch still says how far. This dart doesn't glide like a paper plane with wings: it flies like a thrown stone, and its fin only keeps the nose in front.",
       ideas: ["angle", "motor speed", "one after the other"],
       uses: [{ sig: "motor.run_to_absolute_position(port.A, ANGLE, 100)", desc: "tilt the launcher. 0 is level, 90 would be straight up" }, { sig: "motor.run(port.B, SPEED)", desc: "turn both wheels until the program says something else. SPEED is in degrees a second" }],
       code: `from hub import port
