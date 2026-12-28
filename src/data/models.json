@@ -531,6 +531,16 @@
    "motors": 2
   },
   {
+   "id": "hopper",
+   "name": "Hopper",
+   "about": "It pushes itself along with turning legs. There are four kinds to try, and a track with a clock shows which is the fastest.",
+   "level": "Intermediate",
+   "time": "about 45 min",
+   "parts": 55,
+   "steps": 8,
+   "motors": 2
+  },
+  {
    "id": "walker",
    "name": "Four-legged walker",
    "about": "Walks on four legs and has no wheels. Each motor turns one crank, and a linkage makes steps out of the turning for a front and a back leg.",
