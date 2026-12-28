@@ -15,11 +15,11 @@ beforeAll(async () => {
 });
 const make = () => { const w = new World(robot, step, { atStart: true }); w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, robotOptions(robot))); return w; };
 const move = (w: World) => { const e = w.bodyMatrix(w.mech.root).elements; return { x: e[12] * 8, z: e[14] * 8, up: e[5], right: (Math.atan2(e[2], e[0]) * 180) / Math.PI, nose: (Math.asin(e[1]) * 180) / Math.PI }; };
-const run = async (k: number, swaps: [string, string][] = [], hz = 30) => {
+const run = async (k: number, swaps: [string, string][] = [], hz = 30, longest = 60) => {
   const w = make(), frame = w.frame.bind(w); w.frame = (dt: number) => frame(dt === 0 ? 0 : 1 / hz);
   let code = robot.programs[k].code;
   for (const [a, b] of swaps) { expect(code).toContain(a); code = code.replaceAll(a, b); }
-  const r = await runHeadless(w, code, () => "", 60); expect(r.error).toBeUndefined();
+  const r = await runHeadless(w, code, () => "", longest); expect(r.error).toBeUndefined();
   return { w, says: robot.programs[k].check!(w, model) };
 };
 
@@ -33,6 +33,7 @@ test("four strokes take it up the slope, in a straight line", async () => {
   const { w, says } = await run(0); expect(says).toBeUndefined();
   const m = move(w); expect(m.x).toBeGreaterThan(170); expect(Math.abs(m.z)).toBeLessThan(15); expect(Math.abs(m.right)).toBeLessThan(4);
   expect((await run(0, [["360, 0", "-360, 0"]])).says).toContain("0 whole turns forwards");
+  expect((await run(0, [["    for n", "    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 90, 0, velocity=600)\n    await motor_pair.move_tank_for_degrees(motor_pair.PAIR_1, 360 * 20, 600, -600)\n    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 270, 0, velocity=600)\n    for n"], ["velocity=300", "velocity=600"], ["range(4)", "range(25)"]], 30, 90)).says).toMatch(/isn't further up/);
   expect((await run(0, [["range(4)", "range(3)"]])).says).toContain("3 whole turns forwards");
   expect((await run(0, [["range(4)", "range(5)"], ["360, 0", "306, 0"]])).says).toContain("aren't level");
 }, 60000);
@@ -52,5 +53,12 @@ test("it turns on the spot and finds the sea", async () => {
 test("up to the grass, a rest, and back", async () => {
   expect((await run(3)).says).toBeUndefined();
   expect((await run(3, [["sleep_ms(1500)", "sleep_ms(500)"]])).says).toContain("hasn't rested for a second");
-  expect((await run(3, [["    await crawl_to(color.GREEN)\n", ""]])).says).toBe("It hasn't seen any grass.");
+  const rest = "    await runloop.sleep_ms(1500)\n", up = "    await crawl_to(color.GREEN)\n";
+  // resting after every stroke, looking only after the rest, and resting further in are fine
+  expect((await run(3, [["        await stroke()\n", "        await stroke()\n        await runloop.sleep_ms(1500)\n"], [up + rest, up]], 30, 90)).says).toBeUndefined();
+  expect((await run(3, [[up + rest, "    for n in range(8):\n        await stroke()\n" + rest + "    print(color_sensor.color(port.C))\n"]])).says).toBeUndefined();
+  expect((await run(3, [[up, up + "    await stroke()\n    await stroke()\n"]])).says).toBeUndefined();
+  // one stroke back to the sand is not
+  expect((await run(3, [[up, up + "    await motor_pair.move_for_degrees(motor_pair.PAIR_1, -360, 0, velocity=SPEED)\n"]])).says).toContain("hasn't rested for a second");
+  expect((await run(3, [["    await crawl_to(color.GREEN)\n", ""]])).says).toContain("hasn't seen any green");
 }, 60000);

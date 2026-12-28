@@ -200,7 +200,7 @@ async def main():
 
 runloop.run(main())
 `,
-      check: w => { const n = strokes(w); return fell(w) ?? (n < 4 ? `Both cranks have made ${n} whole ${n === 1 ? "turn" : "turns"} forwards. It takes 4.` : undefined) ?? lies(w); },
+      check: w => { const n = strokes(w); return fell(w) ?? (n < 4 ? `Both cranks have made ${n} whole ${n === 1 ? "turn" : "turns"} forwards. It takes 4.` : undefined) ?? (pose(w).x < 20 ? "It isn't further up the beach than at the start." : undefined) ?? lies(w); },
     },
     {
       title: "Up to the grass", goal: "The turtle crawls up the beach and stops with its head over the grass.",
@@ -218,7 +218,7 @@ runloop.run(main())
     },
     {
       title: "Back to the sea", goal: "The turtle turns round and crawls until its head is over the water.",
-      desc: "When one crank turns forwards and the other one backwards, the turtle turns on the spot, by about 10° with every stroke. Both sides have to push at the same moment for that, so both cranks first make a quarter turn together. Take the two parts of 90° and 270° away, and it takes more than twice as long and drifts far to the side. The hub measures how far the turtle has turned.",
+      desc: "When one crank turns forwards and the other one backwards, the turtle turns on the spot, by about 10° with every stroke. Both sides have to push at the same moment for that, so both cranks first make a quarter turn together. Take the two parts of 90° and 270° away, and turning takes more than three times as long. The turtle also drifts so far to the side that it can miss the sea: then press Stop. The hub measures how far the turtle has turned.",
       ideas: ["function", "yaw", "two motors against each other"],
       uses: [{ sig: "motion_sensor.tilt_angles()[0]", desc: "how far the hub has turned, in tenths of a degree" }],
       code: `${LOOK}${STROKE}
@@ -254,11 +254,11 @@ runloop.run(main())
       check: w => {
         const bad = fell(w); if (bad) return bad;
         const seen = w.coloursSeen, s = w.trail!.stands, grass = seen.find(x => x.colour === ON_GRASS);
-        if (!grass) return "It hasn't seen any grass.";
-        // the rest begins no more than a stroke after it has seen the grass
-        const there = w.trail!.when(grass.t), near = (at: number[]) => at.every((a, i) => Math.abs(a - there[i]) < 400);
-        const rest = s.reduce((most, x, i) => (x.t >= grass.t - 0.1 && near(x.at) ? Math.max(most, (s[i + 1]?.t ?? w.hub.time) - x.t) : most), 0);
-        if (rest < 0.95) return "It hasn't rested for a second when it was at the grass.";
+        if (!grass) return "The program hasn't seen any green with the colour sensor.";
+        // the head stays over the grass for up to two more strokes. A rest counts when it lasts until the program has seen the grass, or comes after that
+        const there = cranks(w.trail!.when(grass.t)), near = (at: number[]) => cranks(at).every((a, i) => a - there[i] > -40 && a - there[i] < 760);
+        const rest = s.reduce((most, x, i) => { const end = s[i + 1]?.t ?? w.hub.time; return end >= grass.t - 0.1 && near(x.at) ? Math.max(most, end - x.t) : most; }, 0);
+        if (rest < 0.95) return "It hasn't rested for a second with its head over the grass.";
         return (sees(w) !== ON_SEA ? "At the end there is no water under its head." : undefined) ?? lies(w);
       },
     },
