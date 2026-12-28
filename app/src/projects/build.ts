@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { alongCable, hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, FingerDef, HoldDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, RoundsDef, DieDef, FreightDef, SlideDef, ThrowsDef, V3 } from "./types";
+import type { CallsDef, Cards, Component, DieDef, DrumDef, FingerDef, FreightDef, HoldDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, ProgramDef, Project, PushDef, RainDef, RidersDef, RoundsDef, SlideDef, Step, ThrowsDef, TilesDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -29,6 +29,8 @@ export interface RobotDef {
   /** A slice of `toast` (`tag`) that the part tagged `on` carries, and that browns while it is down. */
   toast?: { tag: string; on: string };
   /** Somebody who puts the next loose block (`tags`, in this order) at `place` when a program has opened the fingers on the motors in `closed`. They come from `from` away, and let go when every one of those motors is between its two angles. */
+  /** Buttons for somebody to press: the hub's left and right one, and the force sensor's. `finger`: the tag of the `block` of scenery that presses it. */
+  calls?: Omit<CallsDef, "list"> & { list: { name: string; by: "left" | "right" | "force"; finger: string }[] };
   loader?: { tags: string[]; first?: number; place: V3; from: V3; closed: Record<string, [number, number]> };
   /** Somebody who puts things on the pan of a scale. `on`: the tag of the pan. Each thing is a loose `block` with a `tag`. */
   pan?: Omit<PanDef, "on" | "things"> & { on: string; things: { tag: string; name: string; color: string }[] };
@@ -235,6 +237,7 @@ export function robot(def: RobotDef): Project {
     passers: () => def.passers && { ...def.passers, list: def.passers.list.map(({ tag, takes, ...p }) => ({ ...p, at: tagged(tag), takes: takes === undefined ? undefined : tagged(takes) })) },
     rain: () => def.rain && { at: tagged(def.rain.tag), blades: def.rain.blades.map(tagged), perSecond: def.rain.perSecond, first: def.rain.first },
     pen: () => def.pen && { at: tagged(def.pen.tag), on: tagged(def.pen.on), width: def.pen.width ?? 0.2, paper: def.pen.paper && { at: tagged(def.pen.paper.tag), on: tagged(def.pen.paper.on) } },
+    calls: () => def.calls && { ...def.calls, list: def.calls.list.map(c => ({ ...c, finger: tagged(c.finger) })) },
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
     slide: () => def.slide && { ...def.slide, on: tagged(def.slide.on), hand: def.slide.hand === undefined ? undefined : tagged(def.slide.hand) },

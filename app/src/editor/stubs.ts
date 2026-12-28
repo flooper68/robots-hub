@@ -3,8 +3,8 @@
  * server (completions, hover, signatures). They mirror src/sim/python.ts.
  */
 export const STUBS: Record<string, string> = {
-  "hub/__init__.py": `"""The hub: ports, light matrix, motion sensor and sound."""
-from . import light_matrix, motion_sensor, sound
+  "hub/__init__.py": `"""The hub: ports, buttons, light matrix, motion sensor and sound."""
+from . import button, light_matrix, motion_sensor, sound
 
 class port:
     """The six ports on the hub, A to F."""
@@ -23,6 +23,13 @@ class _Tunnel:
         """Send raw bytes back to the connected app over the tunnel."""
 
 config: dict[str, _Tunnel] = {"module_tunnel": _Tunnel()}
+`,
+  "hub/button.py": `"""The left and the right button of the hub."""
+LEFT: int
+RIGHT: int
+
+def pressed(button: int) -> int:
+    """For how many milliseconds button.LEFT or button.RIGHT has been pressed. 0 means that it isn't pressed."""
 `,
   "hub/light_matrix.py": `"""The 5×5 light matrix on the hub."""
 IMAGE_HEART: int

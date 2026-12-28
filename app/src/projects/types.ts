@@ -179,6 +179,19 @@ export interface Cards {
   afterFall?: number;
 }
 
+/**
+ * Buttons for somebody to press, with a finger for each: a `block` of scenery with `shape: "finger"`, placed as it is when
+ * the button is down, for the force sensor's with its end 0.3 holes below the top of the button.
+ */
+export interface CallsDef {
+  /** The words before the buttons on the program page. */
+  ask: string;
+  /** `by`: the hub's own left or right button, or the button of the force sensor. `finger`: its placement. */
+  list: { name: string; by: "left" | "right" | "force"; finger: number }[];
+  /** So many seconds after the program has first looked at one of the buttons, a visitor presses the button with this place in the list. */
+  visitors: [at: number, who: number][];
+}
+
 /** A figure that sits loose on a part, and can fall off. Both are placements; at rest the part it sits on looks along +x. Needs `engine: "dynamic"`. */
 export interface SaddleDef { rider: number; on: number }
 
@@ -467,6 +480,7 @@ export interface Project {
   /** A slice of bread that browns. */
   toast?: ToastDef;
   loader?: LoaderDef;
+  calls?: CallsDef;
   /** Things to weigh. */
   pan?: PanDef;
   /** Pins that rub as they turn, by placement, and how hard in N·cm. All other hinges turn without friction. */
