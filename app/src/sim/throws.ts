@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CARD } from "../kinematics/collide";
 import type { Project } from "../projects/types";
 import type { Dynamics } from "./dynamics";
 
@@ -8,6 +9,8 @@ const R = 19 / 16;
 const LIE = 0.6, STOPPED = 1, CARRY = 0.9;
 /** The ball is still in its place while it is no farther from there than this, in holes, and it has stopped when it goes slower than `SLOW`, in holes a second. */
 const PLACE = 0.6, SLOW = 1;
+/** A ball comes down when it is this near to the ground, in holes, or gets there within so many seconds: in slow motion the steps are too short to look only one ahead. */
+const NEAR = 0.05, SOON = 1 / 160;
 /** A box that is out of its place by less than this, in holes, is left alone. */
 const NUDGE = 0.1;
 
@@ -60,9 +63,10 @@ export class Throws {
     const { ball, box, back } = this.def;
     if (this.hand) { this.carry(dt, dyn); return; }
     const p = dyn.propAt(ball), v = dyn.propPace(ball), away = p.distanceTo(this.home) > PLACE, now = this.list[this.list.length - 1];
-    if (away && !this.down && v.y < 0 && p.y - R < -v.y * dt * 1.5) {
-      // it comes down before the next look: where that is follows from how it flies
-      const x = p.x + (v.x * (p.y - R)) / -v.y, z = p.z + (v.z * (p.y - R)) / -v.y, front = dyn.propAt(box).x - this.size.x / 2;
+    const high = p.y - R - (this.inside(p, dyn) ? CARD : 0), falls = Math.max(0, -v.y);
+    if (away && !this.down && high < Math.max(NEAR, falls * Math.max(SOON, dt * 1.5))) {
+      // where it touches the ground follows from how it flies
+      const left = falls > 0 ? Math.max(0, high) / falls : 0, x = p.x + v.x * Math.min(left, 2 * SOON), z = p.z + v.z * Math.min(left, 2 * SOON), front = dyn.propAt(box).x - this.size.x / 2;
       this.list.push({ mm: this.mm(x), box: [this.mm(front), this.mm(front + this.size.x)], in: this.inside(p, dyn), at: [x, z] });
       this.down = true; this.lain = 0;
       return;

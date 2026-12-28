@@ -46,42 +46,48 @@ export const thrower = robot({
   blurb: "Two wheels grip a ball and throw it into a box. How fast do they have to turn?",
   build: b => {
     b.step("Foot, hub and sensor", "The hub and the distance sensor stand on a wide plate.",
-      ["Lay a base plate 11×19 down, a short side towards you. The robot will throw to the right.",
-        "Find the row of holes that is 3 holes in from the left edge. Press two grey corners with 4 pins into it, one near the front and one near the back, their free pins facing each other. There are 11 holes between them.",
-        "Set the hub down between them, its lights up, and press its short sides onto the free pins.",
-        "Press the other two corners into the row that is 3 holes in from the right edge, with 7 holes between them.",
-        "Press the distance sensor between those, its eyes to the right."],
-      { check: "The sensor looks out over the right edge of the plate. The hub sticks out a little on the left." });
+      ["Lay a base plate 11×19 down, a short side towards you. The robot will throw to the right. Left and right are always as you see it from this side.",
+        "Hold the hub with its lights up and its USB socket to the back. Push a grey corner with 4 pins into its front end and another one into its back end: into the lowest and the highest hole of the right-hand column. Their other pins point down.",
+        "Press the hub with its corners onto the plate, the corners in the 4th row of holes from the left edge. 4 rows stay free in front of the hub and 4 behind it.",
+        "Push the other two corners into the ends of the distance sensor, their other pins pointing down.",
+        "Press the sensor onto the plate, its eyes to the right and the corners in the 3rd row from the right edge. 6 rows stay free in front of it and 6 behind it."],
+      { check: "The sensor looks out over the right edge of the plate. The hub sticks out 2 holes on the left." });
     b.add("frame", [0, 0.5, 0], { rot: PLATE, args: { l: 19, w: 11 } }, "foot");
     for (const s of [1, -1]) b.add("cornerPins", [-2, 1.5, 6 * s], { rot: orient(s > 0 ? LEFT : RIGHT, UP) });
     b.add("hub", [-4, 3, 0], { rot: orient(BACK, UP) }, "hub");
     for (const s of [1, -1]) b.add("cornerPins", [3, 1.5, 4 * s], { rot: orient(s > 0 ? LEFT : RIGHT, UP) });
     b.add("distance", [5.65, 2.5, 0], { args: { port: "D" } }, "eyes");
 
-    b.step("Legs", "A long beam at each corner.",
-      ["The front edge of the plate has five holes, and so has the back edge. You need the first and the last of each.",
-        "Push a long pin through the lowest hole of a black Beam 15, up to its ring. Slide a black Beam 1 onto the long end, and push the pin into the plate. Do this at all four corners, the rings on the outside."],
-      { check: "The legs still swing on their pins. The next steps hold them upright." });
-    for (const [x, s] of FOUR) b.add("longPin", [x, 0.5, 10 * s], { rot: FROM_OUTSIDE(s) }).beam(1, [x, 0.5, 10 * s]).beam(15, [x, 0.5, 11 * s], orient(UP, LEFT), C.black, `leg${s > 0 ? "Front" : "Back"}${x > 0 ? "Right" : "Left"}`);
-
-    b.step("Corner beams", "Each leg gets an L-beam on the inside. They keep the legs from folding over.",
-      ["From the inside, push a black pin into the 3rd and the 5th hole from the top of each leg.",
-        "Press an azure L-beam 3×5 onto each pair of pins, its corner at the top and its short side pointing to the middle of the robot."],
-      { check: "The corner of each L-beam covers the top hole of its leg." });
-    for (const [x, s] of FOUR) { b.add("lbeam", [x, DECK, 10 * s], { rot: orient(x > 0 ? LEFT : RIGHT, DOWN), args: { a: 3, b: 5, color: C.azure } }, x > 0 && s > 0 ? "corner" : undefined); for (const y of [2, 4]) b.pin([x, DECK - y, 10.5 * s]); }
-
-    b.step("Upper plate", "The second plate joins the legs at the top. The ball will start from here, 12 cm above the floor.",
+    b.step("Upper plate", "The ball will start from the second plate, 12 cm above the floor. Build it on the table beside the lower one. The picture shows where it will go.",
       ["Push a black pin into the 2nd and the 4th hole of both short edges of the other base plate 11×19.",
-        "Hold it level between the legs and press the ends of the L-beams onto these pins.",
-        "Push a long pin from the outside through the top hole of each leg, the corner of the L-beam and the plate."],
-      { check: "Push gently against the upper plate. Nothing folds or swings.", tip: "<b>Two pins at each corner.</b> On one pin each, the legs would lean over together like a folding chair. The short side of the L-beam has a second pin in the plate, and that makes the corner stiff." });
+        "Push the long end of a long pin through the corner hole of each azure L-beam 3×5, up to its ring. Two of them are mirror images of the other two: lay them down in pairs, short sides pointing towards each other, and push all the pins in from above.",
+        "Press the L-beams onto the short edges of the plate: the long pin goes into the first or the last hole, and the end of the short side goes onto the black pin. All long sides point down."],
+      { check: "The plate stands on the table like a low bench. The short end of a long pin looks out at each corner." });
     b.add("frame", [0, DECK, 0], { rot: PLATE, args: { l: 19, w: 11 } }, "deck");
-    for (const [x, s] of FOUR) b.pin([x / 2, DECK, 9.5 * s]).add("longPin", [x, DECK, 10 * s], { rot: FROM_OUTSIDE(s) });
+    for (const [x, s] of FOUR) b.pin([x / 2, DECK, 9.5 * s]).add("longPin", [x, DECK, 10 * s], { rot: FROM_OUTSIDE(s) }).add("lbeam", [x, DECK, 10 * s], { rot: orient(x > 0 ? LEFT : RIGHT, DOWN), args: { a: 3, b: 5, color: C.azure } }, x > 0 && s > 0 ? "corner" : undefined);
+
+    const legs = (s: 1 | -1) => {
+      for (const x of [-4, 4]) {
+        b.add("longPin", [x, 0.5, 10 * s], { rot: FROM_OUTSIDE(s) }).beam(1, [x, 0.5, 10 * s]).beam(15, [x, 0.5, 11 * s], orient(UP, LEFT), C.black, `leg${s > 0 ? "Front" : "Back"}${x > 0 ? "Right" : "Left"}`);
+        for (const y of [2, 4]) b.pin([x, DECK - y, 10.5 * s]);
+      }
+    };
+    b.step("Back legs", "Two long beams join the plates at the back.",
+      ["Push the long end of a long pin through a black Beam 1, up to its ring. Push it into the first of the five holes in the back edge of the lower plate. Push another one with a Beam 1 into the last hole.",
+        "From outside, push a black pin into the 3rd and the 5th hole of the long side of both back L-beams. The corner hole is the 1st.",
+        "Hold the upper plate over the lower one. Press a black Beam 15 onto the pins at each back corner: the top hole onto the long pin of the upper plate, and the lowest hole onto the long pin of the lower one."],
+      { check: "Each leg sits on four pins. Lay everything on its back legs until the front legs are on." });
+    legs(-1);
+    b.step("Front legs", "The same at the front.",
+      ["Put the long pins with a Beam 1 into the first and the last hole of the front edge of the lower plate, and the black pins into the front L-beams, from outside.",
+        "Press the two other black Beams 15 onto the pins from the front."],
+      { check: "Stand the robot on the table and push gently against the upper plate. Nothing folds or swings.", tip: "<b>More than one pin at each corner.</b> On one pin each, the legs would lean over together like a folding chair. Each L-beam has two pins in the plate and three in the leg, and that makes the corner stiff." });
+    legs(1);
 
     b.step("Wheel motors", "A medium motor hangs under the front and one under the back of the upper plate, their rotors down.",
-      ["Look from below. The two motors go near the short edges of the plate, their cables to the left. Each rotor is under the row that is 2 holes in from the right edge.",
-        "Back motor: push black pins up into the plate, one to the left and one to the right of where the rotor's hole goes, seen from the front, one on the right edge, and one 7 holes to the left of it.",
-        "Front motor: the same, but only two pins, one behind the hole for the rotor and one 7 holes to the left of it.",
+      ["Both motors have their cables to the left, and their rotors go under the 2nd row of holes from the right edge. Count only the holes that go straight down: the front rotor goes under the first one from the front, the back rotor under the second one from the back.",
+        "Back motor: from below, push four black pins into the plate. One goes behind the hole for the rotor, one in front of it, one to the right of it and one 7 holes to the left of it.",
+        "Front motor: only two pins, one behind the hole for the rotor and one 7 holes to the left of it.",
         "Hold the upper plate from above and press the motors onto the pins."],
       { check: "From above you can see through the plate into the cross hole of each motor." });
     for (const [, m, port] of SIDES) {
@@ -90,44 +96,44 @@ export const thrower = robot({
     }
 
     b.step("Large gears", "A gear with 36 teeth on each motor, and a place for each wheel.",
-      ["From above, push a grey Axle 5 through the plate and all the way through each motor. 1 hole of it stays above the plate. Press a gear with 36 teeth onto it.",
+      ["From above, push a grey Axle 5 through the plate into each motor, until 1 hole of it stays above the plate. Press a gear with 36 teeth onto it.",
         "The wheels will stand 3 holes further in than the motors. Under each of these two places, a yellow Beam 3 gives the wheel's axle a second hole.",
         "Push two black pins up into the plate, 1 and 2 holes to the left of the place. Press a yellow Beam 3 onto them, its last hole under the place for the wheel."],
-      { check: "Each gear turns with its motor and doesn't rub on the plate." });
+      { check: "Each gear turns with its motor and doesn't rub on the plate. If it rubs, pull it up a little." });
     for (const [z, m, port] of SIDES) {
       b.axle(5, [FORE, DECK - 1, m], "y").add("gear", [FORE, DECK + 1, m], { rot: UPRIGHT, args: { teeth: 36 } }, `large${port}`);
       for (const x of [FORE - 2, FORE - 1]) b.pin([x, DECK - 0.5, z], "y");
       b.beam(3, [FORE - 2, DECK - 1, z], ALONG, C.yellow, `under${port}`);
     }
 
+    b.step("Rails", "Two rails will lead the ball between the wheels.",
+      ["The back rail lies on the row of holes just behind the middle row. Push black pins into the 1st and the last hole of a magenta Beam 5, and into the 1st and the 3rd hole of another one.",
+        "Press the first beam onto the plate, its left end in the 3rd row from the left edge and its holes up. Press the second one on to the right of it, end to end. It sticks out 1 hole over the right edge.",
+        "Do the same for the front rail. 2 rows stay free between the rails."],
+      { check: "Put a white ball from the set on the rails, where the ends of the beams meet. The ends are round, so there is a small dip, and the ball lies still in it. Then take it off again." });
+    for (const z of [-1, 2]) {
+      b.beam(5, [-3, DECK + 1, z], ALONG, C.magenta, z < 0 ? "railBack" : "railFront").beam(5, [2, DECK + 1, z], ALONG, C.magenta, z < 0 ? "railBackEnd" : "railFrontEnd");
+      for (const x of [-3, 1, 2, 4]) b.pin([x, DECK + 0.5, z], "y");
+    }
+
     b.step("Wheels", "Two wheels lie flat above the plate, with a gap of 16 mm between them.",
       ["Push a grey Axle 5 into each 56 mm wheel, so that it ends level with the hub of the wheel. Slide a gear with 12 teeth onto it, up to the wheel.",
         "Put the axles through the plate and the yellow beams, so that the teeth of the small gears go between the teeth of the large ones.",
         "Push a half bush onto each axle from below."],
-      { mechanism: "gearup", check: "Turn a large gear once. Its wheel turns three times.", tip: "<b>36 teeth drive 12.</b> The wheels turn three times as fast as the motors. A faster tyre throws the ball further." });
+      { mechanism: "gearup", check: "Turn a large gear once. Its wheel turns three times.", tip: "<b>A narrow gap and a fast tyre.</b> The ball is 19 mm thick, so the soft tyres press on it from both sides and pull it along. 36 teeth drive 12: the wheels turn three times as fast as the motors." });
     for (const [z, , port] of SIDES) {
       b.axle(5, [FORE, DECK + 0.5, z], "y").add("halfBush", [FORE, DECK - 1.75, z], { rot: UPRIGHT });
       b.add("gear", [FORE, DECK + 1, z], { rot: UPRIGHT, args: { teeth: 12 } }, `small${port}`);
       b.add("wheel", [FORE, DECK + 2.45, z], { rot: UPRIGHT, args: { d: 56, w: 14 } }, `wheel${port}`);
     }
 
-    b.step("Rails", "Two rails lead the ball between the wheels.",
-      ["Lay two magenta Beams 5 on the plate end to end, their holes up, on the line that passes under the edge of the back wheel. Fix each with two black pins, one at each end that is over the plate.",
-        "Do the same under the edge of the front wheel. 2 holes stay free between the rails.",
-        "Put the ball on the rails where the ends of the beams meet."],
-      { check: "The ball lies still. The ends of the beams are round, so there is a small dip where they meet.", tip: "<b>The gap is a little too narrow.</b> The ball is 19 mm thick, and there are only 16 mm between the wheels. The soft tyres press on it from both sides, so it can't slip much." });
-    for (const z of [-1, 2]) {
-      b.beam(5, [-3, DECK + 1, z], ALONG, C.magenta, z < 0 ? "railBack" : "railFront").beam(5, [2, DECK + 1, z], ALONG, C.magenta, z < 0 ? "railBackEnd" : "railFrontEnd");
-      for (const x of [-3, 1, 2, 4]) b.pin([x, DECK + 0.5, z], "y");
-    }
-
     b.step("Arm", "A large motor turns an arm that pushes the ball.",
-      ["Take the ball off. Find the 3rd hole of the back rail from the left. The rotor of the large motor goes under it, the cable to the left.",
+      ["Find the 3rd hole of the back rail from the left. The rotor of the large motor goes under it, the cable to the left.",
         "From below, push three black pins into the plate: one 2 holes in front of that place, one 2 holes behind it and one just to the right of it. Press the large motor onto them.",
         "Turn the rotor until the mark on it is in line with the one on the motor. That is the motor's zero.",
-        "Push a red Axle 6 from above through the rail and the plate, all the way through the motor. 1 hole of it stays above the rail.",
+        "Push a red Axle 6 from above through the rail and the plate into the motor, until 1 hole of it stays above the rail.",
         "Press the cross hole of a yellow L-beam 2×4 onto it. The long side lies across both rails, and the short side points to the left."],
-      { check: "Put the ball back and turn the rotor slowly by hand. The arm pushes the ball to the right until the wheels take hold of it." });
+      { check: "Put the ball back and turn the arm slowly by hand. The arm pushes the ball to the right until the wheels take hold of it." });
     b.add("motorL", [-1, DECK - 3.5, -1], { rot: HANG, args: { port: "C" } }, "motorC");
     for (const [x, z] of [[-1, 1], [-1, -3], [0, -1]]) b.pin([x, DECK - 0.5, z], "y");
     b.axle(6, [-1, DECK - 0.5, -1], "y");
@@ -140,7 +146,7 @@ export const thrower = robot({
   throws: { ask: "Box at", ball: "ball", box: "box", zero: ZERO, places: PLACES, back: { C: [-5, 5] } },
   camera: { pos: [36, 40, 42], target: [2, 9, 0] },
   programCamera: { pos: [36, 52, 53], target: [15, 5, 1] },
-  done: "Every part is in. For the real robot you need a small box without a lid, about 8 cm long and 3 cm high, and a ruler. Keep fingers and hair away from the turning wheels, and never aim at a face.",
+  done: "Every part is in. Put the ball on the rails and turn the arm by hand, to see how the ball gets to the wheels. For the real robot you need a small box without a lid, about 8 cm long and 3 cm high, and a ruler. Lay the ruler with its 0 under the front of the sensor and stand the box 6.5 cm away. Somebody has to bring the ball back between two throws: change 2000 in the programs to 8000, and wait until the wheels stand still. Keep fingers and hair away from the turning wheels, and never aim at a face.",
   controls: [
     { port: "A", label: "Back wheel, motor A", min: -360, max: 0, from: "Wheels" }, { port: "B", label: "Front wheel, motor B", min: 0, max: 360, from: "Wheels" },
     { port: "C", label: "Arm, motor C", min: 0, max: 65, from: "Arm" },
@@ -155,7 +161,7 @@ export const thrower = robot({
     { name: "Front motor", group: "Wheels", port: "B", job: "Turns the front wheel. It runs forwards.", tags: ["motorB"] },
     { name: "Wheels", group: "Wheels", job: "Their tyres grip the ball and throw it. Three turns for each turn of the motors.", tags: ["wheelA", "wheelB"] },
     { name: "Rails", group: "Arm", job: "Lead the ball between the wheels. It waits in the dip where the beams meet.", tags: ["railBack", "railFront", "railBackEnd", "railFrontEnd"] },
-    { name: "Arm motor", group: "Arm", port: "C", job: "Swings the arm forward and back again.", tags: ["motorC"] },
+    { name: "Arm motor", group: "Arm", port: "C", job: "Swings the arm to the right and back again.", tags: ["motorC"] },
     { name: "Arm", group: "Arm", job: "Pushes the ball into the gap between the wheels.", tags: ["arm"] },
     { name: "Distance sensor", group: "Stand", port: "D", job: "Measures how far away the box is.", tags: ["eyes"] },
   ],
@@ -163,7 +169,7 @@ export const thrower = robot({
   programs: [
     {
       title: "One throw", goal: "The ball lands in the box.",
-      desc: "First the two wheels get up to speed, one forwards and one backwards. Then the arm pushes the ball between them. They grip it, and it leaves about as fast as the tyres move. Try SPEED = 400 and SPEED = 900. A ball that misses leaves a spot with its number on the floor, and one beside the ruler, where you can read how far it got.",
+      desc: "First the two wheels get up to speed, one forwards and one backwards. Then the arm pushes the ball between them. They grip it, and it leaves a little slower than the tyres move. Try SPEED = 400 and SPEED = 900. A ball that misses leaves a spot with its number on the floor, and one beside the ruler, where you can read how far it got.",
       ideas: ["motor speed", "waiting", "one after the other"],
       uses: [{ sig: "motor.run(port.A, -SPEED)", desc: "turn backwards until the program says something else. SPEED is in degrees a second" }, { sig: "motor.run_to_absolute_position(port.C, 65, 500)", desc: "swing the arm to 65 degrees. With 0 it goes back" }],
       code: `from hub import port
@@ -223,7 +229,7 @@ runloop.run(main())
 import distance_sensor, motor, runloop
 
 SHORT = (400, 56)      # the speed, and where the ball landed in mm
-FAR = (900, 181)
+FAR = (900, 179)
 MIDDLE = 40            # from the front of the box to its middle
 
 def speed_for(mm):

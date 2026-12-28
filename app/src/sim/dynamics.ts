@@ -68,13 +68,15 @@ export interface DynOptions {
   /** Extra fixed scenery: boxes (centre, half size) that contact parts land on. */
   scenery?: { c: [number, number, number]; h: [number, number, number]; rot?: [number, number, number] }[];
   friction?: number;
+  /** How often the engine goes over all contacts and joints in one step. A ball between two wheels is squeezed and thrown within a few steps: with 8 passes, where it lands depends on the order of the parts. */
+  passes?: number;
   /** Where the robot starts (a free root): x, z along the floor, yaw about the vertical. */
   start?: { x?: number; z?: number; yaw?: number };
   /** Pins that rub, by placement, and how hard in N·cm. */
   rubs?: [pin: number, by: number][];
 }
 /** A robot stands freely, at its start. */
-export const robotOptions = (p: Project): DynOptions => ({ freeRoot: true, start: p.start, rubs: p.rubs });
+export const robotOptions = (p: Project): DynOptions => ({ freeRoot: true, start: p.start, rubs: p.rubs, passes: p.throws ? 16 : undefined });
 
 /**
  * The tread of the 56 and 88 mm tyres is round from side to side: so many mm from the middle, the tyre is so many mm
@@ -129,7 +131,7 @@ export class Dynamics {
   constructor(R: R, mech: Mechanism, placements: Placement[], include: (i: number) => boolean, opts: DynOptions = {}) {
     const W = new R.World({ x: 0, y: -GRAVITY, z: 0 });
     W.timestep = DT;
-    W.integrationParameters.numSolverIterations = 8;
+    W.integrationParameters.numSolverIterations = opts.passes ?? 8;
     // more passes in each: a motor and the joint of the light arm it holds have to agree, or the arm gives way far below what the motor can do
     W.integrationParameters.numInternalPgsIterations = 4;
     // contacts are found a little before they touch (thin teeth against a pawl), and pushed apart firmly

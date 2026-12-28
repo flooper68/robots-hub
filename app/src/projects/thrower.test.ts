@@ -41,6 +41,11 @@ test("the screen's speed doesn't change where the ball lands", () => {
   for (const hz of [30, 144]) expect(Math.abs(cast(make(), 650, hz).throws!.list[0].mm - 120)).toBeLessThan(12);
 });
 
+test("the same speed throws the ball to the same place, whenever the arm comes", () => {
+  const far = [60, 144].flatMap(hz => [0.45, 0.52].map(late => { const w = make(); w.hub.run("A", -650); w.hub.run("B", 650); wait(w, late, { hz }); return cast(w, 650, hz).throws!.list[0].mm; }));
+  for (const mm of far) expect(Math.abs(mm - 120)).toBeLessThan(6);
+});
+
 test("a hand brings the ball back, and after a hit the box stands in the next place", () => {
   const w = cast(make(), 650); expect(w.throws!.list[0].in).toBe(true);
   expect(front(w)).toBeCloseTo(65, -0.5); expect(w.distance("D")).toBe(65);
@@ -104,11 +109,18 @@ const table = () => {
 };
 test("a throw counts once, where the ball touches the ground", () => {
   const b = table();
-  b.fly(80, 2.5, 100); b.go(0.01); expect(b.t.list).toEqual([]); // still 25 ms to go
-  b.fly(100, 0, -40); b.go(0.01); expect(b.t.list).toEqual([]); // on its way up again after the edge of the box
-  b.fly(100, 0.5, 100); b.go(0.01); expect(b.t.list).toHaveLength(1);
-  expect(b.t.list[0].mm).toBeCloseTo(104, 5); expect(b.t.list[0].in).toBe(true); // 5 ms at 100 holes a second are 4 mm
-  b.fly(101, 0.3, 50); b.go(0.05); expect(b.t.list).toHaveLength(1); // it jumps a little
+  b.fly(180, 2.5, 100); b.go(0.01); expect(b.t.list).toEqual([]); // still 25 ms to go
+  b.fly(180, 0.4, -40); b.go(0.01); expect(b.t.list).toEqual([]); // on its way up again after the edge of the box
+  b.fly(180, 0.5, 100); b.go(0.01); expect(b.t.list).toHaveLength(1);
+  expect(b.t.list[0].mm).toBeCloseTo(184, 5); expect(b.t.list[0].in).toBe(false); // 5 ms at 100 holes a second are 4 mm
+  b.fly(181, 0.3, 50); b.go(0.05); expect(b.t.list).toHaveLength(1); // it jumps a little
+});
+test("in slow motion the floor of the box counts as well, and a ball that comes to rest slowly", () => {
+  const w = make();
+  w.hub.run("A", -650); w.hub.run("B", 650); wait(w, 1); void w.hub.runToRelativePosition("C", 65, 500);
+  for (let k = 0; k < 1800; k++) w.tick(1 / 2400);
+  expect(w.throws!.list.map(t => t.in)).toEqual([true]);
+  const b = table(); b.fly(100, 0.32, 0, 0); b.go(0.01); expect(b.t.list.map(t => t.in)).toEqual([true]);
 });
 test("what counts as in the box: where the ball lies in the end, and not above it", () => {
   const b = table();
