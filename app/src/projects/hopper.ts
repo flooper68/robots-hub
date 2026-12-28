@@ -13,14 +13,15 @@ const UP = orient([0, 1, 0], [0, 0, 1]), ACROSS = orient([0, 0, 1], [1, 0, 0]);
 type Leg = { name: string; do: string[]; check: string; build: (b: Robot, s: number) => void };
 /** The four kinds of legs, for a motor on each side. */
 export const LEGS: Leg[] = [
-  { name: "Short", do: ["Press a black Beam 9 onto the two pins of each motor, with its 4th and its 6th hole."],
+  { name: "Short", do: ["If the beams still have yellow feet, take those and their pins off.", "Press a black Beam 9 onto the two pins of each motor, with its 4th and its 6th hole."],
     check: "On both sides the beam lies level, and the same length of it sticks out at the front and at the back.", build: (b, s) => { b.beam(9, [AX - 4, Y, s * 9], [0, 0, 0], C.black, s > 0 ? "legR" : "legL"); } },
   { name: "Long", do: ["Press an azure Beam 13 onto the two pins of each motor, with its 6th and its 8th hole."],
     check: "On both sides the beam lies level, and the same length of it sticks out at the front and at the back.", build: (b, s) => { b.beam(13, [AX - 6, Y, s * 9], [0, 0, 0], C.azure, s > 0 ? "legR" : "legL"); } },
-  { name: "One-sided", do: ["Press a black Beam 9 onto the two pins of each motor, with its 6th and its 8th hole, counted from the back end."],
+  { name: "One-sided", do: ["If the beams still have yellow feet, take those and their pins off.", "Press a black Beam 9 onto the two pins of each motor, with its 6th and its 8th hole, counted from the back end."],
     check: "On both sides the beam lies level. Its long part points back.", build: (b, s) => { b.beam(9, [AX - 6, Y, s * 9], [0, 0, 0], C.black, s > 0 ? "legR" : "legL"); } },
-  { name: "With feet", do: ["Push black pins into the 1st, 2nd, 8th and 9th hole of two black Beams 9. These pins will point outwards.",
+  { name: "With feet", do: ["Take two black Beams 9, for example the short legs. Push black pins into the 1st, 2nd, 8th and 9th hole of each. These pins will point outwards.",
       "Press a yellow L-beam 2×4 onto each two of the pins, with the two holes of its short leg. The corner is at the end of the beam. The long legs of the two L-beams point opposite ways.",
+      "Lay the two finished beams side by side with the yellow legs on top: they are mirror images. If they are the same, take the two L-beams of one of them off, and put them back so that both point the other way.",
       "Press each beam onto the two pins of a motor, with its 4th and its 6th hole. The yellow leg at the back points down, and the one at the front up."],
     check: "On both sides the beam lies level, and the yellow leg at the back stands on the floor.", build: (b, s) => {
     b.beam(9, [AX - 4, Y, s * 9], [0, 0, 0], C.black, s > 0 ? "legR" : "legL");
@@ -76,10 +77,10 @@ export const hopper = robot({
     for (const z of [-1, 1]) b.pin([BAR, Y + 4.5, z], "y");
     b.add("force", [BAR + 1, Y + 6, 0], { args: { port: "C" } }, "nose");
 
-    b.step("Legs", "One leg on each motor. There are four kinds. Begin with the short ones, and come back to this step for the others.",
-      ["If other legs are on the motors, pull them off first. The pins can stay in the rotors.", "Turn each rotor until the small mark on it is in line with the one on the motor. That is the motor's zero.",
-        "Push a black pin into the hole in front of the middle of each rotor and into the one behind it.", LEGS[shape].do].flat(),
-      { check: LEGS[shape].check, tip: "The axle is 3 holes above the floor. A leg that reaches further than that <b>lifts the back</b> of the hopper when it turns, and pushes it forwards. The further it reaches, the longer the step, and the higher the hop." });
+    b.step("Legs", "One leg on each motor. There are four kinds, one behind each button here. Begin with the short ones, and come back to this step for the others.",
+      ["If other legs are on the motors, pull them off first.", "Turn each rotor until the small mark on it is in line with the one on the motor. That is the motor's zero.",
+        "Each rotor needs a black pin in the hole in front of its middle and one in the hole behind it. Push them in if they aren't there.", LEGS[shape].do].flat(),
+      { check: LEGS[shape].check, tip: "A leg with 3 holes beyond the middle of the rotor just touches the floor. One that reaches further <b>lifts the back</b> of the hopper when it turns, and pushes it forwards. The further it reaches, the longer the step, and the higher the hop." });
     for (const s of SIDES) { for (const d of [-1, 1]) b.pin([AX + d, Y, s * 8.5]); LEGS[shape].build(b, s); }
 
     b.add("tape", [LINE + 0.3, 0, 0], { args: { x: 0.6, z: 40, color: "#c91a09" }, prop: true }, "line");
@@ -88,7 +89,7 @@ export const hopper = robot({
   camera: { pos: [25, 19, 34], target: [1, 5, 0] },
   programCamera: { pos: [-44, 68, 74], target: [48, -6, 4] },
   trail: ["A", "B"],
-  done: "Every part is in. Before every start, turn both legs until the marks on the motors are in line. Fold up the spare cable of each motor and tuck it in between the motor and the front wheel, and wind the spare cable of the force sensor once round the sensor. Turn both legs once round by hand: nothing may touch a cable. The track is one metre of smooth floor. Stick a strip of tape across it for the start, put the nose behind it, and place something heavy with a flat side at the other end, such as a box full of books. To charge the hub, plug the USB cable in at the front, under the nose.",
+  done: "Every part is in. Before every start, turn both legs until the marks on the motors are in line. Fold up the spare cable of each motor and tuck it in between the motor and the front wheel, and if it falls out again, fix it to the azure beam there with a strip of tape. Wind the spare cable of the force sensor once round the sensor, but not over its button. Turn both legs once round by hand: nothing may touch a cable. The track is one metre of smooth floor. Stick a strip of tape across it for the start, put the nose behind it, and place something heavy with a flat side at the other end, at least 10 cm high, such as a box full of books. To charge the hub, plug the USB cable in at the front, under the nose.",
   controls: [{ port: "A", label: "Left leg, motor A", min: -360, max: 360, from: "Legs" }, { port: "B", label: "Right leg, motor B", min: -360, max: 360, from: "Legs" }],
   demos: [
     { caption: "Both legs turn once. The back goes up and the hopper moves on.", code: "await motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=200)" },
@@ -189,7 +190,7 @@ runloop.run(main())
     },
     {
       title: "As fast as it dares", type: "Challenge", goal: "The hopper gets to the wall without falling over, and on the way its legs reach 500° a second.",
-      desc: "Every kind of legs has a speed at which the hopper tips over, and it is a different one for each. This program doesn't know which legs are on. It gets faster and faster, and all the time the motion sensor tells it how far the hopper tips. When that is more than LIMIT, it slows down. Try it with all four kinds and compare the times with those of the first program. With LIMIT = 5 it is so careful that it hardly gets faster. What happens to the one-sided legs with LIMIT = 60?",
+      desc: "Some legs tip the hopper over or throw it off the track when they turn too fast, and others never do. This program doesn't know which legs are on. It gets faster and faster, and all the time the motion sensor tells it how far the hopper tips. When that is more than LIMIT, it slows down. Try it with all four kinds and compare the times with those of the first program. With LIMIT = 5 it is so careful that it hardly gets faster. Only with the short legs it still does: why? With LIMIT = 60 the one-sided legs turn the hopper over. Then press Stop.",
       ideas: ["motion sensor", "feedback", "limit"],
       uses: [{ sig: "motion_sensor.tilt_angles()[1]", desc: "how far the nose points up or down, in tenths of a degree" }, { sig: "min(1000, speed + 5)", desc: "the smaller of the two, so the speed never goes over 1000" }],
       code: `from hub import motion_sensor, port
