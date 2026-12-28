@@ -188,6 +188,13 @@ test("the arm pushed without a ball: no throw is blamed for another one", () => 
   const good = told([50], [180], [120]); good.throws!.pushes = 4; expect(three(good)).toBeUndefined();
   const none = told(); none.throws!.pushes = 3; expect(three(none)).toMatch(/^No ball/);
 });
+test("a ball flung away backwards: nobody is told to turn the wheels faster", () => {
+  for (const check of [one, three, measure]) expect(check(told([-137]))).toMatch(/^A ball didn't fly towards the box\. The arm should go to 65/);
+  expect(three(told([-590], [180], [120]))).toMatch(/^A ball didn't fly/); expect(one(told([-590], [100]))).toBeUndefined();
+  expect(one(told([-5]))).toBe("The ball came down 70 mm in front of the box. The wheels should turn faster."); // it only dropped off the rails
+  const w = make(); w.hub.run("A", -100); w.hub.run("B", 100); wait(w, 1); void w.hub.runToRelativePosition("C", 65, 500); wait(w, 1.5);
+  for (const t of w.throws!.list) expect(t.mm).toBeGreaterThan(-10);
+});
 test("too far for the wheels: the box at the last place", () => {
   const w = make(); w.throws!.stand(2); w.resetToStart(); cast(w, 1110); expect(w.throws!.list[0].mm).toBeLessThan(210); // as fast as the motors can
   expect(three(told([55, 130], [185, 130]))).toBe("The wheels can't throw over the box when it is this far away. Choose “6.5 cm” or “9.5 cm” under the picture.");
@@ -197,6 +204,7 @@ test("the arm's pushes are counted, once each, while a program is at work", () =
   const b = table();
   b.go(1); b.go(0.1, true, 14); expect(b.t.pushes).toBe(0);
   b.go(0.3, true, 65); b.go(0.3); expect(b.t.pushes).toBe(1); b.go(0.3, true, 65); expect(b.t.pushes).toBe(2);
+  b.go(0.3); b.go(0.3, true, -30); b.go(0.3, true, 65); b.go(0.3, true, -30); expect(b.t.pushes).toBe(3); b.t.pushes = 2; // it swings back first
   b.go(0.3, false); b.go(0.3, false, 65); expect(b.t.pushes).toBe(2); // somebody moves the slider
   const w = cast(make(), 650); expect(w.throws!.pushes).toBe(1); w.resetToStart(); expect(w.throws!.pushes).toBe(0);
 });

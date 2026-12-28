@@ -31,10 +31,12 @@ const thrown = (w: World) => w.throws!.list;
 const NONE = "No ball has come down yet. The wheels have to turn opposite ways before the arm pushes the ball, and the program has to wait until it has landed.";
 /** The hand comes only while the arm is out of the way. */
 const HAND = "The hand brings the ball back once the arm is at 0 again.";
+/** A ball that the arm has flung away backwards: faster wheels don't help. One that only drops off the rails is still this near to the line, in mm. */
+const astray = (w: World) => thrown(w).some(t => t.mm < -10) ? "A ball didn't fly towards the box. The arm should go to 65 to push it between the wheels, and then back to 0." : undefined;
 /** What is wrong, but first of all whether the arm has pushed without a ball: then nobody can say which throw is missing. */
 const orEmpty = (w: World, wrong: string | undefined) => {
   const { list, pushes } = w.throws!;
-  return wrong && list.length && list.length < pushes ? `The arm pushed ${pushes} times, but only ${list.length === 1 ? "1 ball" : `${list.length} balls`} came down. The wheels have to be fast enough to throw it. Wait after each throw until the ball has landed and the hand has brought it back.` : wrong;
+  return astray(w) ?? (wrong && list.length && list.length < pushes ? `The arm pushed ${pushes} times, but only ${list.length === 1 ? "1 ball" : `${list.length} balls`} came down. The wheels have to be fast enough to throw it. Wait after each throw until the ball has landed and the hand has brought it back.` : wrong);
 };
 
 const THROW = `async def throw(speed):
@@ -196,7 +198,7 @@ async def main():
 
 runloop.run(main())
 `,
-      check: w => { const last = thrown(w).at(-1); return !last ? NONE : last.in ? undefined : `The ball came down ${where(last)}. ${last.mm < last.box[0] ? "The wheels should turn faster." : last.mm > last.box[1] ? "The wheels should turn more slowly." : ""}`.trim(); },
+      check: w => { const last = thrown(w).at(-1); return !last ? NONE : last.mm < 0 && astray(w) ? astray(w) : last.in ? undefined : `The ball came down ${where(last)}. ${last.mm < last.box[0] ? "The wheels should turn faster." : last.mm > last.box[1] ? "The wheels should turn more slowly." : ""}`.trim(); },
     },
     {
       title: "Too short, too far", goal: "The first ball lands in front of the box, the second one behind it, and the third one in it.",

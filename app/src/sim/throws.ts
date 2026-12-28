@@ -34,9 +34,9 @@ export interface Thrown {
 export class Throws {
   /** Every throw since the start, one after the other. */
   list: Thrown[] = [];
-  /** How often the motors in `back` have left their place since the start: the arm has pushed, with a ball or without one. */
+  /** How often a motor in `back` has turned forwards past its range since the start: the arm has pushed, with a ball or without one. Swinging back first doesn't count. */
   pushes = 0;
-  private free = true;
+  private pushing = false;
   /** Which of the places the box stands at, or is on its way to. */
   place = 0;
   /** The page has chosen the place, so the box doesn't move after a hit. */
@@ -52,7 +52,7 @@ export class Throws {
 
   /** A new start: the ball is in its place, and the box is where it was built, or at the place that the page has chosen. */
   reset(dyn: Dynamics | null) {
-    this.list = []; this.pushes = 0; this.free = true; this.down = false; this.lain = 0; this.hand = null; this.stands = 0;
+    this.list = []; this.pushes = 0; this.pushing = false; this.down = false; this.lain = 0; this.hand = null; this.stands = 0;
     if (!this.chosen) this.place = 0;
     if (!dyn || !this.place) return;
     dyn.hold(this.def.box, this.spot(), new THREE.Quaternion()); dyn.letGo(this.def.box); this.stands = this.place;
@@ -65,8 +65,9 @@ export class Throws {
   step(dt: number, at: Record<string, number>, working: boolean, dyn: Dynamics) {
     const { ball, box, back } = this.def;
     const free = Object.entries(back).every(([port, [lo, hi]]) => at[port] >= lo && at[port] <= hi);
-    if (this.free && !free && working) this.pushes++;
-    this.free = free;
+    const pushing = Object.entries(back).some(([port, [, hi]]) => at[port] > hi);
+    if (pushing && !this.pushing && working) this.pushes++;
+    this.pushing = pushing;
     // the box is on its way alone and the next ball leaves already: the box is put down at once, or nobody would see where the ball lands
     if (this.hand && !this.hand.ball && dyn.propAt(ball).distanceTo(this.home) > PLACE) this.hand.gone = 1;
     if (this.hand) { this.carry(dt, dyn); return; }
