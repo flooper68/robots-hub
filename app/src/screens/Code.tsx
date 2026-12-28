@@ -93,7 +93,8 @@ const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT
 
 /** Full-screen Python editor next to the 3D simulator. */
 export function Code({ program, bench = robotBench(), initialTab }: { program: ProgramDef; bench?: Bench; initialTab?: "tune" | "ref" | "ctrl" | "hints" }) {
-  const { project } = bench;
+  const { shapes } = bench.project, [stored, setShape] = useStore(`shape:${bench.project.id}`, 0), shape = shapes?.list[stored] ? stored : 0, [times, setTimes] = useState<Record<number, number>>({});
+  const project = shapes?.list[shape].project ?? bench.project; // with a choice of shapes: the one that somebody has chosen
   const { LIFT_PORT, SENSOR_PORT } = portsOf(project, bench.step), onWheels = rolls(project);
   const world = useMemo(() => new World(project, bench.step, { atStart: bench.atStart }), [project, bench.step, bench.atStart]);
   usePhysics(world, project, bench.step);
@@ -156,7 +157,8 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
 
   function check(): { ok: boolean; text: string } | null {
     const ps = world.payloadState(), lift = world.liftMM(), s = stats.current;
-    if (program.check) { const missing = program.check(world); return missing ? { ok: false, text: `Goal missed. ${missing}` } : { ok: true, text: `Goal reached: ${program.goal}` }; }
+    const goal = project.programs.find(p => p.id === program.id)?.check ?? program.check;
+    if (goal) { const missing = goal(world); return missing ? { ok: false, text: `Goal missed. ${missing}` } : { ok: true, text: `Goal reached: ${program.goal}` }; }
     if (program.goalCheck === "deliver") {
       if (!s.carried) return { ok: false, text: "Goal missed. The pallet never moved. Did the forks get under it?" };
       if (ps.carried || ps.height > 1) return { ok: false, text: "Goal missed. The pallet is still on the forks. Lower it at the end." };
@@ -386,6 +388,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.tiles && <TileButtons world={world} tiles={project.tiles} />}
               {project.riders && <RiderButtons world={world} riders={project.riders} />}
               {project.slide && <SlideControl world={world} slide={project.slide} />}
+              {shapes && <ShapeButtons world={world} shapes={shapes} now={shape} times={times} running={running} onTime={t => setTimes(all => ({ ...all, [shape]: t }))} onChoose={k => { reset(); setShape(k); }} />}
               {project.calls && <CallButtons world={world} calls={project.calls} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
@@ -579,6 +582,18 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
       {cards.list.map((c, k) => (
         <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k && !cards.tap ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}
+    </div>
+  );
+}
+
+/** Choose one of the robot's shapes. With a track, each button also shows how long that shape took the last time. */
+function ShapeButtons({ world, shapes, now, times, running, onTime, onChoose }: { world: World; shapes: NonNullable<Project["shapes"]>; now: number; times: Record<number, number>; running: boolean; onTime: (t: number) => void; onChoose: (k: number) => void }) {
+  const told = useRef(onTime); told.current = onTime;
+  useEffect(() => { let last = world.track?.time ?? null; const t = setInterval(() => { const time = world.track?.time ?? null; if (time !== last && time !== null) told.current(time); last = time; }, 100); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons shapes" role="group" aria-label={shapes.ask}>
+      <span>{shapes.ask}</span>
+      {shapes.list.map((c, k) => <button key={c.name} aria-pressed={now === k} disabled={running && now !== k} title={running && now !== k ? "Press Stop first" : undefined} onClick={() => { if (k !== now) onChoose(k); }}>{c.name}{times[k] !== undefined && <span className="mono">{times[k].toFixed(1)} s</span>}</button>)}
     </div>
   );
 }

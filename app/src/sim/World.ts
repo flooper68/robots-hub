@@ -21,6 +21,7 @@ import { Towers } from "./towers";
 import { Die, sliding } from "./die";
 import { Rounds } from "./rounds";
 import { Throws } from "./throws";
+import { Track } from "./track";
 import { Trail } from "./trail";
 import { Pusher } from "./pusher";
 import { Drums } from "./drums";
@@ -113,6 +114,7 @@ export class World {
     if (project.slide && here(project.slide.on)) this.slide = new Slide(project.slide);
     if (project.reels) this.reels = new Reels(project.reels);
     if (project.trail) this.trail = new Trail(project.trail);
+    if (project.track) this.track = new Track(project.track);
     this.stuck = new Map(project.stuck?.filter(([prop, part]) => here(prop) && here(part)));
     if (project.push) this.pusher = new Pusher(project.push);
     if (project.passers) this.passers = new Passers(project.passers);
@@ -317,6 +319,8 @@ export class World {
 
   // --- where the motors have been ----------------------------------------------------------
   trail: Trail | null = null;
+  /** The lines on the floor and the clock between them. */
+  track: Track | null = null;
 
   // --- reels with pictures ----------------------------------------------------------------
   /** The plays since the start: what each reel showed when all of them stood still. */
@@ -529,7 +533,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.track?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.throws?.reset(this.dyn); this.rounds?.reset(this.dyn); this.putDown(this.dyn); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -542,7 +546,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.track?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.throws?.reset(this.dyn); this.rounds?.reset(this.dyn); this.putDown(this.dyn); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -567,7 +571,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.track?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.throws?.reset(d); this.rounds?.reset(d); if (d) this.putDown(d); this.load(this.loaded);
     if (d) this.copyDyn();
     this.draw();
@@ -590,6 +594,7 @@ export class World {
     this.visitorsCome();
     this.move(dt);
     if (this.atWork) this.trail?.step(this.hub.time, { ...this.hub.angles(), ...this.reached }); // where they are, not where they were told to be
+    if (this.track && this.atWork) { const n = new THREE.Vector3(...this.track.def.nose).applyMatrix4(this.bodyMatrix(this.mech.root)); this.track.step(this.hub.time, n.x, n.z); }
     this.pass(dt); // last, so that a hand feels the lid where it is now
     this.stand();
   }

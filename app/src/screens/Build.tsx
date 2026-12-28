@@ -62,6 +62,7 @@ export function Build() {
             </div>
             <div>
               <span className="eyebrow">You need</span>
+              {project.shapes?.step === sel && <p className="muted" style={{ margin: "2px 0 6px" }}>Enough for all of these: {project.shapes.list.map(k => k.name.toLowerCase()).join(", ")}. In the step you choose one.</p>}
               {parts.map(p => (
                 <button key={p.key} className={"partline partbtn" + (rowKey === p.key ? " on" : "")} style={{ gridTemplateColumns: "36px minmax(0,1fr) auto", height: 34 }}
                   onMouseEnter={() => setRowKey(p.key)} onMouseLeave={() => setRowKey(null)} onFocus={() => setRowKey(p.key)} onBlur={() => setRowKey(null)}

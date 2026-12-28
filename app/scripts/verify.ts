@@ -38,6 +38,8 @@ for (const n of names) {
     const { dynOptions } = await import("../src/library/mech/kit");
     const sweeps = mech ? [mech.hand, ...project.controls.filter(c => c.port !== mech.hand.port && P.some(p => p.args?.port === c.port))] : project.controls.filter(c => P.some(p => p.args?.port === c.port));
     findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: mech ? (mech.free ?? []).map(t => model!.tags[t]) : project.free, still: mech ? undefined : project.still, loose: mech ? undefined : project.loose }));
+    // the other shapes of a robot with a choice: can they be built?
+    for (const { name, project: s } of mech ? [] : project.shapes?.list.slice(1) ?? []) for (const f of strict(s.placements.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: true, free: s.free, still: s.still, loose: s.loose })) findings.push({ ...f, text: `${name}: ${f.text}` });
     const make = (solid = false) => { // the sweep above has already looked for collisions
       const w = new World(project, step, { atStart: !mech, solid }); if (w.die) w.die.chance = sameChances();
       if (dynamic) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : robotOptions(project)));

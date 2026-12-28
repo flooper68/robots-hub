@@ -192,6 +192,28 @@ export interface CallsDef {
   visitors: [at: number, who: number][];
 }
 
+/** Two lines on the floor, across the way of a robot that goes along +x, and a clock between them. Everything in holes. */
+export interface TrackDef {
+  /** Where the lines are, along x. */
+  from: number; to: number;
+  /** How wide the end of the track is. Somebody who goes past beside it hasn't arrived. */
+  width: number;
+  /** The place on the robot that the clock looks at, as it was built. */
+  nose: V3;
+}
+
+/**
+ * One robot with a choice of shapes, such as four kinds of legs. Each of them is a whole robot, with the same steps
+ * and programs. Only the parts and the words of one step differ.
+ */
+export interface ShapesDef {
+  /** The words before the buttons on the program page and in the building step. */
+  ask: string;
+  /** The step in which they differ. */
+  step: number;
+  list: { name: string; project: Project }[];
+}
+
 /** A figure that sits loose on a part, and can fall off. Both are placements; at rest the part it sits on looks along +x. Needs `engine: "dynamic"`. */
 export interface SaddleDef { rider: number; on: number }
 
@@ -481,6 +503,10 @@ export interface Project {
   toast?: ToastDef;
   loader?: LoaderDef;
   calls?: CallsDef;
+  /** Two lines with a clock: `w.track`. */
+  track?: TrackDef;
+  /** The shapes to choose from. This project is the first of them. */
+  shapes?: ShapesDef;
   /** Things to weigh. */
   pan?: PanDef;
   /** Pins that rub as they turn, by placement, and how hard in N·cm. All other hinges turn without friction. */

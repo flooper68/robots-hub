@@ -9,10 +9,10 @@ import type { Act, Label, Look, Video } from "./types";
  * on the picture. A robot's clip ends with its build in fast motion, and the parts, steps and time from its own file.
  * scripts/videos/README.md says how to film them.
  */
-interface Beat { /** Seconds. */ s: number; text: string; label?: Label | Label[]; acts?: Act[] }
+interface Beat { /** Seconds. */ s: number; /** Another set from here on, such as the second shape of a robot: "robot:hopper+1". */ show?: string; text: string; label?: Label | Label[]; acts?: Act[] }
 
 const beats = (list: Beat[], show: string, look?: Look, reads?: string[]): Video["scenes"] => list.map((b, i) => ({
-  say: "", hold: b.s, show: i ? undefined : show,
+  say: "", hold: b.s, show: b.show ?? (i ? undefined : show),
   acts: [...(i ? [] : [{ look: { zoom: 1, over: 0, ...look } }, ...(reads ? [{ readouts: reads }] : [])]), { big: b.text }, ...(b.label ? [{ label: b.label }] : []), ...(b.acts ?? [])],
 }));
 const mech = (id: string, list: Beat[], more: { look?: Look; reads?: string[]; poster?: number } = {}): [string, Video] =>
@@ -66,7 +66,7 @@ const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: V
   const build = Math.min(5, steps.length * 0.42), grow: Act[] = [{ step: last }, ...steps.map((k, i): Act => ({ wait: DONE + (build * i) / steps.length, step: k, keep: true }))];
   return [`robot-${id}`, { silent: true, poster, reads, id: `robot-${id}`, kicker: "", title: p.name, scenes: [
     ...beats(list, `robot:${id}`, look),
-    { say: "", hold: DONE + build + REST, acts: [{ look: { zoom: 1, over: 0 }, readouts: false, focus: null }, { big: `${n} parts${more} · ${steps.length} steps · ${p.time}` }, ...grow] },
+    { say: "", hold: DONE + build + REST, show: list.some(b => b.show) ? `robot:${id}` : undefined, acts: [{ look: { zoom: 1, over: 0 }, readouts: false, focus: null }, { big: `${n} parts${more} · ${steps.length} steps · ${p.time}` }, ...grow] },
   ] }];
 };
 /** The camera, from the middle of the model or from its frame: the working parts fill the picture, not the foot. */
@@ -80,6 +80,14 @@ const again: Act = { reset: true };
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
 /** The puppy, with a camera that stays where it is, so that it rolls through the picture. */
 const PUP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom, middle, { still: true, over, el: 21 });
+/** The hopper's whole track, from the side. */
+const RACE: Look = at(0.36, [65, 3, 0], { still: true, az: -34, el: 2, over: 0 });
+/** The hopper at the start of it, close by. */
+const NEAR: Look = at(0.93, [10, 2, 0], { still: true, az: -34, el: 2, over: 0 });
+/** One kind of legs: first close by, then the race in fast motion. */
+const legs = (text: string): Act[] => [{ look: NEAR }, { readouts: true }, rate(1), run(0, 0), { wait: 0.75, look: { ...RACE, over: 0.5 } }, rate(4, 1.2), then(1.2, `${text} · 4× speed`)];
+/** The times on that track so far, one for each kind of legs. */
+const raced: string[] = [];
 /** The rabbit from its right side, and room to hop. */
 const HOP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom, middle, { still: true, az: -12, el: 4, over });
 /** The skier close by, and the whole hill. */
@@ -593,6 +601,17 @@ runloop.run(main())
     { s: 2.7, text: "It hops up to a hedge", acts: [again, rate(1), { readouts: false, look: { zoom: 0.6, hole: [44, 7, 12], still: true, az: -30, el: 32, over: 0 } }, run(PROJECTS.find(p => p.id === "rabbit")!.programs[2].code.replaceAll("(300)", "(50)").replace("< 250", "< 420").replace("range(2)", "range(1)"), 0)] },
     { s: 4.4, text: "Its eyes see it: now only the left foot turns", acts: [{ look: { zoom: 0.75, hole: [56, 0, 12], still: true, az: -30, el: 32, over: 0.7 } }] },
   ], HOP(1.05, [8, 0, 0], 0), 1.85, w => { const p = PROJECTS.find(p => p.id === "rabbit")!, r = p.readouts!(w); return [{ k: "Feet", v: `${Math.round(w.hub.angles().B ?? 0)}°`, c: "in" }, { k: "Nose", v: r[1].value, c: "out" }]; }, " and a shoe box"),
+  robot("hopper", [
+    { s: 5, text: "Short legs take short steps", acts: legs("Short legs take short steps") },
+    { s: 2.9, show: "robot:hopper+1", text: "Long legs take long steps", acts: legs("Long legs take long steps") },
+    { s: 4, show: "robot:hopper+2", text: "One-sided legs push once in a turn", acts: legs("One-sided legs push once in a turn") },
+    { s: 4, show: "robot:hopper+3", text: "Feet roll over the floor", acts: [...legs("Feet roll over the floor"), then(2.1, "The long legs win: one metre in 4.4 seconds")] },
+    { s: 3.1, show: "robot:hopper+2", text: "One-sided legs, too fast: it falls over · 2× speed", acts: [{ look: RACE }, { readouts: false }, rate(2), run(PROJECTS.find(p => p.id === "hopper")!.programs[0].code.replace("300", "900"), 0)] },
+  ], NEAR, 15.6, w => {
+    const list = PROJECTS.find(p => p.id === "hopper")!.shapes!.list, now = Math.max(0, list.findIndex(s => s.project === w.project)), t = w.track?.time;
+    if (t != null) raced[now] = `${t.toFixed(1)} s`;
+    return list.map((s, k) => ({ k: s.name, v: raced[k] ?? (k === now ? "…" : ""), c: k === now ? "in" : "out" }));
+  }),
   robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
 
   // --- mechanisms, in the order of the course ---

@@ -9,26 +9,30 @@ import { Stage } from "../scene/Stage";
 import { Thumb } from "../scene/Thumbs";
 import { PartDialog, type DialogPart } from "../components/PartDialog";
 import { partKey } from "../projects/bom";
+import type { Project } from "../projects/types";
 import { World } from "../sim/World";
-import { go, project, stepNo } from "./common";
+import { useStore } from "../state";
+import { go, project as first, stepNo } from "./common";
 
 
 /** Name of what the pointer is over: the component it belongs to, or the part itself. */
-export function placementLabel(i: number) {
+export function placementLabel(project: Project, i: number) {
   const p = project.placements[i];
+  if (!p) return ""; // another shape was chosen while the pointer rested on a part
   const c = project.components.find(c => c.match(p, i));
   return c ? `${partName(p)} · ${c.name}` : partName(p);
 }
 
 /** Full-screen step player: the whole build, one small step at a time. */
 export function Play({ step: asked }: { step: number }) {
+  const { shapes } = first, [stored, setShape] = useStore(`shape:${first.id}`, 0), shape = shapes?.list[stored] ? stored : 0, project = shapes?.list[shape].project ?? first;
   const steps = buildSteps(project);
   const last = steps[steps.length - 1];
   const finished = asked > last;
   const step = finished ? last : Math.max(steps[0], asked);
   const idx = steps.indexOf(step);
   const s = project.steps[step];
-  const pr = useProgress(project);
+  const pr = useProgress(project), kit = useProgress(first);
   // a step starts not applied: its parts show faint where they go; applying it puts them in
   const [applied, setApplied] = useState(false);
   useEffect(() => setApplied(false), [step]);
@@ -42,8 +46,8 @@ export function Play({ step: asked }: { step: number }) {
 
   const parts = pr.partsFor([step]);
   // the part kind under the pointer (in the list or in 3D), and where those parts are in this step
-  const hoverKey = rowKey ?? (hover !== null && project.placements[hover].step === step ? partKey(project.placements[hover]) : null);
-  const hoverSet = useMemo(() => hoverKey ? new Set(project.placements.map((p, i) => (p.step === step && partKey(p) === hoverKey ? i : -1)).filter(i => i >= 0)) : null, [hoverKey, step]);
+  const hoverKey = rowKey ?? (hover !== null && project.placements[hover]?.step === step ? partKey(project.placements[hover]) : null);
+  const hoverSet = useMemo(() => hoverKey ? new Set(project.placements.map((p, i) => (p.step === step && partKey(p) === hoverKey ? i : -1)).filter(i => i >= 0)) : null, [hoverKey, step, project]);
   const mech = s.mechanism ? mechanismById(s.mechanism) : null;
   const controls = project.controls.filter(c => step >= c.fromStep);
   const goStep = (n: number) => go(`#/play/${n}`);
@@ -51,6 +55,7 @@ export function Play({ step: asked }: { step: number }) {
   const back = () => goStep(finished ? last : steps[Math.max(0, idx - 1)]);
 
   useEffect(() => { root.current?.focus(); setMotorVals({}); }, [step, finished]);
+  useEffect(() => { setHover(null); setRowKey(null); setMotorVals({}); }, [project]); // other legs: other parts, and the motors at zero
   const onKey = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest("input, textarea")) return;
     if (e.key === "ArrowRight" && !finished) { e.preventDefault(); next(); }
@@ -111,8 +116,8 @@ export function Play({ step: asked }: { step: number }) {
               </div>
             )}
             {!finished && <div className="legend">{applied ? <span><i style={{ border: "2px solid var(--blue)" }} />Added in this step</span> : <span><i style={{ background: "var(--line-strong)", opacity: .6 }} />This step's parts, where they go</span>}</div>}
-            <div className={"hoverpill" + (hover !== null ? " on" : "")}>{hover !== null ? placementLabel(hover) : "Point at a part"}</div>
-            {dialog && <PartDialog part={dialog} usedIn={pr.usedIn(dialog.key)} onClose={() => setDialog(null)} />}
+            <div className={"hoverpill" + (hover !== null ? " on" : "")}>{hover !== null ? placementLabel(project, hover) : "Point at a part"}</div>
+            {dialog && <PartDialog part={dialog} usedIn={kit.usedIn(dialog.key)} onClose={() => setDialog(null)} />}
           </section>
 
           <aside style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }}>
@@ -133,6 +138,12 @@ export function Play({ step: asked }: { step: number }) {
                     <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em" }}>{s.title}</h1>
                   </div>
                   <p style={{ fontSize: 15, lineHeight: 1.55 }}>{s.goal}</p>
+                  {shapes?.step === step && (
+                    <div className="cardbuttons shapes inpane" role="group" aria-label={shapes.ask}>
+                      <span>{shapes.ask}</span>
+                      {shapes.list.map((c, k) => <button key={c.name} aria-pressed={k === shape} onClick={() => setShape(k)}>{c.name}</button>)}
+                    </div>
+                  )}
                   {parts.length > 0 && (
                     <div>
                       <span className="eyebrow">You need</span>
