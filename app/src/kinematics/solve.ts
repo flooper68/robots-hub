@@ -87,8 +87,11 @@ export class Solver {
   /** The motor angles last used, in radians by motor joint: where a rack that runs out of teeth stops from. */
   private turned = new Map<number, number>();
 
+  /** How high the chassis stands above where it was built. */
+  private up = 0;
   /** Move the chassis to a start position (in studs, relative to where it was built). */
-  place(dx: number, dz = 0, yaw = 0) {
+  place(dx: number, dz = 0, yaw = 0, up = 0) {
+    this.up = up;
     this.chassis = { x: this.pivot.x + dx, z: this.pivot.z + dz, yaw };
     this.start = { x: this.chassis.x, z: this.chassis.z };
     this.lastDrive.clear();
@@ -192,7 +195,7 @@ export class Solver {
   private poses() {
     const m = this.mech;
     const root = new THREE.Matrix4()
-      .makeTranslation(this.chassis.x, 0, this.chassis.z)
+      .makeTranslation(this.chassis.x, this.up, this.chassis.z)
       .multiply(new THREE.Matrix4().makeRotationY(this.chassis.yaw))
       .multiply(new THREE.Matrix4().makeTranslation(-this.pivot.x, 0, -this.pivot.z));
     this.matrix.set(m.root, root);

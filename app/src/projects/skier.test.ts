@@ -34,6 +34,11 @@ test("it starts on top of the hill and stands still there", () => {
   w.resetToStart(); expect(move(w).y).toBeCloseTo(robot.start!.y! * 8, 0);
 });
 
+test("it stands on top of the hill in pictures without the physics engine too, and on the table while someone builds it", () => {
+  const w = new World(robot, step, { atStart: true }); expect(move(w).y).toBeCloseTo(robot.start!.y! * 8, 6);
+  w.resetToBuilt(); expect(move(w).y).toBeCloseTo(0, 6);
+});
+
 test("while the poles push they stay where they are, and the skier moves past them", async () => {
   const w = make(), pole = P.findIndex(p => p.part === "beam" && p.pos[2] === 6 && p.args?.n === 15);
   const body = w.mech.bodyOf.get(`${pole}:main`)!, at = new Vector3(14, 0, 0).applyEuler(new Euler(...P[pole].rot!)).add(new Vector3(...P[pole].pos)), tip = () => at.clone().applyMatrix4(w.bodyMatrix(body));
@@ -46,7 +51,8 @@ test("a push goes as far at any speed", async () => {
   const far: number[] = [];
   for (const v of ["100", "300", "800"]) { const { w, says } = await run(0, { swaps: [["SPEED = 300", `SPEED = ${v}`]] }); expect(says).toBeUndefined(); far.push(move(w).x); }
   expect(Math.max(...far) - Math.min(...far)).toBeLessThan(12);
-  expect((await run(0, { swaps: [["PUSHES = 5", "PUSHES = 2"]] })).says).toContain("2 turns forwards");
+  expect((await run(0, { swaps: [["PUSHES = 5", "PUSHES = 2"]] })).says).toContain("2 whole turns forwards");
+  expect((await run(0, { swaps: [["port.A, -360", "port.A, -300"]] })).says).toContain("It has skied 9 cm. The cranks made 4 whole turns");
 }, 60000);
 
 test("down the hill with the poles up, at few and many pictures a second", async () => {
@@ -61,6 +67,13 @@ test("the messages say what went wrong", async () => {
   expect((await run(1, { swaps: [["sleep_ms(3000)", "sleep_ms(3000)\n    await motor.run_for_degrees(port.A, -180, 300)"]] })).says).toBe("It is at the bottom, but its poles aren't in the air.");
   expect((await run(2, { swaps: [["range(8)", "range(1)"]] })).says).toContain("short of the flags");
   const w = make(); expect(robot.programs[1].check!(w, model)).toBe("It isn't at the bottom of the hill yet.");
+}, 60000);
+
+test("it only counts as down the hill when the poles were lifted and it has come to rest", async () => {
+  const lift = robot.programs[1].code.split("\n").find(l => l.includes("run_to_absolute"))! + "\n";
+  for (const v of ["-300", "-60"]) expect((await run(1, { swaps: [[lift, ""], ["port.A, -300", `port.A, ${v}`]] })).says).toMatch(/motor was turning until the end|poles aren't in the air/);
+  expect((await run(1, { swaps: [["sleep_ms(3000)", "sleep_ms(0)"]] })).says).toContain("Let the program wait longer");
+  expect((await run(2, { swaps: [["port.A, -360", "port.A, 360"]] })).says).toBe("The last pushes went backwards.");
 }, 60000);
 
 test("it passes the flags, and the clock shows the seconds", async () => {

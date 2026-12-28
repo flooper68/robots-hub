@@ -17,8 +17,15 @@ import type { V3 } from "./types";
 const PIVOT = 6, ARM = 5, TIP = 10, G = 0.47, Y = G + 8, SIDES = [1, -1];
 /** The hill: how high it is, where its edge is, how steep it is, and where the finish is. */
 const H = 9, EDGE = 20, HILL = (15 * Math.PI) / 180, FOOT = EDGE + H / Math.tan(HILL), FINISH = 88, RIDGE = 0.7;
-const pose = (w: World) => { const e = w.bodyMatrix(w.mech.root).elements; return { x: e[12] * 8, up: e[5] }; };
-const pushes = (w: World) => -(w.hub.angles().A ?? 0) / 360;
+const pose = (w: World) => { const e = w.bodyMatrix(w.mech.root).elements; return { x: e[12] * 8, up: e[5], yaw: (Math.atan2(-e[2], e[0]) * 180) / Math.PI }; };
+/** Whole turns of the cranks forwards. */
+const turns = (w: World) => Math.max(0, Math.floor(-(w.hub.angles().A ?? 0) / 360 + 0.01));
+/** Where the skier stands on the level snow at the bottom, in mm. */
+const BOTTOM = (FOOT + 4.5) * 8 - 40;
+/** How far the motor has turned in the last second of the program, or in so many seconds. Minus is forwards. */
+const lately = (w: World, seconds = 1) => (w.hub.angles().A ?? 0) - (w.trail?.when(w.hub.time - seconds)[0] ?? 0);
+/** How fast the skier moves, in holes a second. */
+const pace = (w: World) => w.dyn?.pace(w.mech.root) ?? 0;
 const fell = (w: World) => (pose(w).up < 0.8 ? "The skier has fallen over. Try it more slowly." : undefined);
 
 const HEAD = `from hub import port, motion_sensor
@@ -124,7 +131,7 @@ export const skier = robot({
     for (const s of SIDES) b.add("block", [FINISH, 9, s * 14], { args: { x: 1, y: 18, z: 1, color: C.red }, prop: true }).add("block", [FINISH - 2.5, 15.5, s * 14], { args: { x: 4, y: 5, z: 0.4, color: C.red }, prop: true });
   },
   still: ["legR", "legL", "shinR", "shinL", "skiR", "skiL", "sideR", "sideL", "mount"],
-  start: { y: H },
+  start: { y: H }, trail: ["A"],
   camera: { pos: [30, 20, 46], target: [-1, 12, 0] },
   programCamera: { pos: [30, 46, 105], target: [34, 6, 0] },
   done: "Every part is in. Lead the motor's cable up behind the right leg and tuck the rest away behind the hub, clear of the pole. Before each start, turn both cranks straight up. For the hill, lay a long smooth board, at least 15 cm wide, from a flat box down to the table, so steep that the skier glides down with its poles up. In the simulator it is 7 cm high. A strip of cardboard along the middle, a bit narrower than the gap between the skis, keeps it straight.",
@@ -138,7 +145,7 @@ export const skier = robot({
     { name: "Rockers", group: "Poles", job: "5 holes from pin to pin. Each guides its pole, so that the tip goes back low and forwards high.", tags: ["rockerR", "rockerL"] },
     { name: "Poles", group: "Poles", job: "Stand on the floor while the skier moves past them.", tags: ["poleR", "poleL"] },
   ],
-  readouts: w => [{ label: "Skied", value: `${Math.round(pose(w).x / 10)} cm` }, { label: "Pushes", value: `${Math.max(0, Math.floor(pushes(w) + 0.01))}` }],
+  readouts: w => [{ label: "Skied", value: `${Math.round(pose(w).x / 10)} cm` }, { label: "Pushes", value: `${turns(w)}` }],
   programs: [
     {
       title: "Push off", goal: "The skier pushes itself 10 cm forwards or more.",
@@ -158,13 +165,13 @@ async def main():
 
 runloop.run(main())
 `,
-      check: w => fell(w) ?? (pose(w).x >= 100 ? undefined : `It has skied ${Math.max(0, Math.round(pose(w).x / 10))} cm. The cranks made ${Math.max(0, Math.round(pushes(w)))} turns forwards.`),
+      check: w => fell(w) ?? (pose(w).x >= 100 ? undefined : `It has skied ${Math.max(0, Math.floor(pose(w).x / 10))} cm. The cranks made ${turns(w)} whole ${turns(w) === 1 ? "turn" : "turns"} forwards.`),
     },
     {
-      title: "Down the hill", goal: "The skier glides down the hill and stops at the bottom, with its poles in the air.",
+      title: "Down the hill", goal: "The skier comes to rest at the bottom of the hill, with its poles in the air.",
       desc: "How does the skier know where the hill begins? The hub feels which way is down. When the skis tip over the edge, the hub leans forwards with them. Then the program stops pushing and lifts the poles, and the skier glides down by its own weight.",
       ideas: ["tilt", "waiting", "function that answers"],
-      uses: [{ sig: "motion_sensor.tilt_angles()[1]", desc: "how the hub leans to the front or the back, in tenths of a degree. This hub stands on its end, so the program looks at how much the angle has changed since the start" }, { sig: "await runloop.until(on_the_hill)", desc: "waits until the function on_the_hill answers True, while the motor goes on turning" }, { sig: "direction=motor.COUNTERCLOCKWISE", desc: "the cranks go on the way they were turning until the poles are up. The shorter way could be backwards, and then the poles would hold the skier back and trip it" }],
+      uses: [{ sig: "motion_sensor.tilt_angles()[1]", desc: "how the hub leans to the front or the back, in tenths of a degree. This hub stands on its end, so the program looks at how much the angle has changed since the start" }, { sig: "await runloop.until(on_the_hill)", desc: "waits until the function on_the_hill answers True, while the motor goes on turning" }, { sig: "direction=motor.COUNTERCLOCKWISE", desc: "the cranks go on the way they were turning until the poles are up. The shorter way could be backwards, and then the poles touch the snow once more" }],
       code: `${HEAD}
 async def main():
     motor.run(port.A, -300)
@@ -177,11 +184,11 @@ runloop.run(main())
 `,
       check: w => {
         const off = Math.abs((((w.hub.angles().A ?? 0) - 90) % 360 + 540) % 360 - 180);
-        return fell(w) ?? (pose(w).x < (FOOT + 4.5) * 8 - 40 ? "It isn't at the bottom of the hill yet." : off > 45 ? "It is at the bottom, but its poles aren't in the air." : undefined);
+        return fell(w) ?? (pose(w).x < BOTTOM ? "It isn't at the bottom of the hill yet." : off > 45 ? "It is at the bottom, but its poles aren't in the air." : Math.abs(lately(w, 0.1)) > 2 && pace(w) < 25 ? "The motor was turning until the end. The poles have to go up and stay there." : Math.abs(lately(w)) > 8 ? "It has only just stopped moving its poles. Let the program wait longer, until it has come to rest." : pace(w) > 4 ? "It is still gliding. Let the program wait longer." : undefined);
       },
     },
     {
-      title: "To the finish", goal: "The skier pushes, glides down the hill, pushes on and passes the red flags.",
+      title: "To the finish", goal: "The skier gets past the red flags at the finish.",
       desc: "At the bottom the ground is level again, and the skier soon comes to a stop. So the program waits until the hub stands upright and pushes on. It does three things one after the other, and the hub feels each time when the next one begins.",
       ideas: ["tilt", "waiting", "one after the other"],
       uses: [{ sig: "def level_again():", desc: "answers True when the hub leans less than 2 degrees" }, { sig: "for n in range(8):", desc: "eight more pushes on the level snow" }],
@@ -201,7 +208,7 @@ async def main():
 level = motion_sensor.tilt_angles()[1]
 runloop.run(main())
 `,
-      check: w => fell(w) ?? (pose(w).x >= (FINISH + 4.5) * 8 ? undefined : `It is ${Math.ceil(((FINISH + 4.5) * 8 - pose(w).x) / 10)} cm short of the flags. Let it push a few times more.`),
+      check: w => fell(w) ?? (pose(w).x >= (FINISH + 4.5) * 8 ? undefined : pose(w).x < BOTTOM ? "It isn't at the bottom of the hill yet." : lately(w) > 8 ? "The last pushes went backwards." : pose(w).x < BOTTOM + 150 || Math.abs(pose(w).yaw) > 8 ? "It is stuck at the foot of the hill. The poles have to be up in the air while it glides." : `It is ${Math.ceil(((FINISH + 4.5) * 8 - pose(w).x) / 10)} cm short of the flags. Let it push a few times more.`),
     },
     {
       title: "Against the clock", type: "Sandbox", goal: "How many seconds does it take to the bottom of the hill? The hub shows it.",

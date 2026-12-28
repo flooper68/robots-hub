@@ -201,7 +201,7 @@ async def main():
 
 runloop.run(main())
 `,
-      check: w => fell(w) ?? (pose(w).x >= 350 ? undefined : turns(w) < 9.5 ? `The cranks have made ${Math.max(0, Math.round(turns(w)))} turns forwards. That isn't enough for 35 cm.` : `It came only ${Math.round(pose(w).x / 10)} cm. The feet slipped. Take a parcel off the sled.`),
+      check: w => fell(w) ?? (pose(w).x >= 350 ? undefined : turns(w) < 8.2 ? `The cranks have made ${Math.max(0, Math.round(turns(w)))} turns forwards. That isn't enough for 35 cm.` : `It came only ${Math.round(pose(w).x / 10)} cm. The feet slipped. ${w.loaded ? "Take a parcel off the sled." : "Run it again with the empty sled."}`),
     },
     {
       title: "How strong is it?", goal: "The hub measures how many millimetres the dog walks for each turn of the cranks. It may be 5 mm out.",
@@ -270,7 +270,7 @@ runloop.run(main())
         const shown = w.hub.matrix, near = left(w) < 205, n = turns(w), step = pose(w).x / Math.max(n, 0.1);
         if (fell(w)) return fell(w);
         if (shown === "OK") return near ? undefined : `It shows OK, but the hut is still ${Math.round(left(w) / 10)} cm away.`;
-        if (shown === "X") return step < 42 ? undefined : `It shows X, but its feet grip: it walked ${Math.round(step)} mm for each turn.`;
+        if (shown === "X") return n < 0.9 ? "The cranks haven't turned forwards." : step < 42 ? undefined : `It shows X, but its feet grip: it walked ${Math.round(step)} mm for each turn.`;
         return `The lights show ${shown || "nothing"}. They should show OK at the hut, or X when the feet slip.`;
       },
     },
