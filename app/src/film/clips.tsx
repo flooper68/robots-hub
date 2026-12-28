@@ -565,7 +565,7 @@ runloop.run(main())
     { s: 2.4, text: "Somebody calls from floor 2, and the cabin comes", label: { tag: "force@8", hole: [2.6, 0, 0], text: "Button for floor 2", by: [210, -30] }, acts: [again, { readouts: true }, run(PROJECTS.find(p => p.id === "lift")!.programs[1].code, 0), { wait: 0.25, call: 1 }, { wait: 2.1, unlabel: true }] },
     { s: 1.8, text: "Three people call: floor 3, floor 1, floor 2", acts: [again, run(PROJECTS.find(p => p.id === "lift")!.programs[3].code.replace("CALLS = 5", "CALLS = 3").replace("SPEED = 150", "SPEED = 60"), 0), { wait: 0.3, call: 2 }, { wait: 0.75, call: 0 }, { wait: 1.05, call: 1 }] },
     { s: 2, text: "Floor 2 is on its way up, so it stops there first", acts: [] },
-    { s: 5, text: "Then floor 3, and then down to floor 1", acts: [] },
+    { s: 5.8, text: "Then floor 3, and then down to floor 1", acts: [] },
   ], at(1.02, [0, -1.2, 0]), 1.5, w => PROJECTS.find(p => p.id === "lift")!.readouts!(w).slice(1).map((r, k) => ({ k: r.label === "Floor" ? "Cabin" : r.label, v: r.value === "between" ? "between floors" : r.value === "none" ? "nobody" : `floor ${r.value}`, c: k ? "in" : "out" }))),
   robot("sleddog", [
     { s: 4, text: "One motor moves the four legs and pulls the sled", label: { tag: "motorL@2", text: "Motor", by: [-20, -225] }, acts: [{ readouts: true }, run(0, 0.1), { wait: 2.8, unlabel: true }] },

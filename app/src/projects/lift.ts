@@ -81,7 +81,7 @@ export const lift = robot({
 
     b.step("Lower walls", "Two big frames on a base plate carry the motor.",
       ["Stand an azure frame 11×15 upright on each side of the motor and press it onto the two black pins. They go into the back edge, into the 6th and the 7th of the holes that look sideways, counted from below.",
-        "Lay the yellow base plate down, a short side towards you. Along each long side, push a black pin from above into the 3rd, 7th and 11th hole, counted from the back.",
+        "Lay the yellow base plate down, a short side towards you. The row along each long side has ten holes that look up. Push a black pin from above into the 2nd, 4th and 6th of them, counted from the back.",
         "Set the walls with the motor onto the six pins. The five holes under each wall are for them: the 1st, 3rd and 5th."],
       { check: "The rotor looks at you. In front of the walls there is a lot of free plate for the hub." });
     b.add("frame", [0, 0.5, 3], { rot: orient([0, 0, 1], [1, 0, 0]), args: { l: 19, w: 11 } }, "plate");
@@ -90,8 +90,8 @@ export const lift = robot({
     b.step("Crank and rod", "The crank goes round, and the rod turns that into up and down.",
       ["Turn the rotor until the small mark on it is in line with the one on the motor. That is the motor's zero.",
         "Push a black pin into the hole above the middle of the rotor and into the one below it. Press a black Beam 9 onto them with its 2nd and 4th hole, so that its long part points down.",
-        "Push a smooth pin into the lowest hole of the beam, from the front. Hang an azure Beam 13 on it by its end hole and stand it straight up."],
-      { mechanism: "crank", check: "The crank and the rod lie on each other in one line. When you turn the crank by hand, nothing touches the walls." });
+        "Push a smooth pin into the lowest hole of the beam, from the front. Press an azure Beam 13 onto it by its end hole. This rod can't stand by itself yet: let it lean against a wall."],
+      { mechanism: "crank", check: "Hold the rod upright: the crank and the rod lie on each other in one line. Turn the crank once round by hand and hold the upper end of the rod in the middle. Nothing touches the walls." });
     b.beam(9, [0, AXLE + 2, Z.crank], [0, 0, -Q], C.black, "crank"); for (const d of [-1, 1]) b.pin([0, AXLE + d, Z.crank - 0.5]);
     b.beam(13, [0, AXLE - CRANK, Z.rod], up, C.azure, "rod"); b.add("smoothPin", [0, AXLE - CRANK, Z.rod - 0.5]);
 
@@ -108,17 +108,17 @@ export const lift = robot({
     b.step("Cabin", "Two frames are its floor and its ceiling, and three beams its back wall.",
       ["Push a black pin into each of the three holes in one long edge of two black frames 5×7.", "Press three azure Beams 7 onto the pins of one frame with their lowest holes, and the second frame onto their highest ones.",
         "Push a smooth pin into the 6th hole of the middle beam, counted from below, from the side where there is no frame.",
-        "Hold the cabin between the walls from the front and press this pin into the top hole of the rod."],
-      { check: "The cabin hangs on the rod and can still tip. The guides in the next step hold it straight." });
+        "Hold the cabin between the walls from the front. Reach in through the side of a wall, hold the rod from behind with a finger, and press the pin into its top hole."],
+      { check: "The cabin hangs on the rod. It can still tip and lean sideways. The guides in the next step hold it straight." });
     for (const y of [0, HIGH]) b.add("frame", [0, LOW + y, Z.cabin], { rot: flat, args: { l: 7, w: 5 } }, y ? "ceiling" : "floor");
     for (const x of [-2, 0, 2]) { b.beam(7, [x, LOW, Z.back], up, C.azure, `back${x}`); for (const y of [0, HIGH]) b.pin([x, LOW + y, Z.back + 0.5]); }
     b.add("smoothPin", [0, LOW + HANG, Z.rod + 0.5]);
 
     b.step("Guides and roof", "The cabin slides on two long axles, like a real one on its rails.",
-      ["From above, push an Axle 32 through a back corner hole of the cabin's ceiling and on through the one below it in the floor. Push a grey bush onto its lower end.",
+      ["From above, push an Axle 32 through a back corner hole of the cabin's ceiling and on through the one below it in the floor. Push a grey bush onto its lower end, so that 1 hole of the axle sticks out below it.",
         "Put the axle into the base plate: the 3rd hole from the side and the 9th from the back. Do the same on the other side.",
-        "Push a bush onto the upper end of each axle and let it hang there. Push three black pins into the top of each wall, into the 1st, 3rd and 4th hole counted from the back.",
-        "Lay a magenta frame 7×11 on top, so that the axles go into its front edge, and press it on. Push the two upper bushes up to the frame."],
+        "Push a bush onto the upper end of each axle, about 2 holes down. Push three black pins into the top of each wall, into the 1st, 3rd and 4th hole counted from the back.",
+        "Lay a magenta frame 7×11 on top, so that the axles go into the 2nd hole from each end of its front edge, and press it on. Push the two upper bushes up to the frame."],
       { check: "Turn the crank once round by hand. The cabin goes all the way up and down again and doesn't tip.", tip: "<b>Slow at both ends.</b> Near the top and the bottom the crank moves mostly sideways, so the cabin starts and stops gently by itself." });
     for (const x of [-3, 3]) { b.add("axle", [x, 16, Z.guide], { rot: orient([1, 0, 0], [0, 0, 1]), args: { length: 32, rail: 1 } }, "guide"); for (const y of [1.5, 30.5]) b.add("bush", [x, y, Z.guide], { rot: [Q, 0, 0] }); }
     b.add("frame", [0, 31.5, -1], { rot: flat, args: { l: 11, w: 7 } }, "roof");
@@ -133,7 +133,7 @@ export const lift = robot({
     b.add("hub", [0, 3, 12], { rot: orient([0, 0, -1], [0, 1, 0]) }, "hub");
 
     b.step("Button and marks", "The force sensor is the call button of floor 2. Yellow marks show where the floors are.",
-      ["On the outer side of the right wall, push a black pin into the 2nd and the 4th sideways hole of the front edge, counted from below. Press the force sensor onto them, with its button up.",
+      ["On the outer side of the right wall, push a black pin into the 2nd and the 4th sideways hole of the front edge, counted from below. Press the force sensor onto them with the two holes nearer its back, its button up.",
         "Push a black pin into the 1st, 7th and 13th hole of the front beam on the left, from outside. Press a yellow Beam 3 onto each with its end hole, pointing to the front."],
       { check: "Turn the crank by hand. Straight down, the cabin's floor is level with the lowest mark, and straight up with the highest." });
     b.add("force", [7, 5.5, 6], { rot: orient([0, 1, 0], [0, 0, 1]), args: { port: "B" } }, "button"); for (const y of [3.5, 7.5]) b.pin([5.5, y, 5], "x");
@@ -151,7 +151,7 @@ export const lift = robot({
   camera: { pos: [25, 25, 52], target: [0, 14, 3] },
   programCamera: { pos: [30, 31, 66], target: [0, 12.5, 4] },
   trail: ["A"],
-  done: "Every part is in. Lead the motor's cable out over the middle bar of the left wall and then down beside the front beam. The crank reaches out of the wall a little, and must not catch the cable: turn it once round by hand to see that. Before every start, turn the crank straight down, so that the cabin is at floor 1. You can put a small figure into the cabin, up to 4 cm high. The hub's USB socket is behind its back end, above the magenta beam: move the cabin up to reach it.",
+  done: "Every part is in. Lead the motor's cable out over the bar where the lower and the upper left frame meet, and then down beside the front beam. Don't lead it a longer way round, or it won't reach port A. Fold up the spare cable of the button and lay it beside the hub, away from the crank. The crank reaches out of the wall a little, and must not catch the cable: turn it once round by hand to see that. Before every start, turn the crank straight down, so that the cabin is at floor 1. The cabin's floor is an open frame. For a small figure, up to 3.5 cm high, lay a piece of card on it, about 5.5 cm wide and 3 cm deep, in front of the two axles. The hub's USB socket is behind its back end, above the magenta beam: move the cabin up to reach it.",
   controls: [{ port: "A", label: "Crank, motor A", min: -180, max: 180, from: "Guides and roof" }],
   demos: [{ from: "Guides and roof", caption: "Half a turn of the crank takes the cabin 96 mm up.", code: "await motor.run_for_degrees(port.A, 180, 150)\nawait motor.run_for_degrees(port.A, -180, 150)" }],
   components: [
@@ -195,7 +195,7 @@ runloop.run(main())
     },
     {
       title: "Come when I call", goal: "Two people call, one after the other, and the cabin comes to both.",
-      desc: "The hub has two buttons that a program can read, left and right of the big one. They call the cabin to floor 1 and floor 3, and the force sensor calls it to floor 2. You can press them under the picture too. While the cabin moves, this program doesn't look at the buttons. Change calls < 2 to calls < 5: at the end three people press shortly after each other, and the program sees only one of them.",
+      desc: "The hub has two buttons that a program can read, left and right of the big one. They call the cabin to floor 1 and floor 3, and the force sensor calls it to floor 2. You can press them under the picture too. While the cabin moves, this program doesn't look at the buttons. Change calls < 2 to calls < 5: at the end three people press shortly after each other, and the program sees only one of them. Then it waits for two more calls: press the buttons yourself, or press Stop.",
       ideas: ["function", "while", "hub buttons"],
       uses: [{ sig: "button.pressed(button.LEFT)", desc: "for how many milliseconds the hub's left button has been pressed, 0 when it isn't" }],
       code: `from hub import button, light_matrix, port
