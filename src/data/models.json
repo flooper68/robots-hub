@@ -281,6 +281,16 @@
    "motors": 2
   },
   {
+   "id": "puppy",
+   "name": "Puppy",
+   "about": "One motor wags its tail and flaps its ears. Two more roll it along, and its nose is a colour sensor: every coloured card means a different trick.",
+   "level": "Intermediate",
+   "time": "about 60 min",
+   "parts": 96,
+   "steps": 13,
+   "motors": 3
+  },
+  {
    "id": "stacker",
    "name": "Stacking game",
    "about": "A tray swings to and fro. Press the button at the right moment, and the block lands on the tower.",

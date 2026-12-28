@@ -78,6 +78,8 @@ const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
 /** The dart launcher with its ruler, and room for the steepest flight. */
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
+/** The puppy, with a camera that stays where it is, so that it rolls through the picture. */
+const PUP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom, middle, { still: true, over, el: 21 });
 /** The skier close by, and the whole hill. */
 const SKI = (zoom: number): Look => at(zoom, [3, -1.2, 0], { az: -20, over: 0 }), HILL = (zoom: number, over: number, x = 34): Look => at(zoom, [x, -4, 0], { still: true, az: -12, el: 4, over });
 /** The sled dog with its sled, and room to walk. */
@@ -559,6 +561,13 @@ runloop.run(main())
     { s: 2.9, text: "The ground is level again, so it pushes on", acts: [rate(1), { look: { ...HILL(0.66, 0.9, 74), az: 14 } }] },
     { s: 3, text: "It passes the red flags: that is the finish", acts: [] },
   ], SKI(0.92), 6.8, w => { const e = w.bodyMatrix(w.mech.root).elements; return [{ k: "Leans", v: `${Math.round((Math.acos(Math.min(1, e[5])) * 180) / Math.PI)}°`, c: "in" }, { k: "Skied", v: PROJECTS.find(p => p.id === "skier")!.readouts!(w)[0].value, c: "out" }]; }, " and a ramp"),
+  robot("puppy", [
+    { s: 2.9, text: "One motor moves the tail and both ears", label: { tag: "motorL@5", hole: [-4, 0, 0], text: "Motor", by: [-190, 120] }, acts: [{ readouts: ["Tail"] }, run(0, 0), { wait: 2.5, unlabel: true }] },
+    { s: 3.2, text: "Green card: it wags its tail", label: { tag: "colour@6", hole: [0, 0, 0], text: "Colour sensor", by: [-60, 130] }, acts: [again, { readouts: true, look: PUP(0.92, [1, 0, 0], 0.7) }, run(1, 0)] },
+    { s: 3.3, text: "Blue card: it turns round once", acts: [] },
+    { s: 2.1, text: "Red card: it rolls back", acts: [] },
+    { s: 3.8, text: "It can walk and wag at the same time", acts: [again, { readouts: ["Tail"], look: PUP(0.76, [23, -1, 0], 0) }, run(PROJECTS.find(p => p.id === "puppy")!.programs[2].code.replace("until(red_card)", "sleep_ms(3600)").replace("150", "200"), 0)] },
+  ], at(0.98, [2, 0, 0], { el: 50 }), 3.8, w => [{ k: "Card", v: w.card()?.name.toLowerCase() ?? "none", c: "in" }, { k: "Tail", v: `${Math.round(w.hub.angles().C ?? 0)}°`, c: "out" }], " and 3 cards"),
   robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
 
   // --- mechanisms, in the order of the course ---
