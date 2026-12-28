@@ -28,6 +28,8 @@ export interface Wish {
   time: number;
   /** Where the arm was when a program last read the sensor, and how many seconds after the start of this wish that was. 0: none has read it. */
   last: number; until: number;
+  /** The highest it got up to then. */
+  peak: number;
 }
 
 /**
@@ -72,12 +74,12 @@ export class Finger {
     const pace = dt > 0 ? (angle - (this.was ?? angle)) / dt : 0, steady = !!w && Math.abs(this.newtons - w.newtons) < w.newtons * STEADY;
     if (dt > 0) this.was = angle;
     if (!working) return;
-    if (this.fresh) { this.fresh = false; this.wishes.push({ who: this.now, from: angle, to: angle, high: angle, low: angle, most: 0, read: 0, fast: 0, time: 0, last: angle, until: 0 }); }
+    if (this.fresh) { this.fresh = false; this.wishes.push({ who: this.now, from: angle, to: angle, high: angle, low: angle, most: 0, read: 0, fast: 0, time: 0, last: angle, until: 0, peak: angle }); }
     const last = this.wishes.at(-1);
     if (last) { last.to = angle; last.high = Math.max(last.high, angle); last.low = Math.min(last.low, angle); last.most = Math.max(last.most, this.newtons); if (steady) last.fast = Math.max(last.fast, pace); last.time += dt; }
   }
   /** A program has read this much. */
-  read(newtons: number) { const last = this.wishes.at(-1); if (last) { last.read = Math.max(last.read, newtons); last.last = last.to; last.until = last.time; } return newtons; }
+  read(newtons: number) { const last = this.wishes.at(-1); if (last) { last.read = Math.max(last.read, newtons); last.last = last.to; last.until = last.time; last.peak = last.high; } return newtons; }
 
   /** How far it is from where it just touches the button, in holes: below 0 it presses it in. */
   get gap() { return this.newtons > 0 ? -this.newtons / 20 : NEAR + (1 - this.near) * FAR; }

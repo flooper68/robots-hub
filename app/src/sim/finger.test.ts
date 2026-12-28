@@ -55,9 +55,9 @@ test("the visits begin again when they are meant to", () => {
 test("it remembers where the arm was when a program last looked, and forgets a button from before the start", () => {
   const f = new Finger(DEF);
   f.want(0); f.reset(); f.step(H, null, 0, true); expect(f.wishes).toEqual([]);
-  f.want(0); wait(f, 1, { angle: 30 }); wait(f, 1, { angle: -10, read: false });
+  f.want(0); wait(f, 1, { angle: 30 }); wait(f, 0.5, { angle: 60, read: false }); wait(f, 0.5, { angle: -10, read: false });
   const [x] = f.wishes;
-  expect(x.last).toBe(30); expect(x.until).toBeCloseTo(1, 2); expect(x.to).toBe(-10); expect(x.time).toBeCloseTo(2, 2);
+  expect(x.last).toBe(30); expect(x.peak).toBe(30); expect(x.until).toBeCloseTo(1, 2); expect(x.to).toBe(-10); expect(x.time).toBeCloseTo(2, 2);
 });
 
 test("the speed of the push before doesn't count", () => {

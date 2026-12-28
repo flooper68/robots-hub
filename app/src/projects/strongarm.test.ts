@@ -73,18 +73,21 @@ test("the finger comes by itself when a program looks, at any number of pictures
 test("press and it lifts: the check sees an arm that doesn't stay, and one that stays up", async () => {
   expect((await run(0)).says).toBeUndefined();
   expect((await run(0, ["port.A, 25)", "port.A, 57)"])).says).toBeUndefined(); // it goes on 9 degrees while the finger comes away
-  expect((await run(0, ["port.A, 25)", "port.A, 90)"])).says).toMatch(/didn't let go on the way/);
+  expect((await run(0, ["port.A, 25)", "port.A, 90)"])).says).toMatch(/didn't let go for long enough/);
   expect((await run(0, ["port.A, 0)", "port.A, 25)"])).says).toMatch(/already gone up to -?\d+ degrees before the finger pushed/);
   expect((await run(0, ["port.A, 0)", "port.A, 15 if motor.absolute_position(port.A) > -15 else 0)"])).says).toMatch(/let go at \d+ degrees, but the arm didn't stay there: it went to [2-5]\d/);
   expect((await run(0, ["port.A, 0)", "port.A, -15)"])).says).toMatch(/let go at \d+ degrees, but the arm didn't stay/);
   expect((await run(0, ["await motor.run_to_absolute_position(port.A, FLOOR, 40)", "pass"])).says).toMatch(/still up, at 5\d degrees/);
   expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(20)"])).says).toMatch(/Nobody has pushed/);
-  expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(100)"], ["port.A, 25)", "port.A, 0)"])).says).toMatch(/went up by less than 8 degrees/);
+  expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(100)"], ["port.A, 25)", "port.A, 0)"])).says).toMatch(/went up by less than 8 degrees\./);
 }, 60000);
 
 test("press and it lifts: a push while the program lowers the arm in the end changes nothing, and a slow arm gets there too", async () => {
   expect((await press(0, [[0.5, 0], [2, null], [3, 0], [4.7, null], [5.4, 0]])).says).toBeUndefined();
-  expect((await press(0, [[0.5, 0]])).says).toMatch(/didn't let go on the way/);
+  expect((await press(0, [[0.5, 0]])).says).toMatch(/didn't let go for long enough/);
+  expect((await press(0, [[0.5, 0], [1.1, null], [3, 0]])).says).toBeUndefined(); // a short push counts too
+  expect((await press(0, [[0.5, 0], [1.1, null], [2, 1], [2.6, null], [3.6, 0], [4.2, null], [5, 0]])).says).toBeUndefined();
+  expect((await press(0, [[0.5, 1], [0.96, null], [2, 0]], ["port.A, 25)", "port.A, 100)"])).says).toBeUndefined(); // over before the push was steady
   expect((await run(0, ["port.A, 25)", "port.A, 10)"])).says).toBeUndefined(); // the visits begin again
 }, 60000);
 
@@ -104,6 +107,7 @@ test("the harder, the faster: with the buttons, in any order, and with an eager 
   expect((await run(1, ["2 * force", "10 * force"])).says).toBeUndefined();
   expect((await press(1, [[0.5, 0], [2, 1], [8.5, null]], ["speed = -20", "speed = 0"])).says).toMatch(/didn't sink/); // only the end of the program lowers it
   expect((await press(1, [[0.5, 2], [3, 1], [5, null]])).says).toMatch(/no Light push yet/);
+  expect((await press(1, [[0.5, 1], [1.2, 0], [1.35, null]], ["2 * force", "100"])).says).toMatch(/Light push was too short to compare/);
 }, 60000);
 
 test("it follows your finger: the check wants it to come from below and from above", async () => {
