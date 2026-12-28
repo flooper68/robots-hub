@@ -44,6 +44,8 @@ const BOX_GRAMS = 40;
 const DART_GRAMS = 4, FLIES = 30, FIN = 4;
 const noseOf = (b: RAPIER_NS.RigidBody) => { const r = b.rotation(); return new THREE.Vector3(1, 0, 0).applyQuaternion(new THREE.Quaternion(r.x, r.y, r.z, r.w)); };
 /** One unit of mass is a stud of plastic, 0.54 g; so 1 N·cm is 2.9e5 units of torque, and a motor stalls where the real one does. */
+/** The edges of a wooden cube are rounded a little: by so much, in holes. */
+const ROUND = 0.15;
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
 const DRAG = 1 * NCM, STICK = 0.02;
@@ -221,8 +223,9 @@ export class Dynamics {
       // A block falls up to a quarter of a hole in one step. Without this it is already inside the tray when the contact is found, one edge
       // deeper than the other, and it is pushed out sideways by up to a hole.
       if (flat) body.setSoftCcdPrediction(1);
-      const shape = flat ? R.ColliderDesc.cuboid(1.45, 1.45, 0.46).setDensity(grams(p) * GRAM / (8 * 1.45 * 1.45 * 0.46)) : block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
-      W.createCollider(shape.setFriction(p.part === "ball" ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
+      if (a.sides) { body.setLinearDamping(0.05); body.setAngularDamping(0.2); } // it flies and tumbles: only what it hits stops it
+      const shape = flat ? R.ColliderDesc.cuboid(1.45, 1.45, 0.46).setDensity(grams(p) * GRAM / (8 * 1.45 * 1.45 * 0.46)) : a.sides ? R.ColliderDesc.roundCuboid(+a.x / 2 - ROUND, +a.y / 2 - ROUND, +a.z / 2 - ROUND, ROUND).setMass(+(a.grams ?? 10) * GRAM).setRestitution(0.3) : block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
+      W.createCollider(shape.setFriction(p.part === "ball" || a.sides ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
     });
     // a dart of rolled paper: a round stick with a cone at the front, as heavy as the paper
@@ -499,6 +502,8 @@ export class Dynamics {
   }
   /** Where the middle of a loose prop is. */
   propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
+  /** How fast a loose prop turns, in radians a second. */
+  propSpin(i: number) { const v = this.props.get(i)!.body.angvel(); return Math.hypot(v.x, v.y, v.z); }
   /** How fast the middle of a loose prop goes, in holes a second. */
   propPace(i: number) { const v = this.props.get(i)!.body.linvel(); return new THREE.Vector3(v.x, v.y, v.z); }
   /** The lowest point of a loose ball or dart. */

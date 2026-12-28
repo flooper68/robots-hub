@@ -12,6 +12,7 @@ import { tryMistakes } from "../src/projects/mistakes";
 import type { Project } from "../src/projects/types";
 import { Dynamics, loadRapier, robotOptions } from "../src/sim/dynamics";
 import { usePython } from "../src/sim/python";
+import { sameChances } from "../src/sim/die";
 import { World } from "../src/sim/World";
 import { strict, type Finding } from "../src/verify/strict";
 import { runHeadless } from "../src/verify/run";
@@ -38,7 +39,7 @@ for (const n of names) {
     const sweeps = mech ? [mech.hand, ...project.controls.filter(c => c.port !== mech.hand.port && P.some(p => p.args?.port === c.port))] : project.controls.filter(c => P.some(p => p.args?.port === c.port));
     findings.push(...strict(P.filter(p => p.step <= step || p.prop), { sweeps, dynamic, robot: !mech, free: mech ? (mech.free ?? []).map(t => model!.tags[t]) : project.free, still: mech ? undefined : project.still, loose: mech ? undefined : project.loose }));
     const make = (solid = false) => { // the sweep above has already looked for collisions
-      const w = new World(project, step, { atStart: !mech, solid });
+      const w = new World(project, step, { atStart: !mech, solid }); if (w.die) w.die.chance = sameChances();
       if (dynamic) w.useDynamics(new Dynamics(R, w.mech, P, i => P[i].step <= step, mech ? dynOptions(mech, model!) : robotOptions(project)));
       return w;
     };

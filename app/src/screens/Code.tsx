@@ -6,7 +6,7 @@ import { CodeEditor, SHORTCUTS } from "../components/CodeEditor";
 import { DualSensePad } from "../components/DualSensePad";
 import { ControllerConnectPill, DeployToHubButton, HubConnectPill, triggerConnectPS5 } from "../components/HubBar";
 import { Bar, GearWait, Icon, PlayIcon, PORT_COLOR, Seg, StopIcon } from "../components/ui";
-import { LiveGraph } from "../components/Graph";
+import { LiveBars, LiveGraph } from "../components/Graph";
 import { LiveNotes, LiveScore } from "../components/Score";
 import { TileButtons } from "../components/TileButtons";
 import { gamepadRelay, useGamepadRelay } from "../gamepad/dualsense";
@@ -385,6 +385,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.drums && !project.notes && <LiveScore world={world} />}
               {project.notes && <LiveNotes world={world} />}
               <LiveGraph world={world} />
+              <LiveBars world={world} />
               {project.lever && <div className="cardbuttons"><button onClick={() => world.flip()}>{project.lever.label}</button></div>}
               {project.passers && <div className="cardbuttons" role="group" aria-label={project.passers.ask ?? "Send past"}><span>{project.passers.ask ?? "Send past"}</span>{project.passers.list.map((p, k) => <button key={p.name} onClick={() => world.passers?.send(k)}><i style={{ background: p.color }} />{p.name}</button>)}</div>}
               {project.tiles && <TileButtons world={world} tiles={project.tiles} />}
@@ -459,6 +460,7 @@ const REFERENCE: [string, string][] = [
   ["motion_sensor.tilt_angles()", "Yaw, pitch and roll of the hub, in tenths of a degree."],
   ["await runloop.sleep_ms(ms)", "Wait without stopping the motors."],
   ["linegraph.plot(color.RED, x, y)", "Put a point on the line of this colour in the app's line graph. First: from app import linegraph, then linegraph.show(False)."],
+  ["bargraph.change(color.RED, 1)", "Make the bar of this colour higher in the app's bar graph. First: from app import bargraph, then bargraph.show(False)."],
   ["light_matrix.write(text)", "Show text on the hub's 5×5 lights."],
   ["hub.config[\"module_tunnel\"].callback(fn)", "Receive live 10-byte PS5 controller packets (TunnelMessage 0x32): unpack with struct.unpack(\"<BBbbbbBBH\", data[:10])."],
 ];

@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import * as THREE from "three";
-import { Graph } from "../components/Graph";
+import { Bars, Graph } from "../components/Graph";
 import { Notes, Score } from "../components/Score";
 import { hands } from "./hands";
 import "../styles.css";
@@ -22,6 +22,7 @@ import { Stage } from "../scene/Stage";
 import { Trace } from "../scene/Trace";
 import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
+import { sameChances } from "../sim/die";
 import { World } from "../sim/World";
 import { preloadRealParts } from "../parts/real";
 import { CLIPS } from "./clips";
@@ -47,6 +48,7 @@ function place(show: string, step?: number): Set3D {
   }
   const project = PROJECTS.find(p => p.id === id)!, at = step ?? programStep(project);
   const set: Set3D = { key: `${show}/${at}`, step, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
+  if (set.world.die) set.world.die.chance = sameChances(3);
   if (!set.ready) set.arrives = loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, robotOptions(project))); set.ready = true; });
   return set;
 }
@@ -64,7 +66,7 @@ function spot(s: Set3D, tag: string, hole?: V3): THREE.Vector3 {
   }
   const list = membersOf(s, tag), v = new THREE.Vector3();
   if (!list.length) throw new Error(`${s.key} has no "${tag}"`);
-  for (const i of list) { const b = s.world.mech.bodyOf.get(`${i}:main`) ?? s.world.mech.bodyOf.get(`${i}:housing`) ?? s.world.mech.root; v.add(new THREE.Vector3(...(hole ?? [0, 0, 0])).applyMatrix4(placementMatrix(s.project.placements[i])).applyMatrix4(s.world.bodyMatrix(b))); }
+  for (const i of list) { const b = s.world.mech.bodyOf.get(`${i}:main`) ?? s.world.mech.bodyOf.get(`${i}:housing`) ?? s.world.mech.root; v.add(new THREE.Vector3(...(hole ?? [0, 0, 0])).applyMatrix4(placementMatrix(s.project.placements[i])).applyMatrix4((s.project.placements[i].prop ? s.world.propMatrix(i) : null) ?? s.world.bodyMatrix(b))); }
   return v.divideScalar(list.length);
 }
 
@@ -93,8 +95,8 @@ function Director({ set }: { set: Set3D }) {
     camera = cam; stage = scene;
     scene.background = new THREE.Color("#ece6e1"); gl.toneMappingExposure = 1.75;
     scene.traverse(o => { if (o.userData.floor) o.visible = false; });
-    // while a clip shows the build, the ball or the box that comes with the robot isn't there yet: it would hang in the air
-    if (video.silent && set.step !== undefined) scene.traverse(o => { const p = set.project.placements[o.userData.placement ?? -1]; if (p?.prop) o.visible = false; });
+    // while a clip shows the build, the ball or the box that comes with the robot isn't there yet: it would hang in the air. A cube in its cage is
+    if (video.silent && set.step !== undefined) scene.traverse(o => { const i = o.userData.placement ?? -1; if (set.project.placements[i]?.prop && i !== set.project.die?.at) o.visible = false; });
     const dt = lastT.current < 0 ? 0 : st.t - lastT.current; lastT.current = st.t;
     for (const [port, m] of st.turns) set.world.setMotor(port, at(m));
     if (dt > 0 && set.ready && st.rate) { const n = Math.max(8, Math.ceil(dt * st.rate * 240 - 1e-6)); for (let i = 0; i < n; i++) set.world.tick((dt * st.rate) / n); } // in fast motion too, steps as short as on the page
@@ -181,6 +183,7 @@ function Picture({ v }: { v: Video }) {
       {s && !!st.readouts && s.world.drums && !s.world.project.notes && <div className="strip"><Score world={s.world} /></div>}
       {s && !!st.readouts && s.world.project.notes && <div className="strip"><Notes world={s.world} /></div>}
       {s && !!st.readouts && s.world.hub.graph && <div className="strip"><Graph world={s.world} names={st.graph} /></div>}
+      {s && !!st.readouts && s.world.hub.bars && <div className="strip"><Bars world={s.world} /></div>}
       {st.code && <div className="codebox"><h4>{st.code.file ?? "program.py"}</h4><pre className={st.mark.length ? "dim" : ""}>{st.code.text.trimEnd().split("\n").map((l, i) => <div key={i} className={st.mark.includes(i + 1) ? "on" : ""}>{l ? paint(l) : " "}</div>)}</pre></div>}
       {box && <div className="spot" style={{ left: box.x - 8, top: box.y - 8, width: box.w + 16, height: box.h + 16 }} />}
       {st.big && <div className="big">{st.big}</div>}

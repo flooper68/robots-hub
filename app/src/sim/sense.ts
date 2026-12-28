@@ -25,7 +25,7 @@ export const hubColour = (hex: string) => { const c = rgb(hex); return COLOURS.m
 /** The sensor's red light coming back, 0–100: most from white and red, least from black and blue. */
 const light = (hex: string) => { const [r, g, b] = rgb(hex); return Math.max(4, Math.min(99, ((0.6 * r + 0.25 * g + 0.15 * b) / 255) * 100)); };
 
-interface Thing { i: number; key: string; m: THREE.Matrix4; prop: boolean; shapes: Shape[]; colour: string }
+interface Thing { i: number; key: string; m: THREE.Matrix4; prop: boolean; shapes: Shape[]; colour: string; /** Of a cube with a colour on each side: +x, -x, +y, -y, +z, -z. */ sides?: string[] }
 export interface Seen { d: number; colour: string; i: number }
 
 /** Boxes of the scenery, in its own frame. */
@@ -43,6 +43,13 @@ function colourOf(p: Placement) {
   if (p.part === "pallet" || p.part === "block") return PLASTIC.wood;
   if (p.part === "ball" || p.part === "dart") return PLASTIC.white;
   return partLdraw(p).ids.length ? PLASTIC.lightGrey : PLASTIC.white;
+}
+
+/** On which side of a box a point lies: 0 and 1 are +x and -x, 2 and 3 +y and -y, 4 and 5 +z and -z. */
+function sideAt(s: Shape, q: THREE.Vector3) {
+  if (s.kind !== "box") return 0;
+  const p = q.clone().sub(s.c), all = [p.x / s.h.x, -p.x / s.h.x, p.y / s.h.y, -p.y / s.h.y, p.z / s.h.z, -p.z / s.h.z];
+  return all.indexOf(Math.max(...all));
 }
 
 /** Where a ray enters a shape, or Infinity. */
@@ -96,7 +103,7 @@ export class Senses {
       if (p.part === "tape") { this.tapes.push({ p, i, inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black) }); return; }
       if (p.part === "cable" || p.part === "belt") return;
       const subs = p.part === "motorL" || p.part === "motorM" ? ["housing", "rotor"] : p.part === "turntable" ? ["base", "top"] : ["main"];
-      for (const sub of subs) { const shapes = p.prop ? propShapes(p) : shapesOf(p, sub === "main" ? undefined : sub); if (shapes.length) this.things.push({ i, key: sub, m, prop: !!p.prop, shapes, colour: colourOf(p) }); }
+      for (const sub of subs) { const shapes = p.prop ? propShapes(p) : shapesOf(p, sub === "main" ? undefined : sub); if (shapes.length) this.things.push({ i, key: sub, m, prop: !!p.prop, shapes, colour: colourOf(p), sides: p.args?.sides ? String(p.args.sides).split(",") : undefined }); }
     });
   }
 
@@ -108,7 +115,7 @@ export class Senses {
       const card = t.prop ? this.card(t.i) : undefined;
       if (card === null) continue;
       const inv = this.pose(t.i, t.key, t.prop).clone().multiply(t.m).invert(), o = from.clone().applyMatrix4(inv), d = dir.clone().transformDirection(inv);
-      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) best = { d: k, colour: card ?? t.colour, i: t.i }; }
+      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) best = { d: k, colour: card ?? (t.sides ? t.sides[sideAt(s, o.clone().addScaledVector(d, k))] : t.colour), i: t.i }; }
     }
     if (dir.y < -1e-6) { const k = from.y / -dir.y; if (k >= 0 && k < (best?.d ?? far)) { const q = from.clone().addScaledVector(dir, k); best = { d: k, colour: this.floorAt(q.x, q.z), i: -1 }; } }
     return best;

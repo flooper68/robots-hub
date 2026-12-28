@@ -50,6 +50,7 @@ Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** 
 - The console says what the hub did, with simulation times. **Hub ports** shows live motor angles and what the sensors see.
 - The barrier and turnstile has a card reader. Its visitors come by themselves, once the program looks at the reader. The buttons under the robot hold up a card of your own, and then the visitors stay away until the next run. The hungry frog's flies work the same way, and so do the cards for rock, paper, scissors. At the toaster, a finger presses the button by itself, and the button under the robot presses it for you. At the purring cat a hand comes to stroke it or to poke it, and the buttons under the robot choose which. The stacking game's button works the same way, and a hand you don't see puts in the next block. At the scale somebody puts three blocks on the tray, one after the other, once the program reads how the hub leans. The buttons under the robot put on the one you choose, or take it off. At the curling stone somebody gives three pushes, one after the other, once the program reads the motor. The first comes after about 2 seconds, unless you choose a push of your own with the buttons under the robot. At the safe somebody turns the dial, once the program reads its motor, and the buttons from 0 to 9 dial numbers of your own. At the fruit machine somebody pulls the lever, once the program reads its motor, and the button under the robot pulls it for you. A cat and a hand come past the burglar alarm, once the program looks at the distance sensor. Two cats walk through the sliding door in the same way, and the drummer gets a hand to play for. Buttons under the robot send them past too, and hold up the cards. After you have sent somebody, the others stay away until the next run.
 - At the ball seesaw the buttons under the robot choose whether one ball goes round or two. You can press them while a program runs: somebody lays the second ball on the tray or takes it off. Your choice stays when you run the program again. The goal of a program is only about balls that were on the tray from its start.
+- At the dice roller somebody puts the cube into the cage at every start, any side down. So the same program rolls something else each time.
 - At the helping hand somebody puts the next thing on the table when the hand is up and the finger is open. The buttons under the robot choose which one, or let them come in turn. Your choice stays when you run the program again. While a program runs, a thing that the finger has touched stays until it has been lifted and put down again.
 - At the slide trombone somebody plays a song, once the program looks at the mouthpiece. Under the robot there is a slider that moves the slide, and a button that blows until you press it again, so you can pull while it blows. Once you have used either of them, both are yours until the next run.
 - At the rodeo bull, somebody presses the button when the rider has fallen off. The button under the robot presses it too, and after that you are the only one who does until the next run. Each run starts with the rider back in the saddle.
@@ -156,7 +157,7 @@ The colours that `color_sensor.color` can give, such as `color.RED` and `color.W
 
 ### app
 
-After `from app import linegraph`. The graph appears in the picture of the robot, where the hub's own app would show it.
+After `from app import linegraph` or `from app import bargraph`. The graph appears in the picture of the robot, where the hub's own app would show it.
 
 | Call | In the simulator |
 |---|---|
@@ -164,6 +165,11 @@ After `from app import linegraph`. The graph appears in the picture of the robot
 | `linegraph.plot(color, x, y)` | Puts a point on the line of this colour and joins it to the last one. |
 | `linegraph.clear(color)`, `linegraph.clear_all()` | Rub out one line, or all of them. |
 | `linegraph.get_max(color)`, `get_min`, `get_last`, `get_average` | A number from the heights of a line's points. Use with `await`. Without any points it is 0. |
+| `bargraph.show(fullscreen)`, `bargraph.hide()` | Show the bars or hide them. `fullscreen` makes no difference here. |
+| `bargraph.change(color, value)` | Makes the bar of this colour higher by this number, or lower by a negative one. |
+| `bargraph.set_value(color, value)` | Makes the bar as high as this number. The bars stand in the order in which the program first names their colours. |
+| `bargraph.get_value(color)` | How high the bar is. Use with `await`. Without a bar it is 0. |
+| `bargraph.clear_all()` | Takes every bar away. |
 
 ## How motors speed up and stop
 

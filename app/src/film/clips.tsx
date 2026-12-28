@@ -78,6 +78,8 @@ const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
 /** The dart launcher with its ruler, and room for the steepest flight. */
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
+/** The dice roller, to the left of its bar graph. */
+const DICE: Look = at(0.92, [5, 0, 0], { still: true, el: 14, over: 0.7 });
 /** The treasure hunter's whole maze, from behind the robot: its right is on the right. */
 const MAZE: Look = { zoom: 0.43, hole: [36, -7, 5], still: true, el: 18, az: -129, over: 0 };
 /** The delivery cart's road from the side, with the blue door across. */
@@ -293,6 +295,12 @@ runloop.run(main())
     { s: 1.9, text: "Somebody lays a second ball on the tray", acts: [{ balls: 2 }] },
     { s: 4, text: "Both go round, and the hub counts" },
   ], at(1.17, [0, -0.3, 0], { el: 10 }), 5.4, w => [{ k: "Rounds", v: w.hub.matrix || "0", c: "out" }]),
+  robot("dice", [
+    { s: 4.7, text: "The cage turns, and a wooden cube falls · half speed", label: { tag: "block@8", text: "Wooden cube", by: [-170, -20] }, acts: [{ readouts: true }, rate(0.5), run(1, 0.1), { wait: 3.1, unlabel: true }, then(3.1, "It lies still, and the hub counts its colour")] },
+    { s: 4.4, text: "A sensor sees the side at the bottom, through a gap", label: { tag: "colour@3", text: "Colour sensor", by: [150, 40] }, acts: [rate(1), { readouts: false, focus: ["colour@3", "block@8", "beam@6", "beam@8#2", "beam@8#3"], look: at(1.5, [0, -2.5, 0], { still: true, az: 35, el: 5, over: 0.8 }) }] },
+    { s: 6.6, text: "24 rolls, 8 times as fast", acts: [{ focus: null, look: DICE }, { wait: 0.6, readouts: true }, rate(8, 0.6)] },
+    { s: 2.3, text: "Is it fair? More rolls give a better answer", acts: [rate(1), { look: { ...DICE, zoom: 1, over: 2.3 } }] },
+  ], { ...DICE, over: 0 }, 15.6, undefined, " and a wooden cube"),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop

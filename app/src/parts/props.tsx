@@ -26,6 +26,17 @@ export function Block({ x, y, z, color }: { x: number; y: number; z: number; col
   return <RoundedBox args={[x, y, z]} radius={Math.min(0.08, x / 4, y / 4, z / 4)} material={m} castShadow receiveShadow />;
 }
 
+/** A wooden cube with a piece of coloured sticky paper on each side: +x, -x, +y, -y, +z, -z. */
+export function StickerCube({ x, sides }: { x: number; sides: string[] }) {
+  const Q = Math.PI / 2, turns: [number, number, number][] = [[0, Q, 0], [0, -Q, 0], [-Q, 0, 0], [Q, 0, 0], [0, 0, 0], [0, 2 * Q, 0]];
+  return (
+    <group>
+      <Block x={x} y={x} z={x} />
+      {sides.map((c, i) => <group key={i} rotation={turns[i]}><mesh position={[0, 0, x / 2 + 0.012]} castShadow receiveShadow><planeGeometry args={[x * 0.92, x * 0.92]} /><meshStandardMaterial color={c} roughness={0.7} /></mesh></group>)}
+    </group>
+  );
+}
+
 /**
  * Coloured tape on the floor: a strip `x` by `z`, or a bend of a track: a ring of radius `r` and width `w`
  * from angle `from` to `to` (degrees, 0 along x, 90 along −z). Drawn just above the floor.
