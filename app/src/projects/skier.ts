@@ -184,7 +184,7 @@ runloop.run(main())
 `,
       check: w => {
         const off = Math.abs((((w.hub.angles().A ?? 0) - 90) % 360 + 540) % 360 - 180);
-        return fell(w) ?? (pose(w).x < BOTTOM ? "It isn't at the bottom of the hill yet." : off > 45 ? "It is at the bottom, but its poles aren't in the air." : Math.abs(lately(w, 0.1)) > 2 && pace(w) < 25 ? "The motor was turning until the end. The poles have to go up and stay there." : Math.abs(lately(w)) > 8 ? "It has only just stopped moving its poles. Let the program wait longer, until it has come to rest." : pace(w) > 4 ? "It is still gliding. Let the program wait longer." : undefined);
+        return fell(w) ?? (pose(w).x < BOTTOM ? "It isn't at the bottom of the hill yet." : off > 45 ? "It is at the bottom, but its poles aren't in the air." : Math.abs(lately(w, 0.1)) > 2 && pace(w) < 25 ? "The motor was still turning a moment ago. Lift the poles, then let the program wait until the skier has come to rest." : Math.abs(lately(w)) > 8 ? "The motor was still turning a moment ago. Lift the poles, then let the program wait until the skier has come to rest." : pace(w) > 4 ? "It is still gliding. Let the program wait longer." : undefined);
       },
     },
     {
@@ -208,7 +208,7 @@ async def main():
 level = motion_sensor.tilt_angles()[1]
 runloop.run(main())
 `,
-      check: w => fell(w) ?? (pose(w).x >= (FINISH + 4.5) * 8 ? undefined : pose(w).x < BOTTOM ? "It isn't at the bottom of the hill yet." : lately(w) > 8 ? "The last pushes went backwards." : pose(w).x < BOTTOM + 150 || Math.abs(pose(w).yaw) > 8 ? "It is stuck at the foot of the hill. The poles have to be up in the air while it glides." : `It is ${Math.ceil(((FINISH + 4.5) * 8 - pose(w).x) / 10)} cm short of the flags. Let it push a few times more.`),
+      check: w => fell(w) ?? (pose(w).x >= (FINISH + 4.5) * 8 ? undefined : pose(w).x < BOTTOM ? "It isn't at the bottom of the hill yet." : lately(w) > 8 ? "The last pushes went backwards." : Math.abs(pose(w).yaw) > 8 ? "It is stuck at the foot of the hill. The poles have to be up in the air while it glides." : `It is ${Math.ceil(((FINISH + 4.5) * 8 - pose(w).x) / 10)} cm short of the flags. Let it push a few times more.`),
     },
     {
       title: "Against the clock", type: "Sandbox", goal: "How many seconds does it take to the bottom of the hill? The hub shows it.",
