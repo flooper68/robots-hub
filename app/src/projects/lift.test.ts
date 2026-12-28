@@ -109,3 +109,14 @@ runloop.run(main())
   const other = new World({ ...robot, calls: undefined }, step, { atStart: true });
   expect((await runHeadless(other, "from hub import button\nassert button.pressed(button.LEFT) == 0\n", () => "", 5)).error).toBeUndefined();
 }, 60000);
+
+test("each visitor comes back once, and not in the past", () => {
+  const who = (c: Calls) => c.was(99).filter(x => x.visitor).map(x => [x.who, +x.from.toFixed(1)]);
+  const c = new Calls(robot.calls!); c.hub("left", 0);
+  c.press(1, 3.7); c.press(1, 4.5); // instead of the calls to floor 1 at 4 s and to floor 3 at 7 s
+  for (let t = 9; t < 12; t += 0.1) c.hub("left", t);
+  expect(who(c)).toEqual([[2, 0.8], [0, 7.2], [1, 7.3], [0, 9.5], [2, 9.5]]);
+  const early = new Calls(robot.calls!); early.press(1, 0); // before the program's first look, at 3 s
+  for (let t = 3; t < 6; t += 0.1) early.hub("left", t);
+  expect(who(early)[0]).toEqual([2, 3.8]); expect(who(early).length).toBe(5);
+});
