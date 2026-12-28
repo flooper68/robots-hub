@@ -82,6 +82,10 @@ const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over:
 const PUP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom, middle, { still: true, over, el: 21 });
 /** The hopper's whole track, from the side. */
 const RACE: Look = at(0.36, [65, 3, 0], { still: true, az: -34, el: 2, over: 0 });
+/** The hopper at the start of it, close by. */
+const NEAR: Look = at(0.93, [10, 2, 0], { still: true, az: -34, el: 2, over: 0 });
+/** One kind of legs: first close by, then the race in fast motion. */
+const legs = (text: string): Act[] => [{ look: NEAR }, { readouts: true }, rate(1), run(0, 0), { wait: 0.75, look: { ...RACE, over: 0.5 } }, rate(4, 1.2), then(1.2, `${text} · 4× speed`)];
 /** The times on that track so far, one for each kind of legs. */
 const raced: string[] = [];
 /** The rabbit from its right side, and room to hop. */
@@ -598,12 +602,12 @@ runloop.run(main())
     { s: 4.4, text: "Its eyes see it: now only the left foot turns", acts: [{ look: { zoom: 0.75, hole: [56, 0, 12], still: true, az: -30, el: 32, over: 0.7 } }] },
   ], HOP(1.05, [8, 0, 0], 0), 1.85, w => { const p = PROJECTS.find(p => p.id === "rabbit")!, r = p.readouts!(w); return [{ k: "Feet", v: `${Math.round(w.hub.angles().B ?? 0)}°`, c: "in" }, { k: "Nose", v: r[1].value, c: "out" }]; }, " and a shoe box"),
   robot("hopper", [
-    { s: 5, text: "One metre with four kinds of legs · 3× speed", acts: [{ readouts: true }, rate(3), run(0, 0.2)] },
-    { s: 2.6, show: "robot:hopper+1", text: "Long legs take long steps · 3× speed", acts: [{ look: RACE }, { readouts: true }, rate(3), run(0, 0.4)] },
-    { s: 4, show: "robot:hopper+2", text: "One-sided legs push once in a turn · 3× speed", acts: [{ look: RACE }, { readouts: true }, rate(3), run(0, 0.3)] },
-    { s: 3.7, show: "robot:hopper+3", text: "Feet roll over the floor · 3× speed", acts: [{ look: RACE }, { readouts: true }, rate(3), run(0, 0.3)] },
-    { s: 3.2, show: "robot:hopper+1", text: "Too fast: the long legs throw it off the track", acts: [{ look: RACE }, { readouts: false }, rate(1), run(PROJECTS.find(p => p.id === "hopper")!.programs[0].code.replace("300", "1000"), 0.1)] },
-  ], RACE, 9, w => {
+    { s: 5, text: "Short legs take short steps", acts: legs("Short legs take short steps") },
+    { s: 2.9, show: "robot:hopper+1", text: "Long legs take long steps", acts: legs("Long legs take long steps") },
+    { s: 4, show: "robot:hopper+2", text: "One-sided legs push once in a turn", acts: legs("One-sided legs push once in a turn") },
+    { s: 4, show: "robot:hopper+3", text: "Feet roll over the floor", acts: [...legs("Feet roll over the floor"), then(2.1, "The long legs win: one metre in 4.4 seconds")] },
+    { s: 3.1, show: "robot:hopper+2", text: "Too fast, and it falls on its back · 2× speed", acts: [{ look: RACE }, { readouts: false }, rate(2), run(PROJECTS.find(p => p.id === "hopper")!.programs[0].code.replace("300", "900"), 0)] },
+  ], NEAR, 15.6, w => {
     const list = PROJECTS.find(p => p.id === "hopper")!.shapes!.list, now = Math.max(0, list.findIndex(s => s.project === w.project)), t = w.track?.time;
     if (t != null) raced[now] = `${t.toFixed(1)} s`;
     return list.map((s, k) => ({ k: s.name, v: raced[k] ?? (k === now ? "…" : ""), c: k === now ? "in" : "out" }));
