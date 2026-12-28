@@ -78,6 +78,8 @@ const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
 /** The dart launcher with its ruler, and room for the steepest flight. */
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
+/** The sled dog with its sled, and room to walk. */
+const SLED = (zoom: number, over = 0): Look => at(zoom, [0.5, 2, 0], { still: true, az: -22, el: 2, over });
 /** The dice roller, to the left of its bar graph. */
 const DICE: Look = at(0.92, [5, 0, 0], { still: true, el: 14, over: 0.7 });
 /** The treasure hunter's whole maze, from behind the robot: its right is on the right. */
@@ -542,6 +544,12 @@ runloop.run(main())
     { s: 8.2, text: "The sensor looks at the colour of a brick", acts: [run(1, 0.2), rate(0.5, 2), then(2, "Blue goes left · half speed"), rate(1, 3.4), then(3.4, "Then it looks at the next one"), rate(0.5, 5.9), then(5.9, "White goes right · half speed")] },
   ], at(1.6, [0, 3, 0]), 7.4),
   robot("walker", [{ s: 9, text: "Walks on four legs, with only two motors", acts: [run(0, 0.2)] }], at(0.75, [9, 0, 0], { still: true })),
+  robot("sleddog", [
+    { s: 4, text: "One motor moves the four legs and pulls the sled", label: { tag: "motorL@2", text: "Motor", by: [-20, -225] }, acts: [{ readouts: true }, run(0, 0.1), { wait: 2.8, unlabel: true }] },
+    { s: 4, text: "Two parcels of 200 g: the feet begin to slip", acts: [again, { load: 2 }, run(0, 0.1)] },
+    { s: 3.4, text: "Three parcels: the feet slip nearly all the time", acts: [again, { load: 3, look: SLED(1) }, run(3, 0.1)] },
+    { s: 3, text: "Its eyes measure that it hardly moves: it gives up", label: { tag: "distance@9", text: "Distance sensor", by: [70, 120] }, acts: [{ look: at(1.05, [0.5, 2, 0], { still: true, az: 0, el: 14, over: 2.8 }) }] },
+  ], SLED(1), 7, w => [{ k: "Parcels", v: `${w.loaded * 200} g`, c: "in" }, { k: "Walked", v: PROJECTS.find(p => p.id === "sleddog")!.readouts!(w)[0].value, c: "out" }], " and three parcels"),
   robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
 
   // --- mechanisms, in the order of the course ---

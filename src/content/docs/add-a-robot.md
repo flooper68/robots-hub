@@ -46,6 +46,7 @@ export default nodder;
 - `throws` remembers where a ball came down that the robot has thrown, and whether it went into the box. Somebody brings the ball back and stands the box somewhere else after a hit. It works with `engine: "dynamic"`. `thrower.ts` has an example. It works with a paper dart and a flat mat too: see `dart.ts`.
 - `finger` lets somebody push a force sensor on an arm, lightly or hard, and go along with the arm as it moves. `strongarm.ts` has an example.
 - `rounds` counts how often balls go round on a tray that tips, and gives the page buttons for one ball or more. It works with `engine: "dynamic"`. `seesaw.ts` has an example.
+- `freight` lets somebody load parcels onto the robot, each with its own weight. It works with `engine: "dynamic"`. `sleddog.ts` has an example.
 - `die` is a cube with a colour on each side that the robot throws about. The world notes which side it lands on. It works with `engine: "dynamic"`. `dice.ts` has an example.
 - `hold` puts things on the table for a hand that closes one finger against a force sensor. A thing slips when the grip is too loose and gets squashed when it is too firm. `helpinghand.ts` has an example.
 - `loader` lets somebody put the next loose block between two fingers when a program has opened them. It works with `engine: "dynamic"`. `stacker.ts` has an example.

@@ -15,6 +15,8 @@ export type Act = When & {
   finger?: number;
   /** What is put on the table for the hand next, by its place in the list. −1: one after the other. */
   thing?: number;
+  /** So many parcels lie on the robot from now on. */
+  load?: number;
   /** So many balls are to go round on the tray. */
   balls?: number;
   /** Push the robot, with the push at this place in its list. Nobody else pushes it then. */

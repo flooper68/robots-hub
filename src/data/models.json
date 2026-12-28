@@ -511,6 +511,16 @@
    "motors": 2
   },
   {
+   "id": "sleddog",
+   "name": "Sled dog",
+   "about": "A dog walks on four legs and pulls a sled. One motor moves all the legs. Load parcels onto the sled and find out when its feet begin to slip.",
+   "level": "Advanced",
+   "time": "about 75 min",
+   "parts": 107,
+   "steps": 12,
+   "motors": 1
+  },
+  {
    "id": "dancer",
    "name": "Break dancer",
    "about": "It stands on its head and dances with its legs. Every move is a small function, and a dance is a list of them.",

@@ -323,6 +323,14 @@ export class World {
     const m = this.project.reels!.ports.map(p => hub.motors[p as Port]);
     reels.step(hub.time, m.map(x => x?.angle ?? 0), m.every(x => !x || x.mode === "idle"), this.atWork, this.pulls, hub.matrix);
   }
+  /** How many parcels lie on the robot. It stays like that at a new start. */
+  loaded = 0;
+  /** Somebody puts so many parcels on it, from now on. */
+  load(count: number) {
+    const f = this.project.freight; if (!f) return;
+    this.loaded = Math.max(0, Math.min(f.parcels.length, count));
+    f.parcels.forEach((p, k) => this.dyn?.freight(p.at, f.on, k < this.loaded ? p.grams : 0));
+  }
   /** Scenery that is stuck to a part, by placement. */
   private stuck = new Map<number, number>();
 
@@ -399,7 +407,7 @@ export class World {
     return by && by !== "gone" ? new THREE.Matrix4().makeTranslation(...by) : by as "gone" | null;
   }
   /** Whether this piece of scenery is there now. */
-  shows(i: number) { return this.passing(i) !== "gone"; }
+  shows(i: number) { const parcel = this.project.freight?.parcels.findIndex(p => p.at === i) ?? -1; return parcel < 0 ? this.passing(i) !== "gone" : parcel < this.loaded; }
   /** Where a thing in the hand was pressed in, and how wide it is there, as a part of its own width. `dir`: the way the button points. Null when it is whole. */
   dented(i: number): { up: number; wide: number; dir: THREE.Vector3 } | null {
     const now = this.things?.pose(this.project.hold!.list.findIndex(t => t.at === i));
@@ -539,7 +547,7 @@ export class World {
     this.dyn = d;
     this.hub.reset(); this.reached = {};
     this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
-    this.throws?.reset(d); this.rounds?.reset(d); if (d) this.putDown(d);
+    this.throws?.reset(d); this.rounds?.reset(d); if (d) this.putDown(d); this.load(this.loaded);
     if (d) this.copyDyn();
     this.draw();
   }

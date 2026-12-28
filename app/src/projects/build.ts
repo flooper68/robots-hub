@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { alongCable, hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, FingerDef, HoldDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, RoundsDef, DieDef, SlideDef, ThrowsDef, V3 } from "./types";
+import type { Cards, Component, DrumDef, FingerDef, HoldDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, RoundsDef, DieDef, FreightDef, SlideDef, ThrowsDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -56,6 +56,8 @@ export interface RobotDef {
   rounds?: Omit<RoundsDef, "tray" | "balls"> & { tray: string; balls: string[] };
   /** A loose cube with a colour on each side, by tag: `w.die` notes how it lands. Needs `engine: "dynamic"`. */
   die?: Omit<DieDef, "at" | "ends"> & { tag: string; ends: [string, string] };
+  /** Parcels to load onto a part (`on`), by tag: buttons choose how many lie there, and `w.loaded` says it. Needs `engine: "dynamic"`. */
+  freight?: Omit<FreightDef, "on" | "parcels"> & { on: string; parcels: { tag: string; grams: number }[] };
   /** Ports of motors that the world remembers all positions of, for a check that looks back: `w.trail`. */
   trail?: string[];
   /** A dial on a motor, for somebody to turn. */
@@ -191,7 +193,7 @@ export class Robot extends Build {
     steps.push({ title: "Cables", goal: `Every ${devices.some(({ p }) => p.part.startsWith("motor")) ? "motor and " : ""}sensor plugged into its port.`, ports, do: devices.map(({ p }) => `Plug the ${called(p).toLowerCase()} into port ${p.args!.port}.`), check: `${devices.some(({ p }) => p.part.startsWith("motor")) ? "Turn everything that moves by hand, only as far as the programs turn it" : "Move everything that moves by hand, all the way"}: no cable gets caught or pulled tight.` });
     steps.push({ title: "Program it", program: true, goal: def.programs[0].goal, do: ["Press Run.", "Change one number and run it again."] });
     // scenery comes when the robot is done, but what is stuck to a part comes with it, and a cube goes into its cage before that is shut
-    const stuck = new Set([...Object.keys(def.stuck ?? {}), ...(def.die ? [def.die.tag] : [])].map(t => this.tags[t]));
+    const stuck = new Set([...Object.keys(def.stuck ?? {}), ...(def.freight?.parcels.map(p => p.tag) ?? []), ...(def.die ? [def.die.tag] : [])].map(t => this.tags[t]));
     this.P.forEach((p, i) => { if (p.prop && !stuck.has(i)) p.step = steps.length - 1; });
     this.still = new Set((def.still ?? []).map(t => this.tags[t]));
     this.upright = (def.upright ?? []).map(t => this.tags[t]);
@@ -249,7 +251,8 @@ export function robot(def: RobotDef): Project {
     towers: () => def.towers?.map(tagged),
     still: () => def.still?.map(tagged),
     solid: () => def.solid?.map(tagged),
-    stuck: () => def.stuck && Object.entries(def.stuck).map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),
+    stuck: () => (def.stuck || def.freight) && [...Object.entries(def.stuck ?? {}), ...(def.freight?.parcels.map(p => [p.tag, def.freight!.on]) ?? [])].map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),
+    freight: () => def.freight && { ...def.freight, on: tagged(def.freight.on), parcels: def.freight.parcels.map(p => ({ at: tagged(p.tag), grams: p.grams })) },
   };
   const out = {
     id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, trail: def.trail, notes: def.notes, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
