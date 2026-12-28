@@ -256,16 +256,16 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
 
   return (
     <div className="fullscreen" onKeyDown={onKey}>
-      <header className="header-full">
+      <header className="header-full runhead">
         <div>
           <a className="btn ghost" href={bench.back.href}><Icon name="back" />{bench.back.label}</a>
           <span className="vdiv" />
-          {!/^(m|plan)-/.test(program.id) && <span className="mono muted" style={{ fontSize: 12 }}>{program.id}</span>}<span style={{ fontWeight: 500 }}>{program.title}</span>
+          {!/^(m|plan)-/.test(program.id) && <span className="mono muted progid" style={{ fontSize: 12 }}>{program.id}</span>}<span className="progtitle">{program.title}</span>
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+        <div>
           <button className="btn primary tool" onClick={run} disabled={running} style={{ paddingLeft: 10 }}><PlayIcon />{running ? "Running…" : "Run"}<span className="kbd-d">⌘↵</span></button>
           <button className="btn tool" onClick={stop} disabled={!running}><StopIcon />Stop</button>
-          <button className="btn ghost tool" onClick={reset}><Icon name="reset" />Reset world</button>
+          <button className="btn ghost tool" onClick={reset} aria-label="Reset world"><Icon name="reset" /><span>Reset<span className="more"> world</span></span></button>
           <span className="vdiv" style={{ alignSelf: "center" }} />
           <DeployToHubButton code={code} label="Deploy" variant="accent" />
         </div>
