@@ -386,6 +386,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.tiles && <TileButtons world={world} tiles={project.tiles} />}
               {project.riders && <RiderButtons world={world} riders={project.riders} />}
               {project.slide && <SlideControl world={world} slide={project.slide} />}
+              {project.calls && <CallButtons world={world} calls={project.calls} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
               {project.throws && <BoxButtons world={world} throws={project.throws} />}
@@ -578,6 +579,19 @@ function CardButtons({ world, cards }: { world: World; cards: NonNullable<Projec
       {cards.list.map((c, k) => (
         <button key={c.name} aria-pressed={now === k} onClick={() => { world.hold(now === k && !cards.tap ? null : k); setNow(world.cardNo()); }}><i style={{ background: c.color }} />{c.name}</button>
       ))}
+    </div>
+  );
+}
+
+/** Press a button of the robot for a moment. */
+function CallButtons({ world, calls }: { world: World; calls: NonNullable<Project["calls"]> }) {
+  const down = () => calls.list.map((_, k) => (world.calls?.down(k, world.hub.time) ? k : "")).join();
+  const [now, setNow] = useState(down);
+  useEffect(() => { const t = setInterval(() => setNow(down()), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label={calls.ask}>
+      <span>{calls.ask}</span>
+      {calls.list.map((c, k) => <button key={c.name} aria-pressed={now.split(",").includes(String(k))} onClick={() => world.calls?.press(k, world.hub.time)}>{c.name}</button>)}
     </div>
   );
 }

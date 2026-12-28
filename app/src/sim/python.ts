@@ -83,6 +83,12 @@ def _orient(top):
 for _i, _n in enumerate(["HEART", "HAPPY", "SMILE", "SAD", "ANGRY", "ASLEEP", "YES", "NO", "ARROW_N"]):
     setattr(light_matrix, "IMAGE_" + _n, _n)
 hub.light_matrix = light_matrix
+def _pressed(button):
+    if button not in (1, 2):
+        raise ValueError("Use button.LEFT or button.RIGHT")
+    return int(_sim.button("left" if button == 1 else "right"))
+hub.button = types.SimpleNamespace(LEFT=1, RIGHT=2, pressed=_pressed)
+sys.modules["hub.button"] = hub.button
 def _tilt():
     t = _sim.tilt()
     return (int(t[0]), int(t[1]), int(t[2]))
@@ -275,7 +281,7 @@ export async function runProgram(code: string, sim: SimHub, out: (line: string) 
   await py.runPythonAsync(`
 import sys, warnings
 warnings.simplefilter("${silent ? "ignore" : "default"}", RuntimeWarning)
-for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "app", "app.linegraph", "app.bargraph", "_sim"]:
+for _m in ["hub", "hub.button", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "app", "app.linegraph", "app.bargraph", "_sim"]:
     sys.modules.pop(_m, None)
 `);
   const P = (p: string) => p as Port;
@@ -294,7 +300,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
     moveForTime: (id: number, ms: number, s: number, v: number, acc?: number) => sim.moveForTime(id, ms, s, v, { acc }),
     stopPair: (id: number) => sim.stopPair(id),
     distance: (p: string) => sim.distance(P(p)),
-    colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
+    colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)), button: (which: "left" | "right") => sim.button(which),
     tilt: () => sim.tilt(), resetYaw: (a: number) => sim.resetYaw(a),
     plot: (c: number, x: number, y: number) => sim.plot(c, x, y), showGraph: (on: boolean) => sim.showGraph(on), clearGraph: (c?: number) => sim.clearGraph(c), heights: (c: number) => sim.heights(c).join(","),
     setBar: (c: number, v: number) => sim.setBar(c, v), bar: (c: number) => sim.bar(c), showBars: (on: boolean) => sim.showBars(on), clearBars: () => sim.clearBars(),

@@ -251,6 +251,16 @@
    "motors": 1
   },
   {
+   "id": "lift",
+   "name": "Lift",
+   "about": "A cabin goes up and down between three floors. Somebody presses the call buttons, and the program decides where to stop first.",
+   "level": "Intermediate",
+   "time": "about 55 min",
+   "parts": 97,
+   "steps": 9,
+   "motors": 1
+  },
+  {
    "id": "wipers",
    "name": "Car wipers",
    "about": "The motor turns one way all the time, and two wipers swing there and back over a wet windscreen.",

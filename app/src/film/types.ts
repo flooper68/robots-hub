@@ -29,6 +29,8 @@ export type Act = When & {
   flip?: true;
   /** Somebody comes past, by their place in the list. Nobody else comes then. */
   visit?: number;
+  /** Somebody presses the call button at this place in the list. Nobody else presses then. */
+  call?: number;
   /** How fast the model's time goes: 0 stands still, 0.5 is slow motion (then say so in the text). */
   rate?: number;
   /** Draw only this many of the lines a mechanism draws. */

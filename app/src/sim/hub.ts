@@ -51,6 +51,8 @@ export interface HubDevices {
   colour?: (port: Port) => { colour: number; light: number; rgb: number[] };
   /** Newtons on the force sensor's button, 0–10. */
   force?: (port: Port) => number;
+  /** For how many milliseconds the hub's own left or right button has been pressed, 0 when it isn't. */
+  button?: (which: "left" | "right") => number;
   /** How the hub is turned from where it started, in degrees: yaw (left is positive), pitch (front up), roll (left side up). */
   tilt?: () => [number, number, number];
 }
@@ -259,6 +261,7 @@ export class SimHub {
     if (!this.devices.colour) throw new Error(`ENODEV: no colour sensor on port ${port}`);
     return this.devices.colour(port);
   }
+  button(which: "left" | "right") { return this.devices.button?.(which) ?? 0; }
   force(port: Port) {
     if (!this.devices.force) throw new Error(`ENODEV: no force sensor on port ${port}`);
     return this.devices.force(port);
