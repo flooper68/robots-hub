@@ -271,20 +271,24 @@ export interface PushDef {
   first: number;
 }
 
-/** A robot that throws a ball towards +x, a box to throw it into, and somebody who brings the ball back. Needs `engine: "dynamic"`. */
+/** A robot that throws a ball or a paper dart towards +x, a box to throw it into, and somebody who brings the ball back. Needs `engine: "dynamic"`. */
 export interface ThrowsDef {
   /** The words before the buttons. */
   ask: string;
-  /** The `ball`, loose scenery, by placement. The hand puts it back where it was built. */
+  /** The `ball` or the `dart`, loose scenery, by placement. The hand puts it back where it was built. */
   ball: number;
-  /** The `box`, by placement, built at the first of the places. */
+  /** The `box`, or a flat `mat` on the floor, by placement, built at the first of the places. A box goes to the next place after each hit, a mat stays. */
   box: number;
   /** The line (x) from which all distances are measured. */
   zero: number;
   /** Where the box can stand: its front, in mm from that line. After each hit it goes to the next one. */
   places: { name: string; mm: number }[];
+  /** Which of the places it is built at, if it isn't the first in the list. */
+  first?: number;
   /** The motors that have to be out of the way before the hand comes, and between which angles they are. */
   back: Record<string, [number, number]>;
+  /** The motor that pushes the ball, if `back` has others too: only its pushes are counted. */
+  push?: string;
 }
 
 /** Reels with pictures round them, each on its own motor. */

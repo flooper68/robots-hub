@@ -98,7 +98,7 @@ test("the box is hollow, and nothing touches it while a hand holds it", () => {
 /** A ball and a box without physics: the test says where they are and how fast the ball goes. The box's front is at 65 mm. */
 const table = () => {
   const now = new Map([[ball, new Vector3(...P[ball].pos)], [box, new Vector3(...P[box].pos)]]), pace = new Vector3(), held = new Set<number>();
-  const dyn = { propAt: (i: number) => now.get(i)!.clone(), propPace: () => pace.clone(), propTurn: () => new Quaternion(), hold: (i: number, to: Vector3) => { now.get(i)!.copy(to); held.add(i); }, letGo: (i: number) => { held.delete(i); } } as unknown as Dynamics;
+  const dyn = { propAt: (i: number) => now.get(i)!.clone(), propLow: (i: number) => now.get(i)!.clone().setY(now.get(i)!.y - 19 / 16), propPace: () => pace.clone(), propTurn: () => new Quaternion(), hold: (i: number, to: Vector3) => { now.get(i)!.copy(to); held.add(i); }, letGo: (i: number) => { held.delete(i); } } as unknown as Dynamics;
   const t = new World(robot, step).throws!, x = (mm: number) => robot.throws!.zero + mm / 8;
   return {
     t, held, front: () => (now.get(box)!.x - 5 - robot.throws!.zero) * 8, home: () => now.get(ball)!.distanceTo(START) < 0.01,

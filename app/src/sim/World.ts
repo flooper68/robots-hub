@@ -95,7 +95,7 @@ export class World {
     if (project.drums) this.drums = new Drums(project.drums.length);
     if (project.loader) this.loader = new Loader(project.loader);
     if (project.pan) this.pan = new Pan(project.pan);
-    if (project.throws) { const [ball, box] = [project.throws.ball, project.throws.box].map(i => project.placements[i]), a = box.args!; this.throws = new Throws(project.throws, new THREE.Vector3(+a.x, +a.y, +a.z), new THREE.Vector3(...ball.pos), new THREE.Vector3(...box.pos)); }
+    if (project.throws) { const [ball, box] = [project.throws.ball, project.throws.box].map(i => project.placements[i]), a = box.args!; this.throws = new Throws(project.throws, new THREE.Vector3(+a.x, +(a.y ?? 0), +a.z), new THREE.Vector3(...ball.pos), new THREE.Vector3(...box.pos)); }
     if (project.dial) this.dial = new Dial(project.dial);
     if (project.slide && here(project.slide.on)) this.slide = new Slide(project.slide);
     if (project.reels) this.reels = new Reels(project.reels);

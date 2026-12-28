@@ -46,7 +46,7 @@ export interface RobotDef {
   reels?: Project["reels"];
   /** Tags of things in `loose` that stand on the robot, one part of each, for a check that asks when they fell: `w.towers`. Needs `engine: "dynamic"`. */
   towers?: string[];
-  /** A ball that the robot throws (`ball`), and an open `box` to throw it into: `w.throws`. Somebody brings the ball back. Needs `engine: "dynamic"`. */
+  /** A ball or a paper dart that the robot throws (`ball`), and an open `box` or a flat mat to throw it into: `w.throws`. Somebody brings the ball back. Needs `engine: "dynamic"`. */
   throws?: Omit<ThrowsDef, "ball" | "box"> & { ball: string; box: string };
   /** Ports of motors that the world remembers all positions of, for a check that looks back: `w.trail`. */
   trail?: string[];

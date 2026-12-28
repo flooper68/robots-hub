@@ -1,7 +1,7 @@
 import type RAPIER_NS from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { placementMatrix, type Mechanism, type TreeJoint } from "../kinematics/assemble";
-import { boxSides, shapesOf as solidShapes } from "../kinematics/collide";
+import { boxSides, dartRings, shapesOf as solidShapes } from "../kinematics/collide";
 import { FASTENERS } from "../parts/more";
 import type { Placement, Project } from "../projects/types";
 import { grams, MOTORS } from "../verify/weights";
@@ -40,6 +40,9 @@ const W_MOTOR = 40;
 const SLACK = 0.5;
 /** What an open box of cardboard weighs. */
 const BOX_GRAMS = 40;
+/** What a rolled paper dart weighs, and how it follows its nose: above this speed, in holes a second, the fin turns it round within about so many holes of its way. */
+const DART_GRAMS = 4, FLIES = 30, FIN = 4;
+const noseOf = (b: RAPIER_NS.RigidBody) => { const r = b.rotation(); return new THREE.Vector3(1, 0, 0).applyQuaternion(new THREE.Quaternion(r.x, r.y, r.z, r.w)); };
 /** One unit of mass is a stud of plastic, 0.54 g; so 1 N·cm is 2.9e5 units of torque, and a motor stalls where the real one does. */
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
@@ -222,12 +225,28 @@ export class Dynamics {
       W.createCollider(shape.setFriction(p.part === "ball" ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
     });
+    // a dart of rolled paper: a round stick with a cone at the front, as heavy as the paper
+    placements.forEach((p, i) => {
+      if (!p.prop || p.part !== "dart") return;
+      const l = +p.args!.l, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0])));
+      const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(q).setCanSleep(false).setLinearDamping(0.05).setAngularDamping(1.5));
+      body.enableCcd(true);
+      const rings = dartRings(l), hull = rings.flatMap(([x, r]) => Array.from({ length: 24 }, (_, k) => [x, r * Math.cos((k * Math.PI) / 12), r * Math.sin((k * Math.PI) / 12)]).flat());
+      W.createCollider(R.ColliderDesc.convexHull(new Float32Array(hull))!.setMass(DART_GRAMS * GRAM).setFriction(PLASTIC).setCollisionGroups(groups(1 << 15, 0xffff)), body);
+      this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
+      this.darts.push({ body, rings });
+    });
     // an open box of cardboard: a floor and four walls in one loose body, so a ball that hits it can push it
     placements.forEach((p, i) => {
       if (!p.prop || p.part !== "box") return;
       const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5)), sides = boxSides(p.args!), room = sides.reduce((t, s) => t + 8 * s.h.x * s.h.y * s.h.z, 0);
       for (const s of sides) W.createCollider(R.ColliderDesc.cuboid(s.h.x, s.h.y, s.h.z).setTranslation(s.c.x, s.c.y, s.c.z).setDensity((BOX_GRAMS * GRAM) / room).setFriction(FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q: new THREE.Quaternion() });
+    });
+    // a mat is a sheet of paper: what comes down there touches the floor. Only the hand moves it
+    placements.forEach((p, i) => {
+      if (!p.prop || p.part !== "mat") return;
+      this.props.set(i, { body: W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(...p.pos)), rest: new THREE.Vector3(...p.pos), q: new THREE.Quaternion() });
     });
     // the scenery props are fixed obstacles
     placements.forEach(p => {
@@ -400,7 +419,11 @@ export class Dynamics {
       for (const f of this.followers) {
         if (!f.driver || turnedBy.has(f)) continue;
         let err = f.k * this.angle(f.driver) + f.slip - this.angle(f.j);
-        if (!f.clutch) { f.joint.configureMotorVelocity(SIGN * Math.max(-VMAX * 4, Math.min(VMAX * 4, err * KP)), MOTOR_GAIN); continue; }
+        if (!f.clutch) {
+          // it catches up no faster than this, unless the gears themselves turn it faster
+          const top = Math.max(VMAX * 4, 1.25 * Math.abs(f.k * this.relVel(f.driver)));
+          f.joint.configureMotorVelocity(SIGN * Math.max(-top, Math.min(top, err * KP)), MOTOR_GAIN); continue;
+        }
         const I = Math.max(0.5, Math.min(this.inertiaAbout(f.j), this.inertiaAbout(f.driver) / (f.k * f.k)));
         const kc = I * W_CLUTCH * W_CLUTCH, cap = Math.min(GIVE, T_CLUTCH / kc);
         // sliding, it pulls as hard as it grips; below that, a stiff spring with damping
@@ -411,7 +434,7 @@ export class Dynamics {
         this.twist(f.driver, -f.k * tau);
       }
       for (const { j, joint, most } of this.rubbing) joint.configureMotorVelocity(0, most / Math.max(GLIDE, Math.abs(this.relVel(j))));
-      this.shove();
+      this.shove(); this.aim();
       this.world.step();
       this.readPoses();
     }
@@ -478,6 +501,25 @@ export class Dynamics {
   propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
   /** How fast the middle of a loose prop goes, in holes a second. */
   propPace(i: number) { const v = this.props.get(i)!.body.linvel(); return new THREE.Vector3(v.x, v.y, v.z); }
+  /** The lowest point of a loose ball or dart. */
+  propLow(i: number) {
+    const p = this.propAt(i), d = this.darts.find(d => d.body === this.props.get(i)!.body);
+    if (!d) return p.setY(p.y - 19 / 16);
+    // it is somewhere on one of the rings of its outline
+    const along = noseOf(d.body), out = new THREE.Vector3(0, -1, 0).addScaledVector(along, along.y);
+    if (out.length() > 1e-6) out.normalize();
+    return d.rings.map(([x, r]) => p.clone().addScaledVector(along, x).addScaledVector(out, r)).reduce((a, b) => (b.y < a.y ? b : a));
+  }
+  private darts: { body: RAPIER_NS.RigidBody; rings: [x: number, r: number][] }[] = [];
+  /** The one thing that the air does here: the fin of a fast dart turns its nose into the way it goes. */
+  private aim() {
+    for (const { body } of this.darts) {
+      const v = body.linvel(), pace = Math.hypot(v.x, v.y, v.z);
+      if (pace < FLIES) continue;
+      const turn = noseOf(body).cross(new THREE.Vector3(v.x, v.y, v.z).divideScalar(pace)).multiplyScalar(pace / FIN);
+      body.setAngvel({ x: turn.x, y: turn.y, z: turn.z }, true);
+    }
+  }
   /** How a loose prop is turned from how it was put into the scene. */
   propTurn(i: number) { const { body, q } = this.props.get(i)!, r = body.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w).multiply(q.clone().invert()); }
   /** A hand holds a loose prop at this place, turned by `turn` from how it was put into the scene. It passes through everything until the hand lets go. */

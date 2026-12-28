@@ -632,13 +632,13 @@ function PanButtons({ world, pan }: { world: World; pan: NonNullable<Project["pa
 
 /** Stand the box somewhere else. */
 function BoxButtons({ world, throws }: { world: World; throws: NonNullable<Project["throws"]> }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { const t = setInterval(() => setNow(world.throws?.chosen ? world.throws.place : null), 60); return () => clearInterval(t); }, [world]);
+  const [now, setNow] = useState<number | null>(null), stays = world.project.placements[throws.box].part === "mat";
+  useEffect(() => { const t = setInterval(() => setNow(world.throws?.chosen || stays ? world.throws!.place : null), 60); return () => clearInterval(t); }, [world, stays]);
   return (
     <div className="cardbuttons boxes" role="group" aria-label={throws.ask}>
       <span>{throws.ask}</span>
       {throws.places.map((p, k) => <button key={p.name} aria-pressed={now === k} onClick={() => world.throws?.stand(k)}>{p.name}</button>)}
-      <button aria-pressed={now === null} onClick={() => world.throws?.stand(null)}>moves after a hit</button>
+      {!stays && <button aria-pressed={now === null} onClick={() => world.throws?.stand(null)}>moves after a hit</button>}
     </div>
   );
 }

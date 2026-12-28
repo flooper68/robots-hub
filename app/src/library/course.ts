@@ -44,7 +44,7 @@ export const COURSE: Unit[] = [
   {
     id: "corners", title: "Gears round a corner", about: "Gears that turn a corner, carry a whole machine, or travel while they turn.",
     lessons: [
-      { id: "right-angles", title: "Right angles", goal: "Bevel gears have slanted teeth, so two of them can meet at a corner and pass the turn round it.", mechanisms: ["bevel", "drill"], robots: [] },
+      { id: "right-angles", title: "Right angles", goal: "Bevel gears have slanted teeth, so two of them can meet at a corner and pass the turn round it.", mechanisms: ["bevel", "drill"], robots: ["dart"] },
       { id: "turntables", title: "Turntables", goal: "A wide bearing carries a load while it turns. The teeth round it make the load turn slower than the motor.", mechanisms: ["turntable"], robots: [] },
       { id: "differential", title: "The differential", goal: "A differential ties three axles together: one always turns by the average of the other two.", mechanisms: ["differential"], robots: [] },
     ],

@@ -191,6 +191,16 @@
    "motors": 1
   },
   {
+   "id": "dart",
+   "name": "Dart launcher",
+   "about": "Two wheels shoot a paper dart, and the launcher tilts from level to steep. At which angle does it get furthest?",
+   "level": "Beginner+",
+   "time": "about 60 min",
+   "parts": 82,
+   "steps": 12,
+   "motors": 3
+  },
+  {
    "id": "forklift",
    "name": "Forklift",
    "about": "Finds a box with its distance sensor, slides its forks under the pallet, lifts it and carries it away.",
