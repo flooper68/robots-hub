@@ -133,7 +133,7 @@ export const skier = robot({
   still: ["legR", "legL", "shinR", "shinL", "skiR", "skiL", "sideR", "sideL", "mount"],
   start: { y: H }, trail: ["A"],
   camera: { pos: [30, 20, 46], target: [-1, 12, 0] },
-  programCamera: { pos: [30, 46, 105], target: [34, 6, 0] },
+  programCamera: { pos: [38, 50, 122], target: [42, 5, 0] },
   done: "Every part is in. Lead the motor's cable up behind the right leg and tuck the rest away behind the hub, clear of the pole. Before each start, turn both cranks straight up. For the hill, lay a long smooth board, at least 15 cm wide, from a flat box down to the table, so steep that the skier glides down with its poles up. In the simulator it is 7 cm high. A strip of cardboard along the middle, a bit narrower than the gap between the skis, keeps it straight.",
   controls: [{ port: "A", label: "Poles, motor A", min: -720, max: 720, from: "Axle and cranks" }],
   demos: [{ caption: "Three pushes with the poles.", code: "await motor.run_for_degrees(port.A, -1080, 300)" }],
