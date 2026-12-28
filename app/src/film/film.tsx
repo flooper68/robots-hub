@@ -46,7 +46,8 @@ function place(show: string, step?: number): Set3D {
     if (!set.ready) set.arrives = loadRapier().then(R => { const P = model.project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, dynOptions(mech, model))); set.ready = true; });
     return set;
   }
-  const project = PROJECTS.find(p => p.id === id)!, at = step ?? programStep(project);
+  // "robot:hopper+1": the second one of its shapes
+  const [name, shape] = id.split("+"), first = PROJECTS.find(p => p.id === name)!, project = shape ? first.shapes!.list[+shape].project : first, at = step ?? programStep(project);
   const set: Set3D = { key: `${show}/${at}`, step, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
   if (set.world.die) set.world.die.chance = sameChances(3);
   if (!set.ready) set.arrives = loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, robotOptions(project))); set.ready = true; });

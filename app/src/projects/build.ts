@@ -18,7 +18,12 @@ import type { CallsDef, Cards, Component, DieDef, DrumDef, FingerDef, FreightDef
  */
 export interface RobotDef {
   id: string; name: string; blurb: string; time: string; level: "Beginner" | "Beginner+" | "Intermediate" | "Advanced";
-  build: (b: Robot) => void;
+  /** `shape`: which one of `shapes` to build, from 0. */
+  build: (b: Robot, shape: number) => void;
+  /** A choice of shapes, such as four kinds of legs, that differ in the parts of one `step` (its title). Each must be a robot that can be built and works. */
+  shapes?: { ask: string; step: string; names: string[] };
+  /** Two lines with a clock between them. */
+  track?: Project["track"];
   /** "dynamic": gravity, contact and friction decide what happens. Leave it out when wheels roll and nothing is pushed. */
   engine?: "dynamic";
   start?: Project["start"];
@@ -135,7 +140,7 @@ export class Robot extends Build {
    * then at x = 2, and it covers the insides of the beams up to x = 7. Only with 56 mm wheels. `wheels: false` stops
    * after the motors, for something else on the rotors.
    */
-  base({ wheel = 56, wheels = true, front = true, hub = 0 }: { wheel?: 56 | 88; wheels?: boolean; front?: boolean; hub?: 0 | 2 } = {}): number {
+  base({ wheel = 56, wheels = true, front = wheels, hub = 0 }: { wheel?: 56 | 88; wheels?: boolean; front?: boolean; hub?: 0 | 2 } = {}): number {
     if (hub && wheel !== 56) throw new Error("base: with 88 mm wheels the hub stays at 0, or a pin of the hub and one of a front leg want the same hole");
     const y = wheel / 16, sides = [-1, 1], black = PLASTIC.black;
     this.step("Pins in the hub", "The hub is the body. Pins along its sides will hold the frame.",
@@ -152,10 +157,11 @@ export class Robot extends Build {
       for (const x of [-5, 3]) this.pin([x, y, s * 4.5]);
       this.add("motorM", [-4, y, s * 7.5], { rot: orient([-1, 0, 0], [0, -s, 0]), args: { port: s < 0 ? "A" : "B" } }, s < 0 ? "motorA" : "motorB");
     }
-    if (!wheels) return y;
+    if (wheels) {
     this.step("Drive wheels", "A wheel on each motor.", ["Push a grey Axle 5 into the cross hole in the middle of each rotor, 3 holes deep, so that 2 stick out.", "Press a wheel onto each axle, up to the motor."],
       { mechanism: "wheel", check: "Each wheel turns with its rotor and doesn't rub the motor." });
     for (const s of sides) { this.axle(5, [-4, y, s * 7.9]); this.add("wheel", [-4, y, s * 9.425], { args: { d: wheel, w: 14 } }, s < 0 ? "wheelA" : "wheelB"); }
+    }
     if (!front) return y;
     this.step("Front wheels", "Two small wheels that turn freely keep the front up.",
       [wheel === 56 ? "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, in the second and the fourth hole from the front, long leg along the beam, short leg hanging down at the very front." : "Pin an azure L-beam 3×5 to the outside of each beam with 2 pins, short leg along the beam, long leg hanging down at the very front.",
@@ -210,8 +216,14 @@ export class Robot extends Build {
 
 /** A robot for the library. It is only put together when somebody looks at it. */
 export function robot(def: RobotDef): Project {
+  if (!def.shapes) return one(def, 0);
+  const { ask, step, names } = def.shapes, first = one(def, 0), list = names.map((name, k) => ({ name, project: one(def, k) }));
+  first.shapes = { ask, get step() { return first.steps.findIndex(s => s.title === step); }, list };
+  return first;
+}
+function one(def: RobotDef, shape: number): Project {
   let model: (Model & { cables: number }) | undefined;
-  const make = () => { if (!model) { const b = new Robot(); def.build(b); model = b.finish(def); } return model; };
+  const make = () => { if (!model) { const b = new Robot(); def.build(b, shape); model = b.finish(def); } return model; };
   const stepOf = (title: string) => { const k = make().project.steps.findIndex(s => s.title === title); if (k < 0) throw new Error(`${def.id}: no step called "${title}"`); return k; };
   const tagged = (t: string) => { const i = make().tags[t]; if (i === undefined) throw new Error(`${def.id}: no part tagged "${t}"`); return i; };
   const lazy: { [K in keyof Project]?: () => Project[K] } = {
@@ -260,7 +272,7 @@ export function robot(def: RobotDef): Project {
     freight: () => def.freight && { ...def.freight, on: tagged(def.freight.on), parcels: def.freight.parcels.map(p => ({ at: tagged(p.tag), grams: p.grams })) },
   };
   const out = {
-    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, trail: def.trail, notes: def.notes, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
+    id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, engine: def.engine, start: def.start, lever: def.lever, dial: def.dial, reels: def.reels, trail: def.trail, track: def.track, notes: def.notes, coasts: def.coasts, camera: def.camera, programCamera: def.programCamera, done: def.done, code: def.programs[0].code,
     programs: def.programs.map((p, k): ProgramDef => ({ ...p, id: `${def.id}-${k + 1}`, needs: "", type: p.type ?? "Program", check: p.check && (w => p.check!(w, make())) })),
     readouts: def.readouts && ((w: World) => def.readouts!(w, make())),
   } as unknown as Project;

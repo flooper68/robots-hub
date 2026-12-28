@@ -7,6 +7,13 @@ export const partKey = (p: PartRef) => p.part + (p.args ? JSON.stringify(Object.
 
 /** Count the parts in a set of placements, grouped by exact element. */
 export function billOfMaterials(project: Project, onlyStep?: number): TrayEntry[] {
+  if (!project.shapes) return count(project, onlyStep);
+  // a choice of shapes: enough parts for each of them, one after the other
+  const most = new Map<string, TrayEntry>();
+  for (const { project: p } of project.shapes.list) for (const e of count(p, onlyStep)) if ((most.get(e.key)?.qty ?? 0) < e.qty) most.set(e.key, e);
+  return [...most.values()];
+}
+function count(project: Project, onlyStep?: number): TrayEntry[] {
   const map = new Map<string, TrayEntry>();
   for (const p of project.placements) {
     if (p.prop || p.part === "cable") continue; // cables come attached to motors and sensors
