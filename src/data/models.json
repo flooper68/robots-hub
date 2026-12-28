@@ -321,6 +321,16 @@
    "motors": 1
   },
   {
+   "id": "rabbit",
+   "name": "Rabbit",
+   "about": "It has no wheels. Its hind feet have two short legs and a long one, so it sinks into a crouch and then leaps.",
+   "level": "Intermediate",
+   "time": "about 40 min",
+   "parts": 49,
+   "steps": 8,
+   "motors": 2
+  },
+  {
    "id": "alarm",
    "name": "Burglar alarm",
    "about": "It guards a box of biscuits. The cat may walk past, but when a hand comes close, the lid shuts.",

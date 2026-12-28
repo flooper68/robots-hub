@@ -80,6 +80,8 @@ const again: Act = { reset: true };
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
 /** The puppy, with a camera that stays where it is, so that it rolls through the picture. */
 const PUP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom, middle, { still: true, over, el: 21 });
+/** The rabbit from its right side, and room to hop. */
+const HOP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom, middle, { still: true, az: -12, el: 4, over });
 /** The skier close by, and the whole hill. */
 const SKI = (zoom: number): Look => at(zoom, [3, -1.2, 0], { az: -20, over: 0 }), HILL = (zoom: number, over: number, x = 34): Look => at(zoom, [x, -4, 0], { still: true, az: -12, el: 4, over });
 /** The sled dog with its sled, and room to walk. */
@@ -568,6 +570,12 @@ runloop.run(main())
     { s: 2.1, text: "Red card: it rolls back", acts: [] },
     { s: 3.8, text: "It can walk and wag at the same time", acts: [again, { readouts: ["Tail"], look: PUP(0.76, [23, -1, 0], 0) }, run(PROJECTS.find(p => p.id === "puppy")!.programs[2].code.replace("until(red_card)", "sleep_ms(3600)").replace("150", "200"), 0)] },
   ], at(0.98, [2, 0, 0], { el: 50 }), 3.8, w => [{ k: "Card", v: w.card()?.name.toLowerCase() ?? "none", c: "in" }, { k: "Tail", v: `${Math.round(w.hub.angles().C ?? 0)}°`, c: "out" }], " and 3 cards"),
+  robot("rabbit", [
+    { s: 4.4, text: "Its long leg throws the back up · half speed", label: { tag: "bent@4#0", hole: [3, 0, 0.5], text: "Long leg", by: [-170, -120] }, acts: [{ readouts: true }, rate(0.5), run("import motor_pair, runloop\nfrom hub import port\nmotor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\nrunloop.run(motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=200))", 0.2), { wait: 2.1, unlabel: true }] },
+    { s: 7, text: "No wheels: it crouches slowly and leaps fast", acts: [again, rate(1), { look: HOP(0.86, [19, 0, 0], 0) }, run(PROJECTS.find(p => p.id === "rabbit")!.programs[1].code.replace("(500)", "(350)"), 0), rate(0.25, 4.1), then(4.1, "The same leap · quarter speed")] },
+    { s: 2.7, text: "It hops up to a hedge", acts: [again, rate(1), { readouts: false, look: { zoom: 0.6, hole: [44, 7, 12], still: true, az: -30, el: 32, over: 0 } }, run(PROJECTS.find(p => p.id === "rabbit")!.programs[2].code.replaceAll("(300)", "(50)").replace("< 250", "< 420").replace("range(2)", "range(1)"), 0)] },
+    { s: 4.4, text: "Its eyes see it: now only the left foot turns", acts: [{ look: { zoom: 0.75, hole: [56, 0, 12], still: true, az: -30, el: 32, over: 0.7 } }] },
+  ], HOP(1.05, [8, 0, 0], 0), 1.85, w => { const p = PROJECTS.find(p => p.id === "rabbit")!, r = p.readouts!(w); return [{ k: "Feet", v: `${Math.round(w.hub.angles().B ?? 0)}°`, c: "in" }, { k: "Nose", v: r[1].value, c: "out" }]; }, " and a shoe box"),
   robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
 
   // --- mechanisms, in the order of the course ---

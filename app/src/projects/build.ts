@@ -130,9 +130,10 @@ export class Robot extends Build {
    *
    * `hub: 2` puts the hub, and nothing else, 2 holes further forward. Its back is then right in front of the point
    * between the drive wheels, (-4, 0), which stays where it is when the robot turns on the spot. The hub's middle is
-   * then at x = 2, and it covers the insides of the beams up to x = 7. Only with 56 mm wheels.
+   * then at x = 2, and it covers the insides of the beams up to x = 7. Only with 56 mm wheels. `wheels: false` stops
+   * after the motors, for something else on the rotors.
    */
-  base({ wheel = 56, front = true, hub = 0 }: { wheel?: 56 | 88; front?: boolean; hub?: 0 | 2 } = {}): number {
+  base({ wheel = 56, wheels = true, front = true, hub = 0 }: { wheel?: 56 | 88; wheels?: boolean; front?: boolean; hub?: 0 | 2 } = {}): number {
     if (hub && wheel !== 56) throw new Error("base: with 88 mm wheels the hub stays at 0, or a pin of the hub and one of a front leg want the same hole");
     const y = wheel / 16, sides = [-1, 1], black = PLASTIC.black;
     this.step("Pins in the hub", "The hub is the body. Pins along its sides will hold the frame.",
@@ -149,6 +150,7 @@ export class Robot extends Build {
       for (const x of [-5, 3]) this.pin([x, y, s * 4.5]);
       this.add("motorM", [-4, y, s * 7.5], { rot: orient([-1, 0, 0], [0, -s, 0]), args: { port: s < 0 ? "A" : "B" } }, s < 0 ? "motorA" : "motorB");
     }
+    if (!wheels) return y;
     this.step("Drive wheels", "A wheel on each motor.", ["Push a grey Axle 5 into the cross hole in the middle of each rotor, 3 holes deep, so that 2 stick out.", "Press a wheel onto each axle, up to the motor."],
       { mechanism: "wheel", check: "Each wheel turns with its rotor and doesn't rub the motor." });
     for (const s of sides) { this.axle(5, [-4, y, s * 7.9]); this.add("wheel", [-4, y, s * 9.425], { args: { d: wheel, w: 14 } }, s < 0 ? "wheelA" : "wheelB"); }
