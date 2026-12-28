@@ -28,7 +28,7 @@ function stops(w: World): Stop[] {
   const s = w.trail!.stands, out: Stop[] = [];
   let k = 0;
   while (k < s.length) {
-    let j = k; while (j + 1 < s.length && Math.abs(height(s[j + 1].at[0]) - height(s[k].at[0])) < 0.6) j++;
+    let j = k; while (j + 1 < s.length && Math.abs(s[j + 1].at[0] - s[k].at[0]) < 1) j++; // the crank, for near the top and the bottom the height hardly changes
     const from = s[k].t, to = s[j + 1]?.t ?? w.hub.time, last = out[out.length - 1];
     if (to - from >= 0.25) { const f = floorAt(s[j].at[0]), high = height(s[j].at[0]); if (last && last.floor === f && Math.abs(last.high - high) < 1) last.to = to; else out.push({ floor: f, from, to, high }); }
     k = j + 1;
@@ -42,11 +42,11 @@ const calls = (w: World) => { const all = stops(w); return w.calls!.was(w.hub.ti
 /** The floors where somebody waits, in the order of their calls. */
 const waiting = (w: World) => (w.trail && w.calls ? [...new Set(calls(w).filter(c => !c.there).map(c => c.who + 1))].join(", ") : "") || "none";
 function answered(w: World, least: number) {
-  const list = calls(w).slice(0, least), missed = list.find(c => c.seen === null), left = list.find(c => !c.there);
+  const all = calls(w); if (all.filter(c => c.seen !== null && c.there).length >= least) return between(w);
+  const list = all.slice(0, least), missed = list.find(c => c.seen === null), left = list.find(c => !c.there);
   if (missed) return `Nobody saw the call from ${NAME[missed.who]} at ${missed.from.toFixed(1)} s. The program wasn't looking at that button.`;
-  if (left) return `Somebody called from ${NAME[left.who]} at ${left.from.toFixed(1)} s, and the cabin never came.`;
-  if (list.length < least) return `There were only ${list.length} calls. It takes ${least}.`;
-  return between(w);
+  if (left) return `Somebody called from ${NAME[left.who]} at ${left.from.toFixed(1)} s, and the cabin hasn't stood there for a quarter of a second since then.`;
+  return `There were only ${list.length} calls. It takes ${least}.`;
 }
 
 const FLOOR_CODE = `FLOORS = [0, 104, 180]      # the angle of the crank at each floor
@@ -219,7 +219,7 @@ runloop.run(main())
 `,
       check: w => {
         const list = calls(w), seen = list.filter(c => c.seen !== null), left = seen.find(c => !c.there), missed = list.find(c => c.seen === null);
-        if (left) return `Somebody called from ${NAME[left.who]} at ${left.from.toFixed(1)} s, and the cabin never came.`;
+        if (left) return `Somebody called from ${NAME[left.who]} at ${left.from.toFixed(1)} s, and the cabin hasn't stood there for a quarter of a second since then.`;
         if (seen.length < 2) return missed ? `Nobody saw the call from ${NAME[missed.who]} at ${missed.from.toFixed(1)} s. The program wasn't looking at that button.` : `The program saw only ${seen.length} of the calls. It takes 2.`;
         return between(w);
       },
@@ -307,11 +307,12 @@ runloop.run(watch(), drive())
       check: w => {
         const bad = answered(w, 5); if (bad) return bad;
         const s = w.trail!.stands, h = s.map(x => height(x.at[0]) - BETWEEN);
-        for (const c of calls(w).filter(c => c.who === 1)) {
+        for (const c of calls(w)) {
+          if (c.who !== 1 || c.seen === null || !c.there) continue; // a call that came too late for this program
           let was = 0;
-          for (let i = 0; i < s.length && s[i].t < c.there!.from; i++) {
+          for (let i = 0; i < s.length && s[i].t < c.there.from; i++) {
             const now = Math.abs(h[i]) > NEAR ? Math.sign(h[i]) : 0;
-            if (now && was && now !== was && s[i].t > c.seen! + 0.5) return `At ${s[i].t.toFixed(1)} s the cabin went past floor 2, although somebody was waiting there.`;
+            if (now && was && now !== was && s[i].t > c.seen + 0.5) return `At ${s[i].t.toFixed(1)} s the cabin went past floor 2, although somebody was waiting there.`;
             if (now) was = now;
           }
         }

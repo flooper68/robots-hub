@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "bun:test";
 import type { Model } from "../library/build";
 import { usePython } from "../sim/python";
+import { Calls } from "../sim/calls";
 import { World } from "../sim/World";
 import { runHeadless } from "../verify/run";
 import robot, { height } from "./lift";
@@ -45,7 +46,7 @@ test("it comes to two calls, and doesn't see one that comes while it moves", asy
 
 test("no call is lost when one task watches the buttons", async () => {
   for (const hz of [15, 60]) { const { says, calls } = await run(2, [], { hz }); expect(says).toBeUndefined(); expect(calls.length).toBe(5); expect(calls.every(c => c.seen !== null)).toBe(true); }
-  expect((await run(2, [["position(port.A, FLOORS[calls[n]]", "position(port.A, FLOORS[calls[0]]"]])).says).toContain("the cabin never came");
+  expect((await run(2, [["position(port.A, FLOORS[calls[n]]", "position(port.A, FLOORS[calls[0]]"]])).says).toContain("the cabin hasn't stood there");
 }, 60000);
 
 test("the cleverer lift stops on the way, and the simple one goes past", async () => {
@@ -55,10 +56,34 @@ test("the cleverer lift stops on the way, and the simple one goes past", async (
 
 test("presses on the page take the place of the visitors'", async () => {
   const { says, calls } = await run(3, [], { press: [[0.3, 1], [3, 0], [3.2, 2]] });
-  expect(says).toBeUndefined(); expect(calls.length).toBe(5); expect(calls.filter(c => !c.visitor).length).toBe(3);
+  expect(says).toBeUndefined(); expect(calls.map(c => [c.who, !!c.visitor])).toEqual([[1, false], [0, false], [2, false], [0, true], [1, true]]); // the last two of the five visitors are left
   // the same button twice in a row is two presses
   const twice = await run(2, [], { press: [[0.3, 2], [0.35, 2]] });
   expect(twice.says).toBeUndefined(); expect(twice.calls.slice(0, 2).map(c => c.who)).toEqual([2, 2]); expect(twice.calls[1].from).toBeGreaterThan(twice.calls[0].to + 0.2);
+}, 60000);
+
+test("a press that comes too late, or before the program looks, changes nothing for the others", async () => {
+  for (const at of [7.3, 8, 10, 12]) expect((await run(3, [], { press: [[at, 1]] })).says).toBeUndefined();
+  // before the first look at a button: one visitor fewer, and in a second run of the same world all of them again
+  const w = new World(robot, step, { atStart: true }), go = async () => { await runHeadless(w, robot.programs[2].code, () => "", 60); return w.calls!.was(w.hub.time).map(c => [c.who, !!c.visitor]); };
+  w.calls!.press(1, 0); expect(await go()).toEqual([[1, false], [0, true], [2, true], [0, true], [1, true]]);
+  w.resetToStart(); expect(await go()).toEqual([[2, true], [0, true], [2, true], [0, true], [1, true]]);
+}, 60000);
+
+test("when the program misses presses on the page, the visitors come after all", async () => {
+  const { says, calls } = await run(1, [], { press: [[1, 0], [1.2, 0], [1.4, 0], [1.6, 1]] });
+  expect(says).toBeUndefined(); expect(calls.some(c => c.visitor)).toBe(true);
+}, 60000);
+
+test("quick presses on one button stay in order of time", () => {
+  const calls = new Calls(robot.calls!); calls.felt(0, 0);
+  for (const [t, who] of [[3.566, 1], [3.624, 1], [4.466, 1], [4.58, 2], [4.586, 2]]) calls.press(who, t);
+  const from = calls.was(60).map(c => c.from); expect(from.length).toBeGreaterThan(4); expect([...from].sort((a, b) => a - b)).toEqual(from);
+});
+
+test("a cabin that creeps past a floor hasn't stopped there", async () => {
+  expect((await run(0, [["SPEED = 150", "SPEED = 10"]], { hz: 15, longest: 120 })).says).toBeUndefined();
+  expect((await run(0, [["[0, 104, 180]", "[360, 104, 180]"], ["[1, 2, 0]", "[1, 0]"], ["SPEED = 150", "SPEED = 30"]])).says).toContain("hasn't stood at floor 3");
 }, 60000);
 
 test("the hub's buttons count the milliseconds, and are never pressed on a robot without callers", async () => {
