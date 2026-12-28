@@ -45,8 +45,11 @@ test("hopping backwards, half turns and a waddle don't count", async () => {
 
 test("crouch and leap: it has to wait, and to leap faster than it crouches", async () => {
   expect((await run(1)).says).toBeUndefined();
-  expect((await run(1, [["sleep_ms(500)", "sleep_ms(0)"]])).says).toContain("didn't wait in its crouch");
-  expect((await run(1, [["velocity=1000, acceleration=10000", "velocity=100"]])).says).toContain("not twice as fast");
+  expect((await run(1, [["sleep_ms(500)", "sleep_ms(0)"]])).says).toContain("didn't wait for 0.3 seconds");
+  expect((await run(1, [["velocity=1000, acceleration=10000", "velocity=100"]])).says).toMatch(/turned at \d+° a second in the crouch and at \d+° in the leap/);
+  const leap = "velocity=1000, acceleration=10000";
+  for (const hz of [50, 75]) expect((await run(1, [[leap, "velocity=200, acceleration=10000"]], hz)).says).toBeUndefined(); // exactly twice
+  expect((await run(1, [[leap, "velocity=180, acceleration=10000"]], 60)).says).toContain("not twice as fast");
 }, 60000);
 
 test("one foot takes it round, and it never touches the hedge", async () => {
@@ -58,6 +61,7 @@ test("one foot takes it round, and it never touches the hedge", async () => {
 
 test("it finds its own lowest crouch", async () => {
   const { printed, says } = await run(3, [], 60); expect(says).toBeUndefined(); expect(printed.at(-1)).toBe("lowest crouch at 90");
+  expect((await run(3, [["best, 0", "best - 360, 0"]])).says).toBeUndefined(); // back to it instead of on to it
   expect((await run(3, [["best, 0", "best + 60, 0"]])).says).toContain("doesn't end in its lowest crouch");
   expect((await run(3, [["1, 15, 0", "1, 45, 0"], ["range(24)", "range(8)"]])).says).toContain("didn't stop to measure");
 }, 60000);

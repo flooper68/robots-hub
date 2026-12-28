@@ -121,7 +121,7 @@ export const rabbit = robot({
   programs: [
     {
       title: "Hop", goal: "The rabbit hops at least three times and stands as it did at the start.",
-      desc: "Every whole turn of the feet is one hop. The motors turn evenly, but the feet are uneven, so the back sinks slowly and goes up fast. Try 100 instead of 300, and then 1000: with fast feet the nose goes up high first. What happens with 180° instead of 360°?",
+      desc: "Every whole turn of the feet is one hop. The motors turn evenly, but the feet are uneven, so the back sinks slowly and goes up fast. After four hops the rabbit is at the hedge, so don't let it hop more often than that. Try 100 instead of 300, and then 1000: with fast feet the nose goes up high first. What happens with 180° instead of 360°?",
       ideas: ["motor pair", "for", "uneven foot"],
       uses: [{ sig: "motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=300)", desc: "turns both feet once, straight on" }],
       code: `${HEAD_CODE}
@@ -136,7 +136,7 @@ runloop.run(main())
     },
     {
       title: "Crouch and leap", goal: "Three times the rabbit crouches slowly, waits, and leaps at least twice as fast.",
-      desc: `A real rabbit gathers itself before it leaps. ${CROUCH}° after standing, the back is as low as it gets. The program stops the feet there for a moment. Then it turns them on as fast as the motors can, and in the end slowly back to where they began. The three parts make 360° together. Change one of them, and the next hop begins in the wrong place.`,
+      desc: `A real rabbit gathers itself before it leaps. ${CROUCH}° after standing, the back is as low as it gets. The program stops the feet there for a moment. Then it turns them on as fast as the motors can, about 400° a second in such a short leap, and in the end slowly back to where they began. The three parts make 360° together. Change one of them, and the next hop begins in the wrong place.`,
       ideas: ["function", "speed", "phases of a turn"],
       uses: [{ sig: "async def crouch():", desc: "a function for each part of the hop" }, { sig: "acceleration=10000", desc: "how fast the motors get faster. Without it, it is 1000, and such a short leap is over before they are fast" }],
       code: `${HEAD_CODE}
@@ -164,9 +164,10 @@ runloop.run(main())
         for (let k = 0; k < 3; k++) {
           const [a, b, c, d, e] = [10, CROUCH - 15, CROUCH + 15, CROUCH + 30, CROUCH + 90].map(x => reached(w, 360 * k + x)!), n = `hop ${k + 1}`;
           const still = w.trail!.stands.reduce((most, s, i, all) => (i && s.t >= b && all[i - 1].t <= c ? Math.max(most, s.t - all[i - 1].t) : most), 0);
-          if (still < 0.3) return `Before ${n}, the rabbit didn't wait in its crouch.`;
+          if (still < 0.3) return `Before ${n}, the rabbit didn't wait for 0.3 seconds in its lowest crouch, about ${CROUCH}° after standing.`;
           const slow = (CROUCH - 25) / (b - a), fast = 60 / (e - d);
-          if (fast < 2 * slow) return `In ${n}, the leap was not twice as fast as the crouch.`;
+          // a little less than twice, because a picture has a length
+          if (fast < 1.93 * slow) return `In ${n}, the feet turned at ${Math.round(slow)}° a second in the crouch and at ${Math.round(fast)}° in the leap. That is not twice as fast.`;
         }
         return stands(w);
       },
@@ -247,7 +248,7 @@ runloop.run(main())
         for (const a of at) { if (far >= 345) break; if (a - far > 32) return `From ${Math.round(far)}° to ${Math.round(a)}° it didn't stop to measure.`; far = Math.max(far, a); }
         if (far < 345) return `It has measured only the first ${Math.round(far)}° of the turn.`;
         const end = ((now(w)[1] % 360) + 360) % 360;
-        return Math.abs(end - CROUCH) > 15 || now(w)[1] < 360 ? "It has measured its feet, but it doesn't end in its lowest crouch." : undefined;
+        return Math.abs(end - CROUCH) > 15 ? "It has measured its feet, but it doesn't end in its lowest crouch." : undefined;
       },
     },
   ],

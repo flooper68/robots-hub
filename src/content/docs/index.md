@@ -62,6 +62,7 @@ The robots, in the order of the course:
 | [Ball thrower](/app/#/robot/thrower) | 10 | 84 | 3 | distance | 50 min |
 | [Dart launcher](/app/#/robot/dart) | 12 | 82 | 3 | none | 60 min |
 | [Woodpecker](/app/#/robot/woodpecker) | 7 | 44 | 1 | colour | 30 min |
+| [Rabbit](/app/#/robot/rabbit) | 8 | 49 | 2 | distance | 40 min |
 | [Burglar alarm](/app/#/robot/alarm) | 6 | 42 | 1 | distance, colour | 20 min |
 | [Slide trombone](/app/#/robot/trombone) | 7 | 50 | 0 | distance, force | 25 min |
 | [Strong arm](/app/#/robot/strongarm) | 6 | 30 | 1 | force | 25 min |
@@ -85,7 +86,6 @@ The robots, in the order of the course:
 | [Sled dog](/app/#/robot/sleddog) | 12 | 107 | 1 | distance | 75 min |
 | [Skier](/app/#/robot/skier) | 8 | 60 | 1 | tilt, in the hub | 40 min |
 | [Puppy](/app/#/robot/puppy) | 13 | 96 | 3 | colour | 60 min |
-| [Rabbit](/app/#/robot/rabbit) | 8 | 49 | 2 | distance | 40 min |
 | [Break dancer](/app/#/robot/dancer) | 8 | 44 | 3 | none | 35 min |
 | [Rodeo bull](/app/#/robot/bull) | 10 | 57 | 2 | force | 40 min |
 | [Robot arm](/app/#/robot/arm) | 11 | 60 | 4 | none | 75 min |
