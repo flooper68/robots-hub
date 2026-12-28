@@ -46,8 +46,8 @@ export const dice = robot({
     b.step("Plate and tower", "A tall frame at the back of a plate. It will hold the motor.",
       ["Lay a base plate 11×19 down, a short side towards you.",
         "Count the rows of holes from the back, the row along the edge first. The second row has nine holes. Push a black pin into the 1st, the 5th and the last.",
-        "Stand an azure frame 15×11 on the three pins, a short side down.",
-        "Take two grey corners with 4 pins. Hold one in front of the left side of the frame, so that two of its pins point down and two point at the frame. Press it into the first hole of the third and of the fifth row of the plate, and into the two lowest holes of the frame. Do the same on the right."],
+        "Stand an azure frame 15×11 in front of you, a short side down. Take two grey corners with 4 pins. Hold each so that two of its pins point down and two point at the frame. Push one into the two lowest holes of the frame's left side, from the front, and the other one into the two lowest holes of the right side.",
+        "Press the frame down onto the three black pins, with the grey corners in front of it. At the same time the pins of the corners go into the plate: into the first and the last hole of the third and of the fifth row."],
       { check: "Push against the top of the frame with a finger. It stands firm." });
     b.add("frame", [0, 0.5, 3], { rot: orient(BACK, RIGHT), args: { l: 19, w: 11 } }, "base");
     for (const x of [-4, 0, 4]) b.pin([x, 1, F], "y");
@@ -59,7 +59,7 @@ export const dice = robot({
         "Press a magenta Beam 11 across onto the two lower pins, and another one onto the two upper pins, with their end holes.",
         "From behind, push a black pin into the 4th and the 8th hole of each magenta beam.",
         "Hold the large motor upright, its rotor at the top and facing you, its cable at the bottom. From behind, press the four lowest holes of its front onto the four pins."],
-      { check: "The rotor looks out above the magenta beams, in the middle of the frame." });
+      { check: "The rotor looks out above the magenta beams, halfway between the two sides of the frame." });
     for (const y of [Y - 6, Y - 4]) { for (const x of [-5, 5, -2, 2]) b.pin([x, y, F + 0.5]); b.beam(11, [-5, y, F + 1], [0, 0, 0], C.magenta); }
     b.add("motorL", [0, Y, F + 0.5], { rot: orient(UP, LEFT), args: { port: "A" } }, "motor");
 
@@ -83,7 +83,7 @@ export const dice = robot({
       ["Take two magenta Beams 11. Push a black pin into the 1st, the 4th, the 6th, the 8th and the 11th hole of each.",
         "Press five azure Beams 7 across onto the pins, with their end holes. Turn the wall over, so that the magenta beams are on your side.",
         "Turn the rotor until its mark is in line with the one on the motor. That is the motor's zero. Push a black pin into the left and the right hole of the rotor.",
-        "Press the middle azure beam onto the two pins, with its 3rd and its 5th hole."],
+        "Press the middle azure beam onto the two pins, with its 3rd and its 5th hole. Hold the motor from behind while you press, here and in the steps that follow."],
       { check: "The wall is upright. Turn it once round by hand: it touches neither the sensor nor the hub." });
     for (const y of ROWS) b.beam(7, [-3, Y + y, -3], [0, 0, 0], C.azure, y ? undefined : "backBar");
     for (const x of [-3, 3]) { b.beam(11, [x, Y - 5, -2], [0, 0, Q], C.magenta); for (const y of ROWS) b.pin([x, Y + y, -2.5]); }
@@ -102,8 +102,8 @@ export const dice = robot({
     }
 
     b.step("Sides", "Four connector blocks hold the front of the cage and close its sides.",
-      ["Push a black pin into the 3rd, the 5th, the 7th and the 9th hole of each magenta Beam 11, from the front.",
-        "Take four magenta connector blocks 3×3. Stand two of them on edge on each side, one above the other, and press each onto two of the pins.",
+      ["Push a black pin into the 3rd, the 5th, the 7th and the 9th hole of each upright magenta beam of the cage, from the front.",
+        "Take four magenta connector blocks 3×3. Two of the edges of a block have two holes each: these edges face the front and the back. Stand two blocks on each side, one above the other, and press each onto two of the pins.",
         "Push a black pin into the front edge of each block: into the lowest hole of the two lower blocks and into the highest hole of the two upper ones.",
         "One more black pin goes into the middle azure beam, from the front, into its 6th hole from the left. It holds nothing. It sticks out into the cage, and the cube will bump into it."],
       { check: "The wall now has two arms on each side that point towards you.", tip: "<b>What the bump is for.</b> In an empty cage the cube often slides from one end to the other without tipping over. Then some sides come up much more often than others. The bump gets in its way." });
@@ -113,7 +113,7 @@ export const dice = robot({
     }
     b.add("pin", [2, Y, -2.5], {}, "backPeg");
 
-    b.step("The cube", "The dice is a wooden cube, 2.5 cm wide, with a colour on each side.",
+    b.step("The cube", "The dice is a wooden cube, 2.5 cm wide, with a colour on each side. It goes in before the cage is shut.",
       ["Stick coloured paper on the six sides of the cube, or paint them. White goes opposite black, yellow opposite red, and green opposite blue.",
         "White counts 1, yellow 2, green 3, blue 4, red 5 and black 6. So two opposite sides always add up to seven, as on other dice.",
         "Press the 1st and the last hole of a magenta Beam 5 onto the two long pins of the lower floor. Press another one onto those at the top.",
@@ -128,9 +128,9 @@ export const dice = robot({
       ["Take an azure Beam 7 and push the short end of a long pin into its 3rd and its 5th hole, up to the ring. Press the 2nd and the 4th hole of a magenta Beam 5 onto them. Make a second one like it.",
         "Push the short end of a long pin into the 1st, the 4th, the 8th and the 11th hole of both upright magenta beams, from the front and up to the ring. Push a black pin into the 6th hole of both.",
         "Press the two azure beams with the long pins onto the top and the bottom of the uprights, with their end holes. Their long pins go into the floors.",
-        "Push a black pin into the 2nd hole from the left of another azure Beam 7. That is the second bump. Press the beam onto the two black pins in the middle, so that the bump points into the cage.",
+        "Hold another azure Beam 7 in front of the cage, the way it will sit. From behind, push a black pin into its 2nd hole from the left. That is the second bump. Press the beam onto the two black pins in the middle.",
         "Press the last two azure beams onto the long pins that are left."],
-      { check: "The cube can't get out. Turn the cage slowly by hand and listen to it tumble." });
+      { check: "One bump is on the left, the other one on the right. The cube can't get out. Turn the cage slowly by hand and listen to it tumble." });
     for (const y of ROWS) b.beam(7, [-3, Y + y, 3], [0, 0, 0], C.azure, y ? undefined : "frontBar");
     for (const x of [-3, 3]) for (const y of ROWS) if (y) b.add("longPin", [x, Y + y, 3], { rot: [0, Math.PI, 0] }); else b.pin([x, Y, 2.5]);
     for (const t of [-1, 1]) { b.beam(5, [-2, Y + 5 * t, 2], [0, 0, 0], C.magenta); for (const x of [-1, 1]) b.add("longPin", [x, Y + 5 * t, 2]); }
@@ -150,7 +150,7 @@ export const dice = robot({
   readouts: w => { const d = w.die, s = d && d.lies && d.side !== null ? SIDES[d.side] : null; return d ? [{ label: "At the bottom", value: s ? `${s.name.toLowerCase()}, ${s.points}` : d.lies ? "an edge" : "rolling" }, { label: "Rolls", value: String(d.landed.length) }] : []; },
   components: [
     { name: "Hub", group: "Stand", job: "The computer and battery. Its weight keeps the plate still.", tags: ["hub"] },
-    { name: "Motor", group: "Stand", port: "A", job: "Turns the cage. It ends upright or on its head, and both look the same to the cube.", tags: ["motor"] },
+    { name: "Motor", group: "Stand", port: "A", job: "Turns the cage. It ends upright or on its head, and the floor is the same both ways.", tags: ["motor"] },
     { name: "Colour sensor", group: "Stand", port: "C", job: "Looks up through the gap in the floor and sees the side that lies at the bottom.", tags: ["eye"] },
     { name: "Floors", group: "Cage", job: "One at each end, with a gap that the sensor looks through.", tags: ["floor", "roof"] },
     { name: "Bumps", group: "Cage", job: "Two pins that stick into the cage, one at the back and one at the front. They make the cube tumble.", tags: ["backPeg", "frontPeg"] },
@@ -183,7 +183,7 @@ runloop.run(main())
     },
     {
       title: "Is it fair?", goal: "The cage rolls the cube 24 times, and the bars show how often each colour was at the bottom. Each bar may be 2 out.",
-      desc: "One roll says nothing about a dice. After many rolls you can see whether some side comes up more often. The hub rolls 24 times and counts in a bar graph. If the cube is fair, each colour comes about 4 times, but hardly ever exactly 4. Run it again: is the same bar the highest? Then make ROLLS 100 and press 2× to save time. Do the bars get more alike? Try a lazy roll too, half a turn at 150 degrees a second.",
+      desc: "One roll says nothing about a dice. After many rolls you can see whether some side comes up more often. The hub rolls 24 times and counts in a bar graph. If the cube is fair, each colour comes about 4 times, but hardly ever do all six come exactly 4 times. Run it again: is the same bar the highest? Then make ROLLS 100 and press 2× to save time. Do the bars get more alike? Try a lazy roll too, half a turn at 150 degrees a second. In a long run the cube can get stuck between the walls for a while. Then stop and start again. If your own cube does that, turn the cage by hand until it falls.",
       ideas: ["loop", "function", "counting"],
       uses: [{ sig: "bargraph.set_value(side, 0)", desc: "makes the bar of this colour 0 high" }, { sig: "bargraph.change(side, 1)", desc: "makes the bar of this colour higher by 1" }, { sig: "if side in POINTS:", desc: "only if the sensor saw one of the six colours. When the cube leans on an edge, it may see none" }],
       code: `from app import bargraph
@@ -210,9 +210,10 @@ runloop.run(main())
         const n = w.die!.landed.length, bars = w.hub.bars;
         if (n < 24) return `The cube rolled ${n ? `only ${times(n)}` : "not once"}, not 24 times.`;
         if (!bars) return "There is no bar graph to see. Show it with bargraph.show(False).";
+        const leant = w.die!.landed.filter(l => l.side === null).length;
         for (const [k, s] of SIDES.entries()) {
           const real = w.die!.landed.filter(l => l.side === k).length, bar = bars.get(s.hub) ?? 0;
-          if (Math.abs(real - bar) > 2) return `${s.name} was at the bottom ${times(real)}, but its bar says ${Math.round(bar * 10) / 10}.`;
+          if (Math.abs(real - bar) > 2) return leant > 2 ? `The cube got stuck and leaned on an edge ${times(leant)}, so the bars show what the sensor happened to see. Run the program again.` : `${s.name} was at the bottom ${times(real)}, but its bar says ${Math.round(bar * 10) / 10}.`;
         }
       },
     },

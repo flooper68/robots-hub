@@ -77,6 +77,7 @@ test("the messages say what went wrong", async () => {
   sides([0]); d.lies = false; expect(check(0)).toStartWith("The cube is still rolling."); d.lies = true; d.side = null; expect(check(0)).toStartWith("The cube leans on an edge");
   sides(Array.from({ length: 24 }, (_, k) => k % 6)); expect(check(1)).toStartWith("There is no bar graph");
   w.hub.showBars(true); for (const c of HUB) w.hub.setBar(c, 4); expect(check(1)).toBeUndefined(); w.hub.setBar(9, 6); expect(check(1)).toBeUndefined(); w.hub.setBar(9, 7); expect(check(1)).toBe("Red was at the bottom 4 times, but its bar says 7.");
+  sides([...Array.from({ length: 21 }, (_, k) => k % 6), null, null, null]); expect(check(1)).toBe("The cube got stuck and leaned on an edge 3 times, so the bars show what the sensor happened to see. Run the program again.");
   w.hub.write("7"); sides([0, 1, 2, 3, 4, 0, 1]); expect(check(2)).toBe("Blue hasn't been at the bottom yet. Roll on."); sides([0, 1, 2, 3, 4, null, 1]); expect(check(2)).toBeUndefined(); // the hub may have seen blue as it leaned
   sides([0, 1, 2, 3, 0]); expect(check(2)).toStartWith("Green and Blue haven't"); sides([0, 1, 2]); expect(check(2)).toStartWith("Red, Green and Blue haven't"); sides([0, 1, 2, 3, 4, 5]); expect(check(2)).toBe("The cube rolled 6 times, but the hub shows 7.");
 }, 60000);

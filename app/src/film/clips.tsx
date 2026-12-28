@@ -296,11 +296,11 @@ runloop.run(main())
     { s: 4, text: "Both go round, and the hub counts" },
   ], at(1.17, [0, -0.3, 0], { el: 10 }), 5.4, w => [{ k: "Rounds", v: w.hub.matrix || "0", c: "out" }]),
   robot("dice", [
-    { s: 4.2, text: "The cage turns over, and a wooden cube falls about", acts: [{ readouts: true }, rate(1), run(1, 0.1), then(2.3, "It lies still, and the hub counts its colour")] },
-    { s: 4.4, text: "A sensor sees the side at the bottom, through a gap", label: { tag: "colour@3", hole: [0, 0, 0], text: "Colour sensor", by: [130, 70] }, acts: [{ readouts: false, look: at(1.55, [0, -2.5, 0], { still: true, az: 52, el: 7, over: 0.8 }) }] },
-    { s: 4.5, text: "24 rolls, 8 times as fast", acts: [{ readouts: true, look: DICE }, rate(8, 0.6)] },
-    { s: 2.6, text: "Is it fair? With more rolls you can be surer", acts: [rate(1)] },
-  ], { ...DICE, over: 0 }, 11),
+    { s: 4.7, text: "The cage turns, and a wooden cube falls · half speed", label: { tag: "block@8", text: "Wooden cube", by: [-170, -20] }, acts: [{ readouts: true }, rate(0.5), run(1, 0.1), { wait: 3.1, unlabel: true }, then(3.1, "It lies still, and the hub counts its colour")] },
+    { s: 4.4, text: "A sensor sees the side at the bottom, through a gap", label: { tag: "colour@3", text: "Colour sensor", by: [150, 40] }, acts: [rate(1), { readouts: false, focus: ["colour@3", "block@8", "beam@6", "beam@8#2", "beam@8#3"], look: at(1.5, [0, -2.5, 0], { still: true, az: 35, el: 5, over: 0.8 }) }] },
+    { s: 6.6, text: "24 rolls, 8 times as fast", acts: [{ focus: null, look: DICE }, { wait: 0.6, readouts: true }, rate(8, 0.6)] },
+    { s: 2.3, text: "Is it fair? More rolls give a better answer", acts: [rate(1), { look: { ...DICE, zoom: 1, over: 2.3 } }] },
+  ], { ...DICE, over: 0 }, 15.6, undefined, " and a wooden cube"),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop
