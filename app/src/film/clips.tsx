@@ -545,11 +545,11 @@ runloop.run(main())
   ], at(1.6, [0, 3, 0]), 7.4),
   robot("walker", [{ s: 9, text: "Walks on four legs, with only two motors", acts: [run(0, 0.2)] }], at(0.75, [9, 0, 0], { still: true })),
   robot("sleddog", [
-    { s: 3.6, text: "One motor moves all four legs", label: { tag: "motorL@2", text: "Motor", by: [-20, -225] }, acts: [{ readouts: true }, run(0, 0.1), { wait: 2.6, unlabel: true }] },
-    { s: 4.6, text: "Two parcels of 200 g: the feet begin to slip", acts: [again, { load: 2 }, run(0, 0.2)] },
+    { s: 4, text: "One motor moves the four legs and pulls the sled", label: { tag: "motorL@2", text: "Motor", by: [-20, -225] }, acts: [{ readouts: true }, run(0, 0.1), { wait: 2.8, unlabel: true }] },
+    { s: 4, text: "Two parcels of 200 g: the feet begin to slip", acts: [again, { load: 2 }, run(0, 0.1)] },
     { s: 3.4, text: "Three parcels: the feet slip nearly all the time", acts: [again, { load: 3, look: SLED(1) }, run(3, 0.1)] },
-    { s: 3, text: "The eyes see that it hardly gets nearer: it gives up", label: { tag: "distance@9", text: "Distance sensor", by: [70, 120] }, acts: [{ look: SLED(1.05, 0.8) }] },
-  ], SLED(1), 7, w => { const p = PROJECTS.find(p => p.id === "sleddog")!.readouts!(w); return [{ k: "Parcels", v: `${w.loaded * 200} g`, c: "in" }, { k: p[1].label, v: p[1].value, c: "out" }]; }),
+    { s: 3, text: "Its eyes measure that it hardly moves: it gives up", label: { tag: "distance@9", text: "Distance sensor", by: [70, 120] }, acts: [{ look: at(1.05, [0.5, 2, 0], { still: true, az: 0, el: 14, over: 2.8 }) }] },
+  ], SLED(1), 7, w => [{ k: "Parcels", v: `${w.loaded * 200} g`, c: "in" }, { k: "Walked", v: PROJECTS.find(p => p.id === "sleddog")!.readouts!(w)[0].value, c: "out" }], " and three parcels"),
   robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
 
   // --- mechanisms, in the order of the course ---

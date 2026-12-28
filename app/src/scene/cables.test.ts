@@ -9,6 +9,7 @@ import helpinghand from "../projects/helpinghand";
 import { alongCable, bendCable, cableLength } from "../projects/route";
 import type { Project, V3 } from "../projects/types";
 import seesaw from "../projects/seesaw";
+import sleddog from "../projects/sleddog";
 import xylophone from "../projects/xylophone";
 import { World } from "../sim/World";
 import { ModelView } from "./ModelView";
@@ -45,7 +46,7 @@ const view = () => {
   const canvas = { style: {}, addEventListener() {}, removeEventListener() {} }, root = createRoot(canvas as unknown as HTMLCanvasElement);
   root.configure({ gl: gl as unknown as THREE.WebGLRenderer, frameloop: "never", size: { width: 100, height: 100, top: 0, left: 0 } });
   let t = 0;
-  const show = (w: World | null) => act(async () => { root.render(w && createElement(ModelView, { world: w, highlight: false, labels: false, showProps: true })); });
+  const show = (w: World | null, showProps = true) => act(async () => { root.render(w && createElement(ModelView, { world: w, highlight: false, labels: false, showProps })); });
   const off = async (w: World, kept?: THREE.Quaternion[]) => {
     await act(async () => { advance(t += 1 / 60); });
     return Math.max(...laid(w, kept).map(line => Math.min(...drawn.map(d => (d.length === line.length ? Math.max(...d.map((q, i) => q.distanceTo(line[i]))) : Infinity)))));
@@ -79,6 +80,13 @@ test("what is stuck to a part shows on the building page from its own step, not 
   expect(paper.step).toBeGreaterThan(tray.step);
   for (const [step, there] of [[tray.step, 0], [paper.step - 1, 0], [paper.step, 1], [seesaw.steps.length - 1, 1]]) { const w = new World(seesaw, step, {}); await show(w); await off(w); expect([step, stuck.count]).toEqual([step, there]); await show(null); }
   end();
+});
+
+test("parcels are on the program page, and not on the building page, where they would catch the pointer", async () => {
+  const { show, off, stuck, end } = view(), w = new World(sleddog, sleddog.steps.length - 1, {});
+  await show(w, true); await off(w); expect(stuck.count).toBe(sleddog.freight!.parcels.length);
+  await show(w, false); await off(w); expect(stuck.count).toBe(0);
+  await show(null); end();
 });
 
 const REST: V3[] = [[3, 9, 0], [3, 8, 0], [3, 6, 0], [3, 4, 0], [5, 3, 0], [6, 3, 0], [7, 3, 0]], still = new THREE.Matrix4();

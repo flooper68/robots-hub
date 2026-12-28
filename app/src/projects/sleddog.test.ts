@@ -75,6 +75,12 @@ test("ten turns go 35 cm with one parcel but not with three", async () => {
   expect((await run(0, 3)).says).toContain("The feet slipped");
   expect((await run(0, 0, { swaps: [["TURNS = 10", "TURNS = 3"]] })).says).toContain("3 turns forwards");
 }, 60000);
+test("nine turns are enough with no parcel, and with two it is the feet that slipped, not the turns that were missing", async () => {
+  const nine: [string, string][] = [["TURNS = 10", "TURNS = 9"]];
+  expect((await run(0, 0, { swaps: nine })).says).toBeUndefined();
+  const heavy = await run(0, 2, { swaps: nine }); expect(heavy.says).toContain("Take a parcel off");
+  heavy.w.load(0); expect(robot.programs[0].check?.(heavy.w, model)).toContain("empty sled");
+}, 60000);
 
 test("the hub measures the way of one turn right with a light and a heavy load, and a wrong number doesn't count", async () => {
   for (const load of [0, 3]) expect((await run(1, load)).says).toBeUndefined();
@@ -97,4 +103,8 @@ test("the dog notices that its feet slip, and only then", async () => {
 test("with LEAST at 40 the dog also gives up with two parcels, but not with 30", async () => {
   expect((await run(3, 2, { swaps: [["LEAST = 30", "LEAST = 40"]] })).w.hub.matrix).toBe("X");
   const light = await run(3, 2); expect(light.w.hub.matrix).toBe("OK"); expect(light.says).toBeUndefined();
+}, 60000);
+test("an X doesn't count when the dog hasn't walked forwards", async () => {
+  const back = await run(3, 0, { swaps: [["-720", "720"]] }); expect(back.w.hub.matrix).toBe("X"); expect(back.says).toContain("turned forwards");
+  const w = make(); w.hub.matrix = "X"; expect(robot.programs[3].check?.(w, model)).toContain("turned forwards");
 }, 60000);
