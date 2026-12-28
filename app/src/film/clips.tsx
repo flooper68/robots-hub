@@ -286,6 +286,13 @@ runloop.run(main())
     { s: 3, text: "The same with a heavier block · 2 times as fast", acts: [rate(2)] },
     { s: 1.35, text: "The arm turned 54 degrees: that is 22 grams", acts: [rate(1)] },
   ], at(1, [0, 0.8, 0]), 7.6, w => [{ k: "Arm", v: PROJECTS.find(p => p.id === "scale")!.readouts!(w).find(r => r.label === "Arm")!.value, c: "in" }, { k: "Lights show", v: w.hub.matrix || "nothing", c: "out" }]),
+  robot("seesaw", [
+    { s: 3, text: "A motor tips the tray, and the ball rolls down", label: { tag: "motorL@1", hole: [3, 0, 0], text: "Motor", by: [150, -40] }, acts: [{ readouts: true }, run(3, 0.1), { wait: 2.7, unlabel: true }] },
+    { s: 3.4, text: "Slanted walls lead it round · half speed", label: { tag: "beam@4#0", hole: [4, 0, 0], text: "Slanted wall", by: [170, 150] }, acts: [rate(0.5), { wait: 3.1, unlabel: true }] },
+    { s: 3.4, text: "A sensor sees the ball, and the tray tips back", label: { tag: "colour@6#1", hole: [2, 0, 1], text: "Colour sensor", by: [-215, -60] }, acts: [rate(1), { wait: 3.1, unlabel: true }] },
+    { s: 1.9, text: "Somebody lays a second ball on the tray", acts: [{ balls: 2 }] },
+    { s: 4, text: "Both go round, and the hub counts" },
+  ], at(1.17, [0, -0.3, 0], { el: 10 }), 5.4, w => [{ k: "Rounds", v: w.hub.matrix || "0", c: "out" }]),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop
