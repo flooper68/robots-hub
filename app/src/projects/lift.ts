@@ -39,6 +39,8 @@ const NAME = ["floor 1", "floor 2", "floor 3"];
 const between = (w: World) => { const bad = stops(w).find(s => s.floor === null); return bad ? `At ${bad.from.toFixed(1)} s the cabin stopped ${Math.round(bad.high)} mm up. The floors are at 0, ${BETWEEN} and ${2 * BETWEEN} mm.` : undefined; };
 /** Every call, and when the cabin first stood at its floor after that. */
 const calls = (w: World) => { const all = stops(w); return w.calls!.was(w.hub.time).map(c => ({ ...c, there: all.find(s => s.floor === c.who && s.to >= c.from) })); };
+/** The floors where somebody waits, in the order of their calls. */
+const waiting = (w: World) => (w.trail && w.calls ? [...new Set(calls(w).filter(c => !c.there).map(c => c.who + 1))].join(", ") : "") || "none";
 function answered(w: World, least: number) {
   const list = calls(w).slice(0, least), missed = list.find(c => c.seen === null), left = list.find(c => !c.there);
   if (missed) return `Nobody saw the call from ${NAME[missed.who]} at ${missed.from.toFixed(1)} s. The program wasn't looking at that button.`;
@@ -162,7 +164,7 @@ export const lift = robot({
     { name: "Button", group: "Cabin", port: "B", job: "The force sensor calls the cabin to floor 2.", tags: ["button"] },
     { name: "Marks", group: "Cabin", job: "They show how high the three floors are.", tags: ["mark0", "mark1", "mark2"] },
   ],
-  readouts: w => { const a = w.hub.angles().A ?? 0, f = floorAt(a); return [{ label: "Cabin", value: `${Math.round(height(a))} mm up` }, { label: "Floor", value: f === null ? "between" : `${f + 1}` }]; },
+  readouts: w => { const a = w.hub.angles().A ?? 0, f = floorAt(a); return [{ label: "Cabin", value: `${Math.round(height(a))} mm up` }, { label: "Floor", value: f === null ? "between" : `${f + 1}` }, { label: "Waiting at", value: waiting(w) }]; },
   programs: [
     {
       title: "Three floors", goal: "The cabin stops at floor 2, at floor 3 and at floor 1 again, half a second or longer each time.",

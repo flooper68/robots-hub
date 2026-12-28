@@ -40,8 +40,9 @@ export class Calls {
   }
   /** Whether the next visitor has been replaced by a press before any has come: those who are still to stay away. */
   private instead = 0;
-  /** Somebody presses a button on the page. Presses on the same button wait for each other, so that the finger is up in between. */
-  press(who: number, t: number) {
+  /** Somebody presses a button on the page. Presses on the same button wait for each other, so that the finger is up in between. `alone`: no visitors come any more. */
+  press(who: number, t: number, alone = false) {
+    if (alone) { this.list = this.list.filter(c => !c.visitor || c.from - COMES <= t); this.instead = Infinity; }
     const next = this.list.findIndex(c => c.visitor && c.from - COMES > t);
     if (next >= 0) this.list.splice(next, 1); else if (this.looked === null) this.instead++;
     this.list.push({ from: t + COMES, to: t + COMES + PRESS, who, seen: null });

@@ -560,6 +560,13 @@ runloop.run(main())
     { s: 2.7, text: "Turning round · 3 × as fast", acts: [rate(3)] },
     { s: 2.7, text: "Back to the sea · 3 × as fast", acts: [] },
   ], at(1.05, [1, 1.5, 0], { still: true, az: -20, el: -10, over: 0 }), 2.9, w => { const p = PROJECTS.find(p => p.id === "seaturtle")!, under = w.colour("C").colour; return [{ k: "Under its head", v: under === 6 ? "grass" : under === 3 ? "sea" : "sand", c: "in" }, { k: "Turned", v: p.readouts!(w)[1].value, c: "out" }]; }, " and a beach"),
+  robot("lift", [
+    { s: 4.4, text: "A crank goes round, and a rod lifts the cabin", label: { tag: "beam@3#0", hole: [6, 0, 0.5], text: "Crank", by: [190, 60] }, acts: [run("import motor, runloop\nfrom hub import port\nrunloop.run(motor.run_for_degrees(port.A, 360, 100))", 0.1), { wait: 3.4, unlabel: true }] },
+    { s: 3.2, text: "Somebody calls from floor 2, and the cabin comes", label: { tag: "force@8", hole: [2.6, 0, 0], text: "Call button", by: [170, -30] }, acts: [again, { readouts: true }, run(PROJECTS.find(p => p.id === "lift")!.programs[1].code, 0), { wait: 0.5, call: 1 }, { wait: 2.4, unlabel: true }] },
+    { s: 2.3, text: "Three people call: floor 3, floor 1, floor 2", acts: [again, run(PROJECTS.find(p => p.id === "lift")!.programs[3].code.replace("CALLS = 5", "CALLS = 3").replace("SPEED = 150", "SPEED = 100").replace("1000", "1200"), 0), { wait: 0.3, call: 2 }, { wait: 0.75, call: 0 }, { wait: 1.05, call: 1 }] },
+    { s: 2.3, text: "Floor 2 is on its way up, so it stops there first", acts: [] },
+    { s: 3.4, text: "Then floor 3, and then down to floor 1", acts: [] },
+  ], at(1.02, [0, -1.2, 0]), 3, w => PROJECTS.find(p => p.id === "lift")!.readouts!(w).slice(1).map((r, k) => ({ k: r.label === "Floor" ? "Cabin at floor" : r.label, v: r.value, c: k ? "in" : "out" }))),
   robot("sleddog", [
     { s: 4, text: "One motor moves the four legs and pulls the sled", label: { tag: "motorL@2", text: "Motor", by: [-20, -225] }, acts: [{ readouts: true }, run(0, 0.1), { wait: 2.8, unlabel: true }] },
     { s: 4, text: "Two parcels of 200 g: the feet begin to slip", acts: [again, { load: 2 }, run(0, 0.1)] },
