@@ -315,6 +315,16 @@ export interface DieDef {
   room: number;
 }
 
+/** Freight on a part of the robot: parcels that whoever uses the page puts on and takes off. Needs `engine: "dynamic"`. */
+export interface FreightDef {
+  /** The part they lie on, by placement. */
+  on: number;
+  /** The parcels in the order they go on, by placement: scenery stuck to that part. Each weighs so many grams. */
+  parcels: { at: number; grams: number }[];
+  /** What the buttons ask, and what each says: nothing on it, the first parcel, the first two. */
+  ask: string; names: string[];
+}
+
 /** Reels with pictures round them, each on its own motor. */
 export interface ReelsDef {
   /** The motors, from left to right. */
@@ -503,6 +513,8 @@ export interface Project {
   rounds?: RoundsDef;
   /** A cube that is thrown about: the world notes how it lands. */
   die?: DieDef;
+  /** Parcels to load. */
+  freight?: FreightDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */

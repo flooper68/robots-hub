@@ -136,6 +136,7 @@ export class Dynamics {
   constructor(R: R, mech: Mechanism, placements: Placement[], include: (i: number) => boolean, opts: DynOptions = {}) {
     const W = new R.World({ x: 0, y: -GRAVITY, z: 0 });
     W.timestep = DT;
+    this.placed = placements; this.bodyOfPart = part => mech.bodyOf.get(`${part}:main`) ?? -1; this.boxes = R.ColliderDesc.cuboid;
     W.integrationParameters.numSolverIterations = opts.passes ?? 8;
     // more passes in each: a motor and the joint of the light arm it holds have to agree, or the arm gives way far below what the motor can do
     W.integrationParameters.numInternalPgsIterations = 4;
@@ -500,6 +501,17 @@ export class Dynamics {
     return new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion(r.x, r.y, r.z, r.w), new THREE.Vector3(1, 1, 1))
       .multiply(new THREE.Matrix4().compose(p.rest, p.q, new THREE.Vector3(1, 1, 1)).invert());
   }
+  /** So many grams lie firmly on a part, in the middle of this piece of scenery, or nothing any more. They have weight and touch nothing. */
+  freight(i: number, part: number, grams: number) {
+    const was = this.carried.get(i); if (was) { this.world.removeCollider(was, true); this.carried.delete(i); }
+    const body = this.bodies.get(this.bodyOfPart(part)); if (!grams || !body) return;
+    const p = this.placed[i], a = p.args!;
+    this.carried.set(i, this.world.createCollider(this.boxes(+a.x / 2, +a.y / 2, +a.z / 2).setTranslation(...p.pos).setMass(grams * GRAM).setCollisionGroups(0), body));
+  }
+  /** What one body of the robot weighs with all that lies on it, in grams. */
+  gramsOf(id: number) { const b = this.bodies.get(id)!; b.recomputeMassPropertiesFromColliders(); return b.mass() / GRAM; }
+  private carried = new Map<number, RAPIER_NS.Collider>();
+  private placed!: Placement[]; private bodyOfPart!: (part: number) => number; private boxes!: R["ColliderDesc"]["cuboid"];
   /** Where the middle of a loose prop is. */
   propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
   /** How fast a loose prop turns, in radians a second. */

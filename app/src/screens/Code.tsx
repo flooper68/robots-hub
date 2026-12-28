@@ -397,6 +397,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.dial && <DialButtons world={world} dial={project.dial} />}
               {project.finger && <FingerButtons world={world} finger={project.finger} />}
               {project.rounds && <BallButtons world={world} rounds={project.rounds} />}
+              {project.freight && <FreightButtons world={world} freight={project.freight} />}
               {project.hold && <HoldButtons world={world} hold={project.hold} />}
               {project.push && <PushButtons world={world} push={project.push} />}
             </div>
@@ -681,6 +682,18 @@ function BallButtons({ world, rounds }: { world: World; rounds: NonNullable<Proj
     <div className="cardbuttons" role="group" aria-label={rounds.ask}>
       <span>{rounds.ask}</span>
       {rounds.names.map((name, k) => <button key={name} aria-pressed={now === k + 1} onClick={() => world.rounds?.want(k + 1)}>{name}</button>)}
+    </div>
+  );
+}
+
+/** Choose how many parcels lie on the robot. */
+function FreightButtons({ world, freight }: { world: World; freight: NonNullable<Project["freight"]> }) {
+  const [now, setNow] = useState(world.loaded);
+  useEffect(() => { const t = setInterval(() => setNow(world.loaded), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label={freight.ask}>
+      <span>{freight.ask}</span>
+      {freight.names.map((name, k) => <button key={name} aria-pressed={now === k} onClick={() => { world.load(k); setNow(world.loaded); }}>{name}</button>)}
     </div>
   );
 }
