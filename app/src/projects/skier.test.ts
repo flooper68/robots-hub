@@ -66,13 +66,14 @@ test("on rough snow it doesn't glide: `rubs` is how much scenery rubs", async ()
 test("the messages say what went wrong", async () => {
   expect((await run(1, { swaps: [["sleep_ms(3000)", "sleep_ms(3000)\n    await motor.run_for_degrees(port.A, -180, 300)"]] })).says).toBe("It is at the bottom, but its poles aren't in the air.");
   expect((await run(2, { swaps: [["range(8)", "range(1)"]] })).says).toContain("short of the flags");
+  expect((await run(2, { swaps: [["port.A, -300)", "port.A, -100)"], ["range(8)", "range(1)"]] })).says).toContain("short of the flags"); // a short glide isn't a stuck one
   const w = make(); expect(robot.programs[1].check!(w, model)).toBe("It isn't at the bottom of the hill yet.");
 }, 60000);
 
 test("it only counts as down the hill when the poles were lifted and it has come to rest", async () => {
   const lift = robot.programs[1].code.split("\n").find(l => l.includes("run_to_absolute"))! + "\n";
-  for (const v of ["-300", "-60"]) expect((await run(1, { swaps: [[lift, ""], ["port.A, -300", `port.A, ${v}`]] })).says).toMatch(/motor was turning until the end|poles aren't in the air/);
-  expect((await run(1, { swaps: [["sleep_ms(3000)", "sleep_ms(0)"]] })).says).toContain("Let the program wait longer");
+  for (const v of ["-300", "-60"]) expect((await run(1, { swaps: [[lift, ""], ["port.A, -300", `port.A, ${v}`]] })).says).toMatch(/motor was still turning a moment ago|poles aren't in the air/);
+  expect((await run(1, { swaps: [["sleep_ms(3000)", "sleep_ms(0)"]] })).says).toMatch(/still turning a moment ago|Let the program wait longer/);
   expect((await run(2, { swaps: [["port.A, -360", "port.A, 360"]] })).says).toBe("The last pushes went backwards.");
 }, 60000);
 
