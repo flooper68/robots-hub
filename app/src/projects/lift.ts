@@ -149,7 +149,7 @@ export const lift = robot({
     visitors: [[0.8, 2], [4, 0], [7, 2], [7.15, 0], [7.35, 1]],
   },
   camera: { pos: [25, 25, 52], target: [0, 14, 3] },
-  programCamera: { pos: [24, 27, 54], target: [0, 14.5, 4] },
+  programCamera: { pos: [30, 31, 66], target: [0, 12.5, 4] },
   trail: ["A"],
   done: "Every part is in. Lead the motor's cable out over the middle bar of the left wall and then down beside the front beam. The crank reaches out of the wall a little, and must not catch the cable: turn it once round by hand to see that. Before every start, turn the crank straight down, so that the cabin is at floor 1. You can put a small figure into the cabin, up to 4 cm high. The hub's USB socket is behind its back end, above the magenta beam: move the cabin up to reach it.",
   controls: [{ port: "A", label: "Crank, motor A", min: -180, max: 180, from: "Guides and roof" }],
