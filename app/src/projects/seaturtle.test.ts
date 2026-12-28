@@ -53,12 +53,17 @@ test("it turns on the spot and finds the sea", async () => {
 test("up to the grass, a rest, and back", async () => {
   expect((await run(3)).says).toBeUndefined();
   expect((await run(3, [["sleep_ms(1500)", "sleep_ms(500)"]])).says).toContain("hasn't rested for a second");
-  const rest = "    await runloop.sleep_ms(1500)\n", up = "    await crawl_to(color.GREEN)\n";
-  // resting after every stroke, looking only after the rest, and resting further in are fine
+  expect((await run(3, [["    await crawl_to(color.GREEN)\n", ""]])).says).toContain("hasn't seen any green");
+}, 60000);
+
+const rest = "    await runloop.sleep_ms(1500)\n", up = "    await crawl_to(color.GREEN)\n";
+
+test("it may rest after every stroke, and look only after the rest", async () => {
   expect((await run(3, [["        await stroke()\n", "        await stroke()\n        await runloop.sleep_ms(1500)\n"], [up + rest, up]], 30, 90)).says).toBeUndefined();
   expect((await run(3, [[up + rest, "    for n in range(8):\n        await stroke()\n" + rest + "    print(color_sensor.color(port.C))\n"]])).says).toBeUndefined();
+}, 60000);
+
+test("it may rest further in on the grass, but not back on the sand", async () => {
   expect((await run(3, [[up, up + "    await stroke()\n    await stroke()\n"]])).says).toBeUndefined();
-  // one stroke back to the sand is not
   expect((await run(3, [[up, up + "    await motor_pair.move_for_degrees(motor_pair.PAIR_1, -360, 0, velocity=SPEED)\n"]])).says).toContain("hasn't rested for a second");
-  expect((await run(3, [["    await crawl_to(color.GREEN)\n", ""]])).says).toContain("hasn't seen any green");
 }, 60000);
