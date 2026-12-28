@@ -7,7 +7,7 @@ import { PLASTIC } from "../parts/materials";
 import { nameOf } from "../plans/parts";
 import type { World } from "../sim/World";
 import { alongCable, hasCable, routeCable, SOCKETS } from "./route";
-import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, SlideDef, V3 } from "./types";
+import type { Cards, Component, DrumDef, MechanicDemo, MotorControl, PanDef, PasserDef, PassersDef, Placement, Project, ProgramDef, PushDef, RainDef, Step, TilesDef, RidersDef, SlideDef, ThrowsDef, V3 } from "./types";
 
 /**
  * A robot, written the same way as a mechanism: a `build` that adds parts step by step (every helper of
@@ -46,6 +46,8 @@ export interface RobotDef {
   reels?: Project["reels"];
   /** Tags of things in `loose` that stand on the robot, one part of each, for a check that asks when they fell: `w.towers`. Needs `engine: "dynamic"`. */
   towers?: string[];
+  /** A ball that the robot throws (`ball`), and an open `box` to throw it into: `w.throws`. Somebody brings the ball back. Needs `engine: "dynamic"`. */
+  throws?: Omit<ThrowsDef, "ball" | "box"> & { ball: string; box: string };
   /** Ports of motors that the world remembers all positions of, for a check that looks back: `w.trail`. */
   trail?: string[];
   /** A dial on a motor, for somebody to turn. */
@@ -224,6 +226,7 @@ export function robot(def: RobotDef): Project {
     loader: () => def.loader && { blocks: def.loader.tags.map(tagged), first: def.loader.first ?? 0, place: def.loader.place, from: def.loader.from, closed: def.loader.closed },
     pan: () => def.pan && { ...def.pan, on: tagged(def.pan.on), things: def.pan.things.map(({ tag, ...t }) => ({ ...t, at: tagged(tag) })) },
     slide: () => def.slide && { ...def.slide, on: tagged(def.slide.on), hand: def.slide.hand === undefined ? undefined : tagged(def.slide.hand) },
+    throws: () => def.throws && { ...def.throws, ball: tagged(def.throws.ball), box: tagged(def.throws.box) },
     push: () => def.push && { ...def.push, hand: tagged(def.push.hand) },
     rubs: () => def.rubs && Object.entries(def.rubs).map(([t, by]): [number, number] => [tagged(t), by]),
     drums: () => def.drums?.map(d => ({ ...d, on: tagged(d.on), by: tagged(d.by) })),

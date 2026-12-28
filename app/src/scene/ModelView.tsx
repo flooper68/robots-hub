@@ -7,6 +7,7 @@ import { placementMatrix } from "../kinematics/assemble";
 import { Cable, layCable } from "../parts/basic";
 import { PartView } from "../parts/catalog";
 import { LookContext, PLASTIC } from "../parts/materials";
+import { Figure } from "../parts/props";
 import { bendCable } from "../projects/route";
 import type { Placement, V3 } from "../projects/types";
 import { brickNow } from "../sim/tiles";
@@ -134,6 +135,18 @@ function Drawing({ world, color, width, y }: { world: World; color: string; widt
   });
   useEffect(() => { seen.current = -1; }, [world, width, y, ink]);
   return <group ref={sheet} matrixAutoUpdate={false}><instancedMesh ref={strips} args={[STRIP, ink, PIECES]} frustumCulled={false} /><instancedMesh ref={spots} args={[SPOT, ink, PIECES]} frustumCulled={false} /></group>;
+}
+
+/** Where the balls came down that missed the box: a spot on the floor with the number of the throw, and the same beside the ruler, where the box never hides it. */
+const LANDED = new THREE.CircleGeometry(0.95, 32).rotateX(-Math.PI / 2);
+function Landed({ world }: { world: World }) {
+  const [spots, setSpots] = useState<{ no: number; at: [number, number] }[]>([]), seen = useRef("");
+  useFrame(() => {
+    const now = (world.throws?.list ?? []).flatMap((t, k) => (t.in ? [] : [{ no: k + 1, at: t.at }])), key = JSON.stringify(now);
+    if (key !== seen.current) { seen.current = key; setSpots(now); }
+  });
+  const ruler = world.project.placements.find(p => p.part === "ruler"), places = spots.flatMap(({ no, at: [x, z] }) => [z, ...(ruler ? [ruler.pos[2] + 2.4] : [])].map(z => ({ no, x, z })));
+  return <>{places.map(({ no, x, z }) => <group key={`${no} ${z}`} position={[x, 0.04 + no * 0.002, z]}><mesh geometry={LANDED}><meshBasicMaterial color={PLASTIC.magenta} toneMapped={false} /></mesh><group position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}><Figure no={no} h={1.1} color="#ffffff" /></group></group>)}</>;
 }
 
 /** A ring that spreads from where a stick has knocked. */
@@ -356,6 +369,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
         </group>
       ))}
       {showProps && project.drums?.map((d, i) => <Knock key={d.name} world={world} drum={i} />)}
+      {showProps && project.throws && <Landed world={world} />}
       {showProps && project.pen && <Drawing world={world} color={String(project.placements[project.pen.at].args?.color ?? PLASTIC.blue)} width={project.pen.width} y={project.placements[project.pen.at].pos[1] + 0.05} />}
       {showProps && props.some(x => PAYLOAD.has(x.p.part)) && (
         <group ref={payloadRef} matrixAutoUpdate={false} userData={{ body: "payload" }}>

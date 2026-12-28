@@ -1,7 +1,7 @@
 import type RAPIER_NS from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { placementMatrix, type Mechanism, type TreeJoint } from "../kinematics/assemble";
-import { shapesOf as solidShapes } from "../kinematics/collide";
+import { boxSides, shapesOf as solidShapes } from "../kinematics/collide";
 import { FASTENERS } from "../parts/more";
 import type { Placement, Project } from "../projects/types";
 import { grams, MOTORS } from "../verify/weights";
@@ -38,6 +38,8 @@ const KP = 40, VMAX = 15, MOTOR_GAIN = 2e5;
 const W_MOTOR = 40;
 /** Within this many radians a second of the speed it wants, a motor pushes less than all it can. */
 const SLACK = 0.5;
+/** What an open box of cardboard weighs. */
+const BOX_GRAMS = 40;
 /** One unit of mass is a stud of plastic, 0.54 g; so 1 N·cm is 2.9e5 units of torque, and a motor stalls where the real one does. */
 export const GRAM = 1 / 0.54, NCM = 0.01 / (0.54e-3 * 0.008 * 0.008);
 /** What it takes to turn a motor that nobody drives, and how far (radians) it gives before it turns. */
@@ -66,13 +68,15 @@ export interface DynOptions {
   /** Extra fixed scenery: boxes (centre, half size) that contact parts land on. */
   scenery?: { c: [number, number, number]; h: [number, number, number]; rot?: [number, number, number] }[];
   friction?: number;
+  /** How often the engine goes over all contacts and joints in one step. A ball between two wheels is squeezed and thrown within a few steps: with 8 passes, where it lands depends on the order of the parts. */
+  passes?: number;
   /** Where the robot starts (a free root): x, z along the floor, yaw about the vertical. */
   start?: { x?: number; z?: number; yaw?: number };
   /** Pins that rub, by placement, and how hard in N·cm. */
   rubs?: [pin: number, by: number][];
 }
 /** A robot stands freely, at its start. */
-export const robotOptions = (p: Project): DynOptions => ({ freeRoot: true, start: p.start, rubs: p.rubs });
+export const robotOptions = (p: Project): DynOptions => ({ freeRoot: true, start: p.start, rubs: p.rubs, passes: p.throws ? 16 : undefined });
 
 /**
  * The tread of the 56 and 88 mm tyres is round from side to side: so many mm from the middle, the tyre is so many mm
@@ -127,7 +131,7 @@ export class Dynamics {
   constructor(R: R, mech: Mechanism, placements: Placement[], include: (i: number) => boolean, opts: DynOptions = {}) {
     const W = new R.World({ x: 0, y: -GRAVITY, z: 0 });
     W.timestep = DT;
-    W.integrationParameters.numSolverIterations = 8;
+    W.integrationParameters.numSolverIterations = opts.passes ?? 8;
     // more passes in each: a motor and the joint of the light arm it holds have to agree, or the arm gives way far below what the motor can do
     W.integrationParameters.numInternalPgsIterations = 4;
     // contacts are found a little before they touch (thin teeth against a pawl), and pushed apart firmly
@@ -217,6 +221,13 @@ export class Dynamics {
       const shape = flat ? R.ColliderDesc.cuboid(1.45, 1.45, 0.46).setDensity(grams(p) * GRAM / (8 * 1.45 * 1.45 * 0.46)) : block ? R.ColliderDesc.cuboid(+a.x / 2, +a.y / 2, +a.z / 2).setDensity(+(a.density ?? 0.3)) : R.ColliderDesc.ball(19 / 16).setDensity(0.4).setRestitution(0.3);
       W.createCollider(shape.setFriction(p.part === "ball" ? PLASTIC : FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
       this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q });
+    });
+    // an open box of cardboard: a floor and four walls in one loose body, so a ball that hits it can push it
+    placements.forEach((p, i) => {
+      if (!p.prop || p.part !== "box") return;
+      const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setCanSleep(false).setLinearDamping(0.4).setAngularDamping(1.5)), sides = boxSides(p.args!), room = sides.reduce((t, s) => t + 8 * s.h.x * s.h.y * s.h.z, 0);
+      for (const s of sides) W.createCollider(R.ColliderDesc.cuboid(s.h.x, s.h.y, s.h.z).setTranslation(s.c.x, s.c.y, s.c.z).setDensity((BOX_GRAMS * GRAM) / room).setFriction(FLOOR).setCollisionGroups(groups(1 << 15, 0xffff)), body);
+      this.props.set(i, { body, rest: new THREE.Vector3(...p.pos), q: new THREE.Quaternion() });
     });
     // the scenery props are fixed obstacles
     placements.forEach(p => {
@@ -465,18 +476,20 @@ export class Dynamics {
   }
   /** Where the middle of a loose prop is. */
   propAt(i: number) { const t = this.props.get(i)!.body.translation(); return new THREE.Vector3(t.x, t.y, t.z); }
+  /** How fast the middle of a loose prop goes, in holes a second. */
+  propPace(i: number) { const v = this.props.get(i)!.body.linvel(); return new THREE.Vector3(v.x, v.y, v.z); }
   /** How a loose prop is turned from how it was put into the scene. */
   propTurn(i: number) { const { body, q } = this.props.get(i)!, r = body.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w).multiply(q.clone().invert()); }
   /** A hand holds a loose prop at this place, turned by `turn` from how it was put into the scene. It passes through everything until the hand lets go. */
   hold(i: number, at: THREE.Vector3, turn: THREE.Quaternion) {
     const { body, q } = this.props.get(i)!;
-    if (body.isDynamic()) { body.setBodyType(this.kinds.KinematicPositionBased, true); body.collider(0).setCollisionGroups(0); }
+    if (body.isDynamic()) { body.setBodyType(this.kinds.KinematicPositionBased, true); for (let k = 0; k < body.numColliders(); k++) body.collider(k).setCollisionGroups(0); }
     body.setTranslation(at, true); body.setRotation(turn.clone().multiply(q), true);
   }
   letGo(i: number) {
     const { body } = this.props.get(i)!;
     if (body.isDynamic()) return;
-    body.setBodyType(this.kinds.Dynamic, true); body.collider(0).setCollisionGroups(groups(1 << 15, 0xffff));
+    body.setBodyType(this.kinds.Dynamic, true); for (let k = 0; k < body.numColliders(); k++) body.collider(k).setCollisionGroups(groups(1 << 15, 0xffff));
     body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
   private kinds!: R["RigidBodyType"];
