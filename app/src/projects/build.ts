@@ -34,9 +34,9 @@ export interface RobotDef {
   /** A slice of `toast` (`tag`) that the part tagged `on` carries, and that browns while it is down. */
   toast?: { tag: string; on: string };
   /** Somebody who puts the next loose block (`tags`, in this order) at `place` when a program has opened the fingers on the motors in `closed`. They come from `from` away, and let go when every one of those motors is between its two angles. */
+  loader?: { tags: string[]; first?: number; place: V3; from: V3; closed: Record<string, [number, number]> };
   /** Buttons for somebody to press: the hub's left and right one, and the force sensor's. `finger`: the tag of the `block` of scenery that presses it. */
   calls?: Omit<CallsDef, "list"> & { list: { name: string; by: "left" | "right" | "force"; finger: string }[] };
-  loader?: { tags: string[]; first?: number; place: V3; from: V3; closed: Record<string, [number, number]> };
   /** Somebody who puts things on the pan of a scale. `on`: the tag of the pan. Each thing is a loose `block` with a `tag`. */
   pan?: Omit<PanDef, "on" | "things"> & { on: string; things: { tag: string; name: string; color: string }[] };
   /** Pins that rub as they turn: the tag of one pin of the hinge, and how hard it rubs in N·cm. Other hinges turn without friction. */
