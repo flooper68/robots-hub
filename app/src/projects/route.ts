@@ -46,7 +46,10 @@ export function routeCable(P: Placement[], device: number, port: string, via: V3
     room.set(k, g); return g;
   };
   // the first place with room straight out of the device
-  let out = 0.8; while (out < 3 && free(start.clone().addScaledVector(away, out)) < 0.3) out += 0.2;
+  const near = (d: number) => free(start.clone().addScaledVector(away, d));
+  let out = 0.8; while (out < 3 && near(out) < 0.3) out += 0.2;
+  // the room is behind some part, and the gap in front of that is wide enough for the cable to turn aside
+  if (out > 0.8 && out < 3 && near(0.5) >= 0.4) out = 0.5;
   const from = out < 3 ? start.clone().addScaledVector(away, out) : start.clone().addScaledVector(away, 0.6);
   const stops = [from, ...via.map(v => new V(...v)), plug(2.3)], ways = stops.slice(1).map((to, k) => walk(stops[k], to, free));
   // exact: each stretch is pulled tight by itself, so the cable goes through every place

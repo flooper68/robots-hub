@@ -431,6 +431,16 @@
    "motors": 3
   },
   {
+   "id": "helpinghand",
+   "name": "Helping hand",
+   "about": "A hand that picks things up from the table. It feels how hard it grips: a bottle must not slip, and a paper cup must not get squashed.",
+   "level": "Beginner+",
+   "time": "about 35 min",
+   "parts": 46,
+   "steps": 8,
+   "motors": 2
+  },
+  {
    "id": "barrier",
    "name": "Barrier and turnstile",
    "about": "A red card lets one person through the turnstile, a green one opens the barrier for a lorry.",

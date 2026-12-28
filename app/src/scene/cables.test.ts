@@ -5,8 +5,9 @@ import * as THREE from "three";
 import { placementMatrix } from "../kinematics/assemble";
 import { shapesOf, type Shape } from "../kinematics/collide";
 import dancer from "../projects/dancer";
+import helpinghand from "../projects/helpinghand";
 import { alongCable, bendCable, cableLength } from "../projects/route";
-import type { V3 } from "../projects/types";
+import type { Project, V3 } from "../projects/types";
 import xylophone from "../projects/xylophone";
 import { World } from "../sim/World";
 import { ModelView } from "./ModelView";
@@ -116,20 +117,29 @@ test("a cable stays on its side when the motor goes a little past half a turn, a
   side(0); for (const a of [90, 170]) expect(half(a)).toBe(true); for (const a of [200, 265]) expect(half(a)).toBe(false); expect(half(275)).toBe(true);
 });
 
-test("no cable goes through a part of the break dancer, however it is turned", () => {
-  const w = new World(dancer, dancer.steps.length - 1, { atStart: true }), P = dancer.placements, bodies = (i: number) => ["main", "housing", "rotor"].flatMap(sub => { const b = w.mech.bodyOf.get(`${i}:${sub}`); return b === undefined ? [] : [{ b, sub }]; });
+/** What the cables of a robot go through while this motor turns to all these angles, one after the other. */
+const through = (robot: Project, port: "A" | "B", count: number, angles: number[]) => {
+  const w = new World(robot, robot.steps.length - 1, { atStart: true }), P = robot.placements, hit: string[] = [], bodies = (i: number) => ["main", "housing", "rotor"].flatMap(sub => { const b = w.mech.bodyOf.get(`${i}:${sub}`); return b === undefined ? [] : [{ b, sub }]; });
   const outside = (s: Shape, p: THREE.Vector3) => (s.kind === "sphere" ? p.distanceTo(s.c) - s.r : s.kind === "cyl" ? Math.max(Math.hypot(p.x - s.c.x, p.y - s.c.y) - s.r, Math.abs(p.z - s.c.z) - s.h) : Math.max(Math.abs(p.x - s.c.x) - s.h.x, Math.abs(p.y - s.c.y) - s.h.y, Math.abs(p.z - s.c.z) - s.h.z));
   const cables = P.filter(p => p.part === "cable").map(p => ({ to: p.args!.to, rest: JSON.parse(p.args!.pts as string) as V3[], gives: p.args!.gives ? (JSON.parse(p.args!.gives as string) as [number, number]) : undefined, kept: new THREE.Quaternion() }));
-  expect(cables).toHaveLength(3);
-  for (const a of [0, 45, 90, 135, 180, 135, 90, 45, 0, -45, -90, -135, -180]) {
-    w.setMotor("A", a); w.tick(0);
+  expect(cables).toHaveLength(count);
+  for (const a of angles) {
+    w.setMotor(port, a); w.tick(0);
     const back = w.bodyMatrix(w.mech.root).clone().invert(), at = (i: number) => back.clone().multiply(w.bodyMatrix(bodies(i)[0].b));
     for (const c of cables) {
       const curve = new THREE.CatmullRomCurve3(bendCable(c.rest, at(P.findIndex(p => p.args?.port === c.to)), at(P.findIndex(p => p.part === "hub")), c.gives, c.kept).map(p => new THREE.Vector3(...p)), false, "chordal"), long = curve.getLength();
       // without its two ends, which are in the motor and in the hub
-      const dots = curve.getSpacedPoints(120).filter((_, k) => (k / 120) * long > 0.7 && (1 - k / 120) * long > 1.3), hit: string[] = [];
+      const dots = curve.getSpacedPoints(120).filter((_, k) => (k / 120) * long > 0.7 && (1 - k / 120) * long > 1.3);
       P.forEach((p, i) => { if (!p.prop && p.part !== "cable") for (const { b, sub } of bodies(i)) { const inv = back.clone().multiply(w.bodyMatrix(b)).multiply(placementMatrix(p)).invert(); for (const s of shapesOf(p, sub === "main" ? undefined : sub)) if (dots.some(d => outside(s, d.clone().applyMatrix4(inv)) < 0.1)) hit.push(`${c.to} at ${a}: ${p.part} ${i}`); } });
-      expect(hit).toEqual([]);
     }
   }
+  return hit;
+};
+
+test("no cable goes through a part of the break dancer, however it is turned", () => {
+  expect(through(dancer, "A", 3, [0, 45, 90, 135, 180, 135, 90, 45, 0, -45, -90, -135, -180])).toEqual([]);
+});
+
+test("in the helping hand the cables turn aside in the gap behind the sensor and the motor, and not in the frame, wherever the arm is", () => {
+  expect(through(helpinghand, "A", 3, [0, -10, -20, -25, -10, 10, 25])).toEqual([]);
 });

@@ -23,6 +23,7 @@ import { Pusher } from "./pusher";
 import { Drums } from "./drums";
 import { Riders } from "./riders";
 import { Finger } from "./finger";
+import { BUTTON, Hold, type Hand } from "./hold";
 import { Slide } from "./slide";
 import { Saddle } from "./saddle";
 import { Tiles } from "./tiles";
@@ -99,6 +100,10 @@ export class World {
     if (project.throws) { const [ball, box] = [project.throws.ball, project.throws.box].map(i => project.placements[i]), a = box.args!; this.throws = new Throws(project.throws, new THREE.Vector3(+a.x, +(a.y ?? 0), +a.z), new THREE.Vector3(...ball.pos), new THREE.Vector3(...box.pos)); }
     if (project.dial) this.dial = new Dial(project.dial);
     if (project.finger && project.placements.some((p, i) => p.part === "force" && p.args?.port === project.finger!.port && here(i))) this.finger = new Finger(project.finger);
+    if (opts.atStart && project.hold && here(project.hold.tip) && project.placements.some((p, i) => p.part === "force" && p.args?.port === project.hold!.port && here(i))) {
+      const { port, list } = project.hold, out = new THREE.Vector3(1, 0, 0).transformDirection(placementMatrix(project.placements.find(p => p.part === "force" && p.args?.port === port)!));
+      this.things = new Hold(project.hold, list.map(t => new THREE.Vector3(...project.placements[t.at].pos).dot(out)));
+    }
     if (project.slide && here(project.slide.on)) this.slide = new Slide(project.slide);
     if (project.reels) this.reels = new Reels(project.reels);
     if (project.trail) this.trail = new Trail(project.trail);
@@ -274,6 +279,29 @@ export class World {
     return this.bodyMatrix(this.mech.bodyOf.get(`${i}:main`) ?? this.mech.root).clone().multiply(new THREE.Matrix4().makeTranslation(...out.multiplyScalar(this.finger!.gap).toArray()));
   }
 
+  // --- a hand that picks things up ------------------------------------------------------
+  /** Only in a world where a program can run: the pages for building don't show what stands on the table. */
+  things: Hold | null = null;
+  /** Where the two sides of the grip are, which way the button points, and the way from the finger's motor to its tip that the push works on, in holes. */
+  private handAt() {
+    const d = this.project.hold!, P = this.project.placements, { eyes: [{ from, dir }] } = this.eyes("force", "force", d.port as Port), m = P.findIndex(p => p.part in MOTORS && p.args?.port === d.finger);
+    const at = (i: number, sub = "main") => new THREE.Vector3(...P[i].pos).applyMatrix4(this.bodyMatrix(this.mech.bodyOf.get(`${i}:${sub}`) ?? this.mech.root));
+    const tip = at(d.tip), arm = tip.clone().sub(at(m, "housing")), axis = new THREE.Vector3(0, 0, 1).transformDirection(placementMatrix(P[m])).transformDirection(this.bodyMatrix(this.mech.bodyOf.get(`${m}:housing`) ?? this.mech.root));
+    return { dir, lever: Math.abs(arm.cross(dir).dot(axis)), at: { x: from.dot(dir), y: from.y, low: tip.y - d.radius + BUTTON, gap: tip.sub(from).dot(dir) - d.radius } satisfies Hand };
+  }
+  /** The table and a thing under the hand stop the arm, and a thing that pushes back stops the finger: then their motors stall. */
+  private grasp(dt: number, want: Record<string, number>) {
+    const { things } = this, d = this.project.hold; if (!things || !d) return;
+    const go = { ...want }, set = (port: string, to: number) => { if (go[port] === to) return; go[port] = to; this.reached = this.solver.update(go); };
+    set(d.arm, Math.min(d.table[1], Math.max(d.table[0], go[d.arm] ?? 0)));
+    set(d.finger, Math.max(d.shut, go[d.finger] ?? 0));
+    if (things.onTop(this.handAt().at)) set(d.arm, this.lastGood[d.arm] ?? go[d.arm]);
+    const { lever, at } = this.handAt(), most = MOTORS[this.project.placements.find(p => p.args?.port === d.finger && p.part in MOTORS)!.part].hold / (lever * 0.8), back = things.back(at, most);
+    if (back > 0) set(d.finger, go[d.finger] + THREE.MathUtils.radToDeg(back / lever));
+    this.lastGood = go;
+    things.step(dt, this.handAt().at, most, this.atWork);
+  }
+
   // --- where the motors have been ----------------------------------------------------------
   trail: Trail | null = null;
 
@@ -345,6 +373,12 @@ export class World {
     if (i === this.project.finger?.at) return this.finger && this.finger.seen() > 0 ? this.fingerAt() : "gone";
     if (this.slide && i === this.project.slide!.hand) return this.slide.seen() > 0 ? this.bodyMatrix(this.mech.bodyOf.get(`${this.project.slide!.on}:main`)!) : "gone";
     if (this.pusher && i === this.project.push!.hand) return this.pusher.hand(this.bodyMatrix(this.mech.root)) ?? "gone";
+    const thing = this.project.hold?.list.findIndex(t => t.at === i) ?? -1;
+    if (thing >= 0) {
+      const now = this.things?.pose(thing); if (!now) return "gone";
+      const { dir } = this.handAt(), p = this.project.placements[i].pos, flat = now.dent === undefined ? now.wide : 1, thick = 1 + (1 - flat) * 0.3;
+      return new THREE.Matrix4().makeTranslation(p[0] + dir.x * now.by, now.up, p[2] + dir.z * now.by).multiply(new THREE.Matrix4().makeScale(...(Math.abs(dir.x) > 0.5 ? [flat, 1, thick] : [thick, 1, flat]) as [number, number, number])).multiply(new THREE.Matrix4().makeTranslation(-p[0], 0, -p[2]));
+    }
     const rider = this.riders ? this.project.riders!.list.findIndex(p => p.at === i) : -1;
     if (rider >= 0) {
       const now = this.riders!.pose(rider), p = this.project.placements[i];
@@ -357,8 +391,13 @@ export class World {
   }
   /** Whether this piece of scenery is there now. */
   shows(i: number) { return this.passing(i) !== "gone"; }
+  /** Where a thing in the hand was pressed in, and how wide it is there, as a part of its own width. `dir`: the way the button points. Null when it is whole. */
+  dented(i: number): { up: number; wide: number; dir: THREE.Vector3 } | null {
+    const now = this.things?.pose(this.project.hold!.list.findIndex(t => t.at === i));
+    return now?.dent === undefined ? null : { up: now.dent, wide: now.wide, dir: this.handAt().dir };
+  }
   /** How much of it can be seen, 0 to 1: a hand that pushes or pulls fades in and out. */
-  seen(i: number) { return this.finger && i === this.project.finger!.at ? this.finger.seen() : this.slide && i === this.project.slide!.hand ? this.slide.seen() : this.pusher && i === this.project.push!.hand ? this.pusher.seen() : 1; }
+  seen(i: number) { const thing = this.project.hold?.list.findIndex(t => t.at === i) ?? -1; return thing >= 0 ? this.things?.seen(thing) ?? 0 : this.finger && i === this.project.finger!.at ? this.finger.seen() : this.slide && i === this.project.slide!.hand ? this.slide.seen() : this.pusher && i === this.project.push!.hand ? this.pusher.seen() : 1; }
 
   // --- cards somebody holds in front of a sensor ------------------------------------
   /** When the program first looked at a colour or a force sensor: the visitors' time starts there. */
@@ -452,20 +491,20 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.throws?.reset(this.dyn); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
     this.solver.place(s.x ?? 0, s.z ?? 0, s.yaw ?? 0);
     this.payload.identity(); this.carriedBy = null; this.grip?.reset(); this.lastGood = {};
     this.reached = {};
-    const arm = this.finger && this.project.finger, m = arm && this.hub.motors[arm.arm as Port];
+    const arm = (this.finger && this.project.finger) || (this.things && this.project.hold), m = arm && this.hub.motors[arm.arm as Port];
     if (m) m.angle = arm.table[0]; // no motor holds it yet, so it lies there
     this.solver.update(m ? this.hub.angles() : {});
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.throws?.reset(this.dyn); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -490,7 +529,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.finger?.reset(); this.things?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.throws?.reset(d);
     if (d) this.copyDyn();
     this.draw();
@@ -542,7 +581,7 @@ export class World {
     this.countPlays();
     const want = this.hub.angles(), last = this.lastGood;
     this.reached = this.solver.update(want);
-    this.onTable(want);
+    this.onTable(want); this.grasp(dt, want);
     if (this.collider) {
       const moved = Object.keys(want).some(p => Math.abs((want[p] ?? 0) - (this.lastGood[p] ?? 0)) > 1e-6);
       const hits = () => this.collider!.check(b => this.solver.matrix.get(b) ?? new THREE.Matrix4(), true).length > 0;
@@ -654,10 +693,10 @@ export class World {
   colour(port: Port) { const { at, eyes } = this.eyes("colour", "colour", port); return this.senses.colour(eyes[0].from, eyes[0].dir, new Set([at])); }
   /** Newtons on the button, 0 to 10. It gives way by 4 mm at most. */
   force(port: Port): number {
-    const { at, eyes } = this.eyes("force", "force", port), b = this.buttons.get(at)!, dir = eyes[0].dir, finger = this.finger && this.project.finger!.port === port ? this.project.finger!.at : -1;
-    const deep = this.senses.push(eyes[0].from.clone().addScaledVector(dir, -0.5), dir, b.len + 0.5, new Set([at, finger, ...b.parts]));
+    const { at, eyes } = this.eyes("force", "force", port), b = this.buttons.get(at)!, dir = eyes[0].dir, finger = this.finger && this.project.finger!.port === port ? this.project.finger!.at : -1, held = this.project.hold?.port === port ? this.project.hold.list.map(t => t.at) : [];
+    const deep = this.senses.push(eyes[0].from.clone().addScaledVector(dir, -0.5), dir, b.len + 0.5, new Set([at, finger, ...held, ...b.parts]));
     const wide = b.front.length ? this.senses.bump(b.front.map(p => p.clone().applyMatrix4(this.bodyMatrix(this.mech.sensors.find(x => x.placement === at)!.body))), dir) : 0;
-    return Math.min(10, Math.max(0, deep * 20, wide * 20, finger < 0 ? 0 : this.finger!.newtons)); // the finger says itself how hard it pushes, however it is held
+    return Math.min(10, Math.max(0, deep * 20, wide * 20, finger < 0 ? 0 : this.finger!.newtons, held.length ? this.things?.newtons ?? 0 : 0)); // the finger says itself how hard it pushes, however it is held, and so does a thing in the hand
   }
   /** What sits on a force sensor's button: an axle in it, and anything locked to that axle. */
   private button(i: number) {
