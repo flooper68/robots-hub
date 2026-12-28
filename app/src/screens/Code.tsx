@@ -20,6 +20,7 @@ import { COLOUR_NAMES, World } from "../sim/World";
 import { usePhysics } from "../sim/usePhysics";
 import { useStore } from "../state";
 import { programCamera, programStep, project as FORKLIFT } from "./common";
+import { degreesMean, drives, drove, rolls, steeringMeans } from "./driving";
 import { useProgramStatus } from "./Programs";
 
 // --- Python highlighting ----------------------------------------------------------
@@ -36,28 +37,27 @@ export function tokenize(line: string): Tok[] {
 }
 
 // --- what a number in the code means ----------------------------------------------
-const WHEEL_CM = Math.PI * 5.6;
 const LIFT_MM_PER_TURN = 12 * 3.2; // 12-tooth gear on a rack: 3.2 mm a tooth
 interface Tune { label: string; unit: string; min: number; max: number; step: number; meaning: (v: number) => string }
 /** `first` is the number as it was before anybody tuned it. */
-function tuneFor(line: string, start: number, v: number, first = v): Tune {
+function tuneFor(line: string, start: number, v: number, first = v, onWheels = true): Tune {
   const before = line.slice(0, start);
   const kw = /(\w+)\s*=\s*$/.exec(before)?.[1];
   const callM = /(\w+)\s*\(([^()]*)$/.exec(before);
   const call = callM?.[1], arg = callM ? callM[2].split(",").length - 1 : -1;
-  const lift = /LIFT|port\.C/.test(line), drives = /motor_pair/.test(line);
+  const lift = /LIFT|port\.C/.test(line), load = onWheels && /motor_pair/.test(line);
   const isVel = kw === "velocity" || (call === "run_for_degrees" && arg === 2) || (call === "run" && arg === 1);
   if (isVel) return {
     label: "velocity", unit: "°/s", min: 50, max: 1000, step: 10,
-    meaning: x => lift ? `${x}° per second. Lift slowly (150–300) so the load does not slide off.` : drives ? `${x}° per second. Faster is fine on an empty floor; slow down when carrying a load.` : `${x}° per second: ${(x / 360).toFixed(2)} turns every second.`,
+    meaning: x => lift ? `${x}° per second. Lift slowly (150–300) so the load does not slide off.` : load ? `${x}° per second. Faster is fine on an empty floor; slow down when carrying a load.` : `${x}° per second: ${(x / 360).toFixed(2)} turns every second.`,
   };
   if (call === "move_for_degrees" && arg === 1) return {
     label: "degrees", unit: "°", min: -1440, max: 1440, step: 10,
-    meaning: x => `Both wheels turn ${Math.abs(x)}° ${x >= 0 ? "forward" : "backward"}: ${(Math.abs(x) / 360).toFixed(2)} turns, about ${((Math.abs(x) / 360) * WHEEL_CM).toFixed(1)} cm.`,
+    meaning: x => degreesMean(x, onWheels),
   };
   if ((call === "move_for_degrees" && arg === 2) || (call === "move" && arg === 1)) return {
     label: "steering", unit: "", min: -100, max: 100, step: 5,
-    meaning: x => x === 0 ? "Steering 0: both wheels at the same speed, straight ahead." : Math.abs(x) === 100 ? `Steering ${x}: the wheels turn opposite ways and the robot spins ${x > 0 ? "right" : "left"} on the spot.` : `Steering ${x}: the ${x > 0 ? "right" : "left"} wheel goes slower, so it curves ${x > 0 ? "right" : "left"}.`,
+    meaning: x => steeringMeans(x, onWheels),
   };
   if (call === "run_for_degrees" && arg === 1) return lift ? {
     label: "degrees", unit: "°", min: -720, max: 720, step: 10,
@@ -94,7 +94,7 @@ const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT
 /** Full-screen Python editor next to the 3D simulator. */
 export function Code({ program, bench = robotBench(), initialTab }: { program: ProgramDef; bench?: Bench; initialTab?: "tune" | "ref" | "ctrl" | "hints" }) {
   const { project } = bench;
-  const { LIFT_PORT, SENSOR_PORT } = portsOf(project, bench.step);
+  const { LIFT_PORT, SENSOR_PORT } = portsOf(project, bench.step), onWheels = rolls(project);
   const world = useMemo(() => new World(project, bench.step, { atStart: bench.atStart }), [project, bench.step, bench.atStart]);
   usePhysics(world, project, bench.step);
   if (import.meta.env.DEV) (window as unknown as { __world: World }).__world = world; // for scripts/run-program.mjs
@@ -135,18 +135,13 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
 
   function describe(e: HubEvent) {
     switch (e.type) {
-      case "pair": return add(`Motors ${e.left} + ${e.right} paired as one drive base`);
-      case "move": return add(e.steering === 0 ? `Driving straight at ${e.velocity}°/s` : `Driving with steering ${e.steering} at ${e.velocity}°/s`);
+      case "pair": return add(`Motors ${e.left} + ${e.right} paired${onWheels ? " as one drive base" : ""}`);
+      case "move": return add(drives(e, onWheels));
       case "stopPair": {
         const d = SENSOR_PORT ? world.distance(SENSOR_PORT) : -1;
-        return add(`Drive stopped${d > 0 ? `: the sensor reads ${d} mm` : ""}`);
+        return add(`${onWheels ? "Drive" : "Both motors"} stopped${d > 0 ? `: the sensor reads ${d} mm` : ""}`);
       }
-      case "drove": {
-        const a = Math.abs(e.degrees);
-        if (Math.abs(e.steering) >= 100 && program.mistakes) return add(`The two wheels turned ${a}° in opposite directions`); // whether the robot turned is for the reader to see
-        if (Math.abs(e.steering) >= 100) return add(`Spun ${e.steering > 0 ? "right" : "left"} on the spot (${a}° of wheel turn)`);
-        return add(`Drove ${a}° ${e.degrees >= 0 ? "forward" : "backward"} (${(a / 360).toFixed(1)} wheel turns, about ${((a / 360) * WHEEL_CM).toFixed(0)} cm)`);
-      }
+      case "drove": return add(drove(e, onWheels, !program.mistakes)); // whether the robot turned is for the reader to see
       case "turned": {
         if (e.port !== LIFT_PORT) return add(`Motor ${e.port} turned ${e.degrees}°`);
         const mm = Math.round((Math.abs(e.degrees) / 360) * LIFT_MM_PER_TURN);
@@ -235,7 +230,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
     nl[sel.line] = L.slice(0, selTok.start) + String(v) + L.slice(selTok.start + selTok.s.length);
     setCode(nl.join("\n"));
   };
-  const tune = sel && selTok ? tuneFor(lines[sel.line], selTok.start, +selTok.s, origTok && +origTok.s) : null;
+  const tune = sel && selTok ? tuneFor(lines[sel.line], selTok.start, +selTok.s, origTok && +origTok.s, onWheels) : null;
   const onKey = (e: React.KeyboardEvent) => {
     if (e.defaultPrevented) return; // the editor already handled it
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); }

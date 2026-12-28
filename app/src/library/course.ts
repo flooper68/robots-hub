@@ -106,7 +106,7 @@ export const COURSE: Unit[] = [
     lessons: [
       { id: "steering", title: "Steering", goal: "In a bend every wheel follows its own circle, so the two front wheels need different angles. A cart that steers with its back wheels can even turn on the spot.", mechanisms: ["ackermann"], robots: ["cart", "car"] },
       { id: "rough", title: "Rough ground", goal: "A frame with a hinge in it keeps every wheel on the ground.", mechanisms: ["bogie"], robots: [] },
-      { id: "legs", title: "Legs", goal: "A foot has to go along the ground, up, and back: a linkage draws that from a plain turn. How hard a foot can push depends on how much weight presses on it. With too heavy a sled behind it, the foot slips. A ski pole is such a leg too.", mechanisms: ["lambda"], robots: ["walker", "sleddog", "skier"] },
+      { id: "legs", title: "Legs", goal: "A foot has to go along the ground, up, and back: a linkage draws that from a plain turn. How hard a foot can push depends on how much weight presses on it. With too heavy a sled behind it, the foot slips. A ski pole is such a leg too, and so is the flipper of a turtle, which lies down on its belly between two strokes.", mechanisms: ["lambda"], robots: ["walker", "seaturtle", "sleddog", "skier"] },
     ],
   },
   {

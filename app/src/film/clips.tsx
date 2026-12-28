@@ -86,6 +86,8 @@ const HOP = (zoom: number, middle: Look["hole"], over: number): Look => at(zoom,
 const SKI = (zoom: number): Look => at(zoom, [3, -1.2, 0], { az: -20, over: 0 }), HILL = (zoom: number, over: number, x = 34): Look => at(zoom, [x, -4, 0], { still: true, az: -12, el: 4, over });
 /** The sled dog with its sled, and room to walk. */
 const SLED = (zoom: number, over = 0): Look => at(zoom, [0.5, 2, 0], { still: true, az: -22, el: 2, over });
+/** The sea turtle's whole beach, from the sea to the grass. */
+const BEACH: Look = { zoom: 0.46, hole: [15, 3, 0], still: true, az: -30, el: 26, over: 0 };
 /** The dice roller, to the left of its bar graph. */
 const DICE: Look = at(0.92, [5, 0, 0], { still: true, el: 14, over: 0.7 });
 /** The treasure hunter's whole maze, from behind the robot: its right is on the right. */
@@ -550,6 +552,13 @@ runloop.run(main())
     { s: 8.2, text: "The sensor looks at the colour of a brick", acts: [run(1, 0.2), rate(0.5, 2), then(2, "Blue goes left · half speed"), rate(1, 3.4), then(3.4, "Then it looks at the next one"), rate(0.5, 5.9), then(5.9, "White goes right · half speed")] },
   ], at(1.6, [0, 3, 0]), 7.4),
   robot("walker", [{ s: 9, text: "Walks on four legs, with only two motors", acts: [run(0, 0.2)] }], at(0.75, [9, 0, 0], { still: true })),
+  robot("seaturtle", [
+    { s: 4.3, text: "A crank carries two flippers · half speed", label: { tag: "beam@7#0", hole: [0, 0, 0.5], text: "Crank", by: [-150, -130] }, acts: [{ readouts: true }, rate(0.5), run("import motor_pair, runloop\nfrom hub import port\nmotor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\nrunloop.run(motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=200))", 0.3), { wait: 2.2, unlabel: true }] },
+    { s: 3.7, text: "It pushes, and lies down on its belly again", acts: [again, rate(1), { look: { zoom: 0.8, hole: [9, 1, 0], still: true, az: -22, el: -10, over: 0 } }, run(0, 0)] },
+    { s: 2.6, text: "Up to the green grass · 5 × as fast", acts: [again, rate(5), { look: BEACH }, run(PROJECTS.find(p => p.id === "seaturtle")!.programs[3].code.replace("SPEED = 600", "SPEED = 900").replace("1500", "500").replace("360, SPEED, -", "720, SPEED, -"), 0)] },
+    { s: 4, text: "Left forwards, right backwards: it turns · 5 ×", acts: [] },
+    { s: 2.3, text: "Back into the sea · 5 × as fast", acts: [] },
+  ], at(1.05, [1, 1.5, 0], { still: true, az: -20, el: -10, over: 0 }), 2.3, w => { const p = PROJECTS.find(p => p.id === "seaturtle")!, under = w.colour("C").colour; return [{ k: "Under its head", v: under === 6 ? "grass" : under === 3 ? "sea" : "sand", c: "in" }, { k: "Turned", v: p.readouts!(w)[1].value, c: "out" }]; }, " and a beach"),
   robot("sleddog", [
     { s: 4, text: "One motor moves the four legs and pulls the sled", label: { tag: "motorL@2", text: "Motor", by: [-20, -225] }, acts: [{ readouts: true }, run(0, 0.1), { wait: 2.8, unlabel: true }] },
     { s: 4, text: "Two parcels of 200 g: the feet begin to slip", acts: [again, { load: 2 }, run(0, 0.1)] },
