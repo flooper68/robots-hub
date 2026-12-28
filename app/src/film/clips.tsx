@@ -18,6 +18,16 @@ const beats = (list: Beat[], show: string, look?: Look, reads?: string[]): Video
 const mech = (id: string, list: Beat[], more: { look?: Look; reads?: string[]; poster?: number } = {}): [string, Video] =>
   [`mech-${id}`, { silent: true, poster: more.poster, id: `mech-${id}`, kicker: "", title: MECHANISMS.find(m => m.id === id)!.name, scenes: beats(list, `mech:${id}`, more.look, more.reads) }];
 
+/** An earthquake: so many degrees a second, one after the other, each for so many seconds. */
+const quake = (speeds: number[], seconds: number) => `from hub import port
+import motor, runloop
+async def main():
+    for speed in ${JSON.stringify(speeds)}:
+        motor.run(port.B, speed)
+        await runloop.sleep_ms(${seconds * 1000})
+runloop.run(main())
+`;
+
 /** The finished robot, then its build in fast motion, then the finished robot again. `more`: what it needs besides the parts of the sets. */
 const DONE = 0.6, REST = 0.9;
 const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"], more = ""): [string, Video] => {
@@ -184,6 +194,11 @@ runloop.run(main())
     { s: 4.9, text: "The lights draw the tower · 2 times as fast", acts: [rate(2), then(3.6, "Four blocks, and the tower stands")] },
     { s: 6, text: "The robot plays alone: a leaning tower · 4 times as fast", acts: [again, rate(4), run(3, 0)] },
   ], at(1.08, [0, 0, 0]), 9.8, w => [{ k: "Tower", v: PROJECTS.find(p => p.id === "stacker")!.readouts!(w).find(r => r.label === "Tower of blocks")!.value, c: "out" }]),
+  robot("quake", [
+    { s: 4.7, text: "A motor pushes one leg, and the table shakes", label: [{ tag: "motorM@2", hole: [-4, 0, 0], text: "Motor", by: [-190, 90] }, { tag: "beam@2", hole: [2, 0, 0.5], text: "Rod", by: [190, 20] }], acts: [{ readouts: true }, run(PROJECTS.find(p => p.id === "quake")!.programs[1].code.replace("range(1, 10)", "range(4, 10)").replace("speed, 2)", "speed, 3.95 if level == 4 else 1.4)").replace("range(seconds * 10)", "range(int(seconds * 10))").replace("await motor.run_to_absolute_position(port.B, 0, 200)", "motor.stop(port.B)"), 0), { wait: 2.4, unlabel: true }, then(2.4, "This quake is too weak for the three towers"), { wait: 2.5, label: [{ tag: "beam@6#3", hole: [2, 0, 0.5], text: "Narrow foot", by: [190, -70] }, { tag: "beam@10#3", hole: [0, 0, 0], text: "Broad foot", by: [-100, -330] }] }, { wait: 4.6, unlabel: true }] },
+    { s: 5.5, text: "Harder and harder", acts: [rate(0.5, 2.4), then(2.4, "The narrow foot tips · half speed"), rate(1, 3.3), then(3.3, "The sensor notices and stops the table"), { wait: 3.3, label: { tag: "distance@5", hole: [0.8, 0, 2], text: "Sensor", by: [-60, -170] } }, { wait: 5.4, unlabel: true }] },
+    { s: 7.2, text: "Level 8, without the sensor · half speed", acts: [again, rate(0.5), run(quake([800], 5.3).replace("port\n", "light_matrix, port\n").replace("async def main():", 'async def main():\n    light_matrix.write("8")').replace("runloop.run", "    motor.stop(port.B)\nrunloop.run"), 0), rate(1, 2.7), then(2.7, "The other two only slide about"), then(4.9, "Just as tall, but on a broad foot it stands"), { wait: 4.9, label: { tag: "beam@10#3", hole: [0, 0, 0], text: "Broad foot", by: [-100, -330] } }, { wait: 7.1, unlabel: true }] },
+  ], at(1.04, [0, 0, 0]), 7.92, w => [{ k: "Level", v: w.hub.matrix || "–", c: "out" }]),
   robot("spinner", [
     { s: 6.7, text: "One motor turns the card, the other moves the pen", acts: [run(PROJECTS.find(p => p.id === "spinner")!.programs[0].code.replace("SPEED = 60", "SPEED = 90"), 0.2), then(2.7, "Five loops while the card turns once"), then(4.8, "The line ends where it began"), { wait: 4.8, focus: ["card"] }, { wait: 6.4, focus: null }] },
     { s: 7.5, text: "A new card: seven loops in two turns", acts: [again, run(PROJECTS.find(p => p.id === "spinner")!.programs[1].code.replace("SPEED = 60", "SPEED = 180"), 0.1), then(2.3, "One turn: the line isn't closed yet"), rate(0, 2.3), { wait: 2.3, focus: ["card"] }, rate(1, 3.7), { wait: 3.7, focus: null }, then(3.7, "The second turn goes between the old loops"), then(5.8, "Two turns: now it is closed"), { wait: 5.8, focus: ["card"] }, { wait: 7.2, focus: null }] },

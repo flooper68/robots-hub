@@ -20,7 +20,7 @@ We are not affiliated with the LEGO Group in any way. LEGO® is a trademark of t
 
 ## What is in it
 
-- **47 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
+- **48 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
 - **50 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
 - **A course**: the same robots and mechanisms as 37 short lessons, in the order to learn them. Each has a video of about a minute. See [how it is ordered](/docs/course/).
 - **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
@@ -57,6 +57,7 @@ The robots, in the order of the course:
 | [Sit-up trainer](/app/#/robot/situp) | 6 | 22 | 1 | none | 15 min |
 | [Pattern spinner](/app/#/robot/spinner) | 7 | 46 | 2 | none | 35 min |
 | [Stacking game](/app/#/robot/stacker) | 8 | 58 | 3 | force | 45 min |
+| [Earthquake table](/app/#/robot/quake) | 12 | 98 | 1 | distance | 50 min |
 | [Woodpecker](/app/#/robot/woodpecker) | 7 | 44 | 1 | colour | 30 min |
 | [Burglar alarm](/app/#/robot/alarm) | 6 | 42 | 1 | distance, colour | 20 min |
 | [Slide trombone](/app/#/robot/trombone) | 7 | 50 | 0 | distance, force | 25 min |

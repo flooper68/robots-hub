@@ -44,6 +44,8 @@ export interface RobotDef {
   stuck?: Record<string, string>;
   /** Reels with pictures round them, each on its own motor. */
   reels?: Project["reels"];
+  /** Tags of things in `loose` that stand on the robot, one part of each, for a check that asks when they fell: `w.towers`. Needs `engine: "dynamic"`. */
+  towers?: string[];
   /** Ports of motors that the world remembers all positions of, for a check that looks back: `w.trail`. */
   trail?: string[];
   /** A dial on a motor, for somebody to turn. */
@@ -229,6 +231,7 @@ export function robot(def: RobotDef): Project {
     free: () => def.free?.map(tagged),
     saddle: () => def.saddle && { rider: tagged(def.saddle.rider), on: tagged(def.saddle.on) },
     loose: () => def.loose?.map(tagged),
+    towers: () => def.towers?.map(tagged),
     still: () => def.still?.map(tagged),
     solid: () => def.solid?.map(tagged),
     stuck: () => def.stuck && Object.entries(def.stuck).map(([prop, part]): [number, number] => [tagged(prop), tagged(part)]),

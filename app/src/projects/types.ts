@@ -410,6 +410,8 @@ export interface Project {
   riders?: RidersDef;
   /** A figure in a saddle that can be thrown off. */
   saddle?: SaddleDef;
+  /** Things that stand loose on the robot, one part of each: the world remembers when they fall. */
+  towers?: number[];
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
