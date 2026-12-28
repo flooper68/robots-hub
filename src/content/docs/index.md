@@ -48,7 +48,7 @@ The robots, in the order of the course:
 | [Windmill](/app/#/robot/windmill) | 7 | 21 | 1 | none | 20 min |
 | [Curling stone](/app/#/robot/curling) | 8 | 48 | 1 | none | 35 min |
 | [Turning grill](/app/#/robot/grill) | 7 | 42 | 1 | none | 25 min |
-| [One-motor clock](/app/#/robot/deskclock) | 13 | 98 | 1 | none | 60 min |
+| [One-motor clock](/app/#/robot/deskclock) | 12 | 98 | 1 | none | 60 min |
 | [Forklift](/app/#/robot/forklift) | 17 | 99 | 3 | distance | 75 min |
 | [Sliding door](/app/#/robot/door) | 10 | 74 | 1 | distance | 40 min |
 | [Toaster](/app/#/robot/toaster) | 6 | 40 | 1 | force | 25 min |

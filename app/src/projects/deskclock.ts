@@ -30,7 +30,7 @@ const reads = (long: number, short: number) => {
 const showsTime = (h: number, minute: number) => (w: World, m: Model) => {
   const long = points(w, m, "long"), short = points(w, m, "short"), off = apart(short, h * 30 + minute / 2), time = `${h}:${String(minute).padStart(2, "0")}`, now = reads(long, short);
   if (Math.abs(apart(long, minute * 6)) > 6 || Math.abs(off) > 15) return `The clock shows ${now}. It should show ${time}.`;
-  if (Math.abs(off) > 5) return `The long hand is right, but the short hand is ${Math.abs(off).toFixed(0)}° ${off > 0 ? "ahead of" : "behind"} its place for ${time}. Turn the other way: it is shorter.`;
+  if (Math.abs(off) > 5) return `The long hand is right, but the short hand is ${Math.abs(off).toFixed(0)}° ${off > 0 ? "ahead of" : "behind"} its place for ${time}. There is a shorter way to that time.`;
 };
 /** How far the long hand has gone at a moment, in degrees, forwards from three o'clock. */
 const gone = (w: World, t: number) => w.trail!.when(t)[0];
@@ -48,14 +48,17 @@ const keepsTime = (w: World) => {
 };
 const WORDS = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
 const times = (n: number) => `${n} time${n === 1 ? "" : "s"}`;
-/** The third program: at each full hour as many beeps as the hour, and none in between. */
+/** The third program: at each full hour in turn as many beeps as the hour, none in between, and then it stops. */
 const strikes = (w: World, m: Model) => {
   if (w.trail!.full) return "The program ran for so long that the check can't look back at all of it. Let it end sooner, and run it again.";
   const beeps = w.hub.played.filter(audible).map(b => ({ from: b.t, to: b.t + b.ms / 1000, at: gone(w, b.t) })), struck = new Map<number, number>();
+  let before = 0;
   for (const [i, b] of beeps.entries()) {
     const laps = Math.round(b.at / 360), off = b.at - laps * 360;
     if (Math.abs(off) > 6) return `The hub beeped while the long hand was ${Math.abs(off).toFixed(0)}° ${off > 0 ? "past" : "before"} the full hour.`;
     if (laps < 1 || laps > 3) return `The hub beeped at ${WORDS[(((laps + 3) % 12) + 12) % 12]} o'clock. It should strike only at four, five and six.`;
+    if (laps < before) return `The hub beeped at ${WORDS[laps + 3]} o'clock after it had beeped at ${WORDS[before + 3]}. A clock only goes forwards.`;
+    before = laps;
     const next = beeps[i + 1];
     if (next && next.from < b.to + 0.03) return `At ${WORDS[laps + 3]} o'clock two beeps ran into each other, and sounded like one. Leave a short silence after each.`;
     struck.set(laps, (struck.get(laps) ?? 0) + 1);
@@ -63,6 +66,8 @@ const strikes = (w: World, m: Model) => {
   for (const laps of [1, 2, 3]) { const n = struck.get(laps) ?? 0; if (n !== laps + 3) return `At ${WORDS[laps + 3]} o'clock the hub beeped ${times(n)}. It should beep ${times(laps + 3)}.`; }
   const now = reads(points(w, m, "long"), points(w, m, "short"));
   if (now !== "6:00") return `At the end the clock shows ${now}. It should stop at 6:00.`;
+  const laps = Math.round(gone(w, w.hub.time) / 360);
+  if (laps !== 3) return `The long hand went round ${times(laps)}. From three o'clock to six it is 3 times.`;
 };
 
 const START = "It starts at three o'clock.";

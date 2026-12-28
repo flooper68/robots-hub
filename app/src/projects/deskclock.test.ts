@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { assemble } from "../kinematics/assemble";
 import { fitGears } from "../kinematics/phase";
 import clockHands from "../library/mechanisms/clock";
+import { RealMore } from "../parts/real";
 import { SPECS } from "../parts/specs";
 import { World } from "../sim/World";
 import deskclock from "./deskclock";
@@ -20,6 +21,9 @@ test("it starts at three o'clock, the long hand exactly upright and the short on
   expect(((long.rot![2] % lap) + lap) % lap).toBeCloseTo(Math.PI / 2, 6);
   const table = deskclock.placements.find(p => p.part === "turntable")!, off = (Number(table.args!.phase) * 180) / Math.PI;
   expect(Math.abs(off)).toBeGreaterThan(0.1); expect(Math.abs(off)).toBeLessThan(1);
+  // every gear fits the turntable as it stands, so that none has to be drawn askew on its axle
+  const gears = deskclock.placements.filter(p => p.part === "gear"); expect(gears.length).toBeGreaterThan(4);
+  for (const g of gears) expect(Number(g.args!.phase ?? 0)).toBeCloseTo(0, 6);
   expect(shown(make())).toBe("3:00");
 });
 
@@ -37,7 +41,8 @@ test("set the time: only the shorter way puts both hands right", () => {
   expect(at(0)).toBe("The clock shows 3:00. It should show 1:20.");
   expect(at(120)).toBe("The clock shows 3:20. It should show 1:20.");
   expect(at(-592)).toBe("The clock shows 1:21. It should show 1:20.");
-  expect(at(3720)).toMatch(/^The long hand is right, but the short hand is \d+° ahead of its place for 1:20\. Turn the other way: it is shorter\.$/);
+  expect(at(3720)).toMatch(/^The long hand is right, but the short hand is \d+° ahead of its place for 1:20\. There is a shorter way to that time\.$/);
+  expect(at(-4920)).toMatch(/^The long hand is right, but the short hand is \d+° behind its place for 1:20\. There is a shorter way to that time\.$/);
 });
 
 /** The long hand goes to a place at each of these times, in seconds. */
@@ -88,6 +93,12 @@ test("strike the hours: each wrong clock is told what is wrong with it", () => {
   expect(strikes(struck([4, 5, 6], { late: 90 }))).toBe("The hub beeped while the long hand was 90° past the full hour.");
   expect(strikes(struck([4, 5, 6], { ms: 300, gap: 0.3 }))).toBe("At four o'clock two beeps ran into each other, and sounded like one. Leave a short silence after each.");
   const on = struck([4, 5, 6]); to(on, 1260); expect(strikes(on)).toBe("At the end the clock shows 6:30. It should stop at 6:00.");
+  const round = struck([4, 5, 6]); to(round, 5400); expect(strikes(round)).toBe("The long hand went round 15 times. From three o'clock to six it is 3 times.");
+  /** Goes to each hour in this order, and beeps so often there. */
+  const order = (list: [lap: number, n: number][]) => { const w = make(); void w.hub.sleep(60000); for (const [lap, n] of list) { to(w, lap * 360); for (let k = 0; k < n; k++) { w.hub.beep(500, 150); run(w, 0.3); } } return w; };
+  expect(strikes(order([[1, 4], [2, 5], [3, 6]]))).toBeUndefined();
+  expect(strikes(order([[3, 6], [2, 5], [1, 4], [3, 0]]))).toBe("The hub beeped at five o'clock after it had beeped at six. A clock only goes forwards.");
+  expect(strikes(order([[1, 2], [2, 5], [1, 2], [3, 6]]))).toBe("The hub beeped at four o'clock after it had beeped at five. A clock only goes forwards.");
 });
 
 test("without `upright` a turntable stays where it is, and the long hand of the clock-hands lesson leans", () => {
@@ -107,4 +118,10 @@ test("`upright` works without a motor too: whichever of two gears is named, the 
   };
   const [a, b] = angles([2]), [c, d] = angles([4]);
   expect(a).toBe(0); expect(b).toBeGreaterThan(3); expect(c).toBeGreaterThan(3); expect(d).toBe(0);
+});
+
+test("only the toothed half of a turntable is drawn at its phase", () => {
+  const halves = (body?: string) => (RealMore({ part: "turntable", args: { teeth: 60, phase: 0.1 }, body }).props.children as unknown[]).filter(Boolean) as { props: { rotation?: number[] } }[];
+  expect(halves("top").map(h => h.props.rotation)).toEqual([[0, 0, 0.1]]);
+  expect(halves("base").map(h => h.props.rotation)).toEqual([undefined]);
 });
