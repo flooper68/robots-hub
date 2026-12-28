@@ -42,6 +42,7 @@ test("level and steep are both shorter than the angles in between, and every dar
 test("faster wheels throw further, and the screen's speed changes little", () => {
   const far = (speed: number, hz = 60) => launch(make(), 30, { speed, hz }).throws!.list[0].mm, slow = far(400);
   expect(slow).toBeLessThan(225); expect(far(700)).toBeGreaterThan(375);
+  expect(far(1000)).toBeGreaterThan(far(700) + 60); // the gears turn the wheels faster and faster, up to the end
   for (const hz of [30, 144]) expect(Math.abs(far(600, hz) - 329)).toBeLessThan(15);
 });
 test("the fin turns the nose into the way the dart flies, and a dart that lies still stays as it is", () => {
@@ -85,6 +86,18 @@ test("whoever uses the page can lay the mat somewhere else, and a new start keep
   w.throws!.stand(2); w.resetToStart(); expect(front(w)).toBeCloseTo(310, 3); 
   w.throws!.stand(null); w.resetToStart(); expect(front(w)).toBeCloseTo(230, 3);
 });
+test("the mat can be moved while the launcher is still tilted: only the dart has to wait", () => {
+  const w = launch(make(), 45); wait(w, 1); const lies = at(w, dart);
+  w.throws!.stand(0); wait(w, 1.5, { work: false }); expect(front(w)).toBeCloseTo(150, 3);
+  expect(at(w, dart).distanceTo(lies)).toBeLessThan(0.5); expect(w.throws!.list).toHaveLength(1); expect(w.throws!.list[0].in).toBe(true); // it was a hit when it came down
+  // and when the launcher is level again, a program that goes on gets its dart
+  void w.hub.runToRelativePosition("A", 0, 100); wait(w, 2.5); expect(at(w, dart).distanceTo(START)).toBeLessThan(0.3); expect(front(w)).toBeCloseTo(150, 3);
+  // a program that only tilts, and leaves the dart up there
+  const u = make(); void u.hub.runToRelativePosition("A", 45, 100); wait(u, 0.8); u.throws!.stand(2); wait(u, 1.8, { work: false }); expect(front(u)).toBeCloseTo(310, 3); expect(u.throws!.list).toEqual([]);
+  // before anything has come down, a program at work keeps its mat
+  const b = table(); b.lie(100, 9); b.fall(-50, 50); b.t.stand(2); b.go(2); expect(b.mat()).toBeCloseTo(270, 5);
+  b.lie(270); b.go(0.1); expect(b.mat()).toBeLessThan(349); b.go(1.5); // it glides there expect(b.mat()).toBeCloseTo(350, 5);
+});
 
 /** The rules without physics: the test says where the dart is and how the motors stand. */
 const table = () => {
@@ -92,7 +105,7 @@ const table = () => {
   const dyn = { propAt: (i: number) => now.get(i)!.clone(), propLow: (i: number) => now.get(i)!.clone(), propPace: () => pace.clone(), propTurn: () => new Quaternion(), hold: (i: number, to: Vector3) => { now.get(i)!.copy(to); }, letGo: () => {} } as unknown as Dynamics;
   const t = new World(robot, step).throws!, x = (mm: number) => zero + mm / 8, motors = { A: 0, B: 0, C: 0 };
   return {
-    t, motors, home: () => now.get(dart)!.distanceTo(START) < 0.01,
+    t, motors, home: () => now.get(dart)!.distanceTo(START) < 0.01, mat: () => (now.get(mat)!.x - zero) * 8,
     lie: (mm: number, y = 0) => { now.set(dart, new Vector3(x(mm), y, 0)); pace.set(0, 0, 0); },
     fall: (down: number, over: number) => { pace.set(over, -down, 0); },
     go: (seconds: number, turn = 0) => { for (let k = 0; k < Math.round(seconds * 100); k++) { motors.B += turn / 100; t.step(0.01, motors, true, dyn); } },
@@ -106,6 +119,8 @@ test("only the arm's motor counts as a push, and the launch belongs to the last 
   expect(b.t.list[0].from).toMatchObject({ angle: { A: 45 } }); expect(b.t.list[0].from!.pace.B).toBeCloseTo(600, 0); expect(b.t.list[0].from!.pace.A).toBeLessThan(5);
   b.motors.A = 0; b.go(2); expect(b.home()).toBe(true);
   b.lie(-150); b.go(0.01); expect(b.t.list[1].from).toBeUndefined(); // nobody pushed this one
+  // nor this one: the push was before the new start
+  const c = table(); c.motors.C = 45; c.go(0.1, 600); c.t.reset(); c.motors.C = 0; c.go(0.01); c.lie(-150); c.go(0.01); expect(c.t.list.map(t => t.from)).toEqual([undefined]);
 });
 test("a push without a launch isn't kept for the next dart, and a mat has no bottom", () => {
   const b = table();
@@ -154,12 +169,12 @@ test("low and steep: two hits, far enough apart, at one speed", () => {
   expect(pair(told())).toMatch(/^No dart/);
   expect(pair(told([0, 281]))).toMatch(/^There was only one launch\. It should be two\. The hand/);
   expect(pair(told([0, 281], [60, 174]))).toBe("The dart launched at 60 degrees came down 56 mm in front of the mat.");
-  expect(pair(told([0, 281], [24, 300, 550]))).toMatch(/^Both darts hit the mat, but their angles are too close together/);
+  expect(pair(told([0, 281], [24, 300, 550]))).toMatch(/^The darts hit the mat, but their angles are too close together/);
   expect(pair(told([0, 281], [45, 280, 660]))).toMatch(/^The wheels didn't turn equally fast/);
 });
 test("a dart that goes astray: the message says why", () => {
   for (const check of [one, angles, pair]) {
-    expect(check(told([45, -213, -600]))).toMatch(/^The wheels turned backwards/); expect(check(told([45, -213, 0]))).toMatch(/^The wheels stood still/);
+    expect(check(told([45, -213, -600]))).toMatch(/^The wheels turned backwards/); for (const still of [0, -0.0002, -3]) expect(check(told([45, -213, still]))).toMatch(/^The wheels stood still/); // a motor that holds trembles a little
     if (check === one) expect(check(told([75, -141, 200]))).toBe("At 75 degrees and this speed, a dart came down on the wrong side. Tilt less, or turn the wheels faster.");
     const w = told([45, -213]); w.throws!.list[0].from = undefined; expect(check(w)).toMatch(/^A dart slid off the launcher before the arm pushed it\. Tilt less, and leave the arm at 0/);
   }
@@ -167,7 +182,7 @@ test("a dart that goes astray: the message says why", () => {
   // very steep, and well launched: short, but a result like the others
   expect(angles(told([0, 281], [20, 331], [40, 303], [80, -24]))).toBeUndefined(); expect(pair(told([0, 281], [80, -24]))).toBe("The dart launched at 80 degrees came down 254 mm in front of the mat.");
   const w = told([0, 281], [60, 174]); w.throws!.pushes = 3; // one push had no dart
-  expect(pair(w)).toMatch(/^The arm pushed 3 times, but only 2 darts came down\. Wait after each launch/); expect(angles(w)).toMatch(/^The arm pushed 3 times/);
+  expect(pair(w)).toMatch(/^The arm pushed 3 times, but only 2 darts came down\. After each launch, tilt back to 0/); expect(angles(w)).toMatch(/^The arm pushed 3 times/);
   const good = told([0, 281], [45, 280]); good.throws!.pushes = 3; expect(pair(good)).toBeUndefined();
 });
 test("wheels that stand still or turn backwards don't launch anything", () => {

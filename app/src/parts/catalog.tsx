@@ -72,9 +72,10 @@ export const CATALOG: Record<string, Entry> = {
   tape: { name: () => "Tape", render: a => <Tape {...(a as Record<string, number>)} color={a.color as string | undefined} />, order: 99 },
   // a paper ruler on the floor (scenery)
   ruler: { name: () => "Ruler", render: a => <Ruler cm={+a.cm} />, order: 99 },
-  // an open box (scenery) to throw something into, see `throws` in projects/types.ts
+  // a rolled paper dart and a flat target (scenery), see `throws` in projects/types.ts
   dart: { name: () => "Paper dart", render: a => <Dart l={+a.l} />, order: 99 },
   mat: { name: () => "Landing mat", render: a => <Mat x={+a.x} z={+a.z} />, order: 99 },
+  // an open box (scenery) to throw something into
   box: { name: () => "Box", render: a => <OpenBox x={+a.x} y={+a.y} z={+a.z} color={a.color as string | undefined} />, order: 99 },
   // a pen of your own (scenery): it leaves a line, see `pen` in projects/types.ts
   pen: { name: () => "Pen", render: a => <FeltPen length={a.length ? +a.length : undefined} color={a.color as string | undefined} />, order: 99 },

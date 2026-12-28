@@ -27,18 +27,18 @@ const where = (t: Thrown) => t.in ? "on the mat" : t.mm < t.box[0] ? `${Math.max
 const flown = (w: World) => w.throws!.list;
 /** The angle at which a dart left, and how fast motor B turned then. */
 const tilt = (t: Thrown) => Math.round(t.from?.angle.A ?? 0), pace = (t: Thrown) => t.from?.pace.B ?? 0;
-const NONE = "No dart has come down on the floor yet. The wheels have to turn before the arm pushes the dart, the launcher can't point straight up, and the program has to wait until the dart has landed.";
+const NONE = "No dart has come down on the floor yet. The wheels have to turn forwards and fast enough before the arm pushes, the arm has to go to 45, the launcher can't point straight up, and the program has to wait until the dart has landed.";
 const HAND = "The hand brings the dart back once the launcher is level and the arm is at 0 again.";
 /** Why a dart came down behind the zero line, where nobody aims. */
 const astray = (t: Thrown) => !t.from ? "A dart slid off the launcher before the arm pushed it. Tilt less, and leave the arm at 0 until the wheels turn."
-  : pace(t) < 0 ? "The wheels turned backwards, so the dart didn't fly towards the mat. Motor B has to turn forwards."
+  : pace(t) <= -20 ? "The wheels turned backwards, so the dart didn't fly towards the mat. Motor B has to turn forwards."
     : pace(t) < 20 ? "The wheels stood still, so the dart slid back down. Motor B has to turn before the arm pushes."
       : `At ${tilt(t)} degrees and this speed, a dart came down on the wrong side. Tilt less, or turn the wheels faster.`;
 /** What is wrong, but first whether a dart wasn't launched at all or a launch is missing. One that comes down behind the zero line after a steep launch is a result like any other. */
 const orLost = (w: World, wrong: string | undefined) => {
   const { list, pushes } = w.throws!, lost = list.find(t => t.mm < 0 && pace(t) < 20);
   if (lost) return astray(lost);
-  return wrong && list.length && list.length < pushes ? `The arm pushed ${pushes} times, but only ${list.length === 1 ? "1 dart" : `${list.length} darts`} came down. Wait after each launch until the dart has landed and the hand has brought it back. If you tilt very far, a dart can also fall back onto the launcher.` : wrong;
+  return wrong && list.length && list.length < pushes ? `The arm pushed ${pushes} times, but only ${list.length === 1 ? "1 dart" : `${list.length} darts`} came down. After each launch, tilt back to 0 and leave the arm at 0, and wait until the hand has brought the dart back. If you tilt very far, a dart can also fall back onto the launcher.` : wrong;
 };
 /** The same speed for all: within a twentieth, because a motor is never quite even. */
 const even = (all: Thrown[]) => { const v = all.map(pace); return Math.max(...v) - Math.min(...v) <= Math.max(...v) / 20; };
@@ -244,7 +244,7 @@ runloop.run(main())
         if (angles.length < 4) return `Launch at four angles or more, each at least 5 degrees from the next one. So far ${angles.length === 1 ? "there is only one" : `there are ${angles.length}`}. ${HAND}`;
         if (!even(all)) return UNEVEN;
         const best = all.reduce((a, b) => (b.mm > a.mm ? b : a));
-        if (tilt(best) === tilt(all[0]) && tilt(best) <= 5) return "The level launch got furthest: slow wheels send the dart down before it can use the height. Turn the wheels faster, and an angle in between gets furthest.";
+        if (tilt(best) === tilt(all[0]) && tilt(best) <= 5) return "The level launch got furthest: slow wheels send the dart down before it can use the height. Turn the wheels faster, or give them a second to get up to speed. Then an angle in between gets furthest.";
         return tilt(best) === tilt(all[0]) ? `The flattest launch, at ${tilt(best)} degrees, got furthest. Try a flatter one too, so that you know where it gets shorter again.` : tilt(best) === tilt(all[all.length - 1]) ? `The steepest launch, at ${tilt(best)} degrees, got furthest. Try a steeper one too, so that you know where it gets shorter again.` : undefined;
       })()),
     },
@@ -275,7 +275,7 @@ runloop.run(main())
         if (pair.some(even)) return undefined;
         if (pair.length) return UNEVEN;
         const miss = all.find(t => !t.in);
-        return miss ? `The dart launched at ${tilt(miss)} degrees came down ${where(miss)}.` : "Both darts hit the mat, but their angles are too close together. One should be at least 25 degrees steeper than the other one.";
+        return miss ? `The dart launched at ${tilt(miss)} degrees came down ${where(miss)}.` : "The darts hit the mat, but their angles are too close together. One should be at least 25 degrees steeper than the other one.";
       })()),
     },
     {

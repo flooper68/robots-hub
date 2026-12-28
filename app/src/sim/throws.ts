@@ -52,7 +52,7 @@ export class Throws {
   private down = false;
   /** For how long it has lain there, or has stood still on the robot. */
   private lain = 0;
-  private hand: { gone: number; ball: THREE.Vector3 | null; box: { from: THREE.Vector3; to: THREE.Vector3 } | null } | null = null;
+  private hand: { gone: number; /** The ball lies somewhere else meanwhile, and stays there. */ late: boolean; ball: THREE.Vector3 | null; box: { from: THREE.Vector3; to: THREE.Vector3 } | null } | null = null;
   constructor(private readonly def: NonNullable<Project["throws"]>, private readonly size: THREE.Vector3, private readonly home: THREE.Vector3, private readonly stood: THREE.Vector3) { this.place = this.stands = this.first; }
   private get first() { return this.def.first ?? 0; }
   /** The target is a mat: it has no walls and no bottom. */
@@ -81,7 +81,7 @@ export class Throws {
     if (pushing && !this.pushing) { this.from = { angle: { ...at }, pace: { ...this.pace } }; if (working) this.pushes++; }
     this.pushing = pushing;
     // the box is on its way alone and the next ball leaves already: the box is put down at once, or nobody would see where the ball lands
-    if (this.hand && !this.hand.ball && dyn.propAt(ball).distanceTo(this.home) > PLACE) this.hand.gone = 1;
+    if (this.hand && !this.hand.ball && !this.hand.late && dyn.propAt(ball).distanceTo(this.home) > PLACE) this.hand.gone = 1;
     if (this.hand) { this.carry(dt, dyn); return; }
     const p = dyn.propAt(ball), v = dyn.propPace(ball), away = p.distanceTo(this.home) > PLACE, now = this.list[this.list.length - 1];
     const low = dyn.propLow(ball), high = low.y - (!this.flat && this.inside(low, dyn) ? CARD : 0), falls = Math.max(0, -v.y);
@@ -96,13 +96,16 @@ export class Throws {
     this.lain = this.down || (away && v.length() < SLOW) ? this.lain + dt : 0;
     // when the program is over the ball stays where it is, unless the box has to go somewhere else
     const fetch = away && this.lain >= (this.down ? LIE : STOPPED) && free && (working || this.place !== this.stands);
-    if (!fetch && (away || this.place === this.stands)) return;
+    // a mat can be laid somewhere else before anybody gets at the dart: nothing stands in its way
+    const late = !fetch && away && this.flat && this.place !== this.stands && (this.down || (!working && this.lain >= STOPPED));
+    if (!fetch && !late && (away || this.place === this.stands)) return;
     if (fetch && this.down && now.in && !this.chosen && !this.flat) this.place = (this.place + 1) % this.def.places.length;
     const from = dyn.propAt(box), to = this.spot();
     // a ball may have pushed the box a little: then it goes back as well
     if (fetch) this.from = undefined;
-    this.hand = { gone: 0, ball: fetch ? p : null, box: from.distanceTo(to) > NUDGE ? { from, to } : null };
-    this.stands = this.place; this.down = false; this.lain = 0;
+    this.hand = { gone: 0, late, ball: fetch ? p : null, box: from.distanceTo(to) > NUDGE ? { from, to } : null };
+    this.stands = this.place;
+    if (!late) { this.down = false; this.lain = 0; }
   }
 
   private mm(x: number) { return (x - this.def.zero) * 8; }

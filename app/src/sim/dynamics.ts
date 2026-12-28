@@ -419,7 +419,11 @@ export class Dynamics {
       for (const f of this.followers) {
         if (!f.driver || turnedBy.has(f)) continue;
         let err = f.k * this.angle(f.driver) + f.slip - this.angle(f.j);
-        if (!f.clutch) { f.joint.configureMotorVelocity(SIGN * Math.max(-VMAX * 4, Math.min(VMAX * 4, err * KP)), MOTOR_GAIN); continue; }
+        if (!f.clutch) {
+          // it catches up no faster than this, unless the gears themselves turn it faster
+          const top = Math.max(VMAX * 4, 1.25 * Math.abs(f.k * this.relVel(f.driver)));
+          f.joint.configureMotorVelocity(SIGN * Math.max(-top, Math.min(top, err * KP)), MOTOR_GAIN); continue;
+        }
         const I = Math.max(0.5, Math.min(this.inertiaAbout(f.j), this.inertiaAbout(f.driver) / (f.k * f.k)));
         const kc = I * W_CLUTCH * W_CLUTCH, cap = Math.min(GIVE, T_CLUTCH / kc);
         // sliding, it pulls as hard as it grips; below that, a stiff spring with damping
