@@ -26,8 +26,8 @@ const ROWS = [-5, -2, 0, 2, 5];
 /** Why there is nothing to read from the cube, if so. */
 const unread = (w: World) => {
   const d = w.die!;
-  if (!d.landed.length) return "The cube hasn't rolled. Does the cage turn?";
-  if (!d.lies) return "The cube is still rolling. Wait a little longer before the sensor looks.";
+  if (!d.landed.length && !d.away) return "The cube hasn't rolled. Does the cage turn?";
+  if (!d.landed.length || !d.lies) return "The cube is still rolling. Wait a little longer before the sensor looks.";
   if (d.side === null) return "The cube leans on an edge, so no side lies at the bottom. That happens about once in fifty rolls. Run the program again.";
 };
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
@@ -208,12 +208,12 @@ runloop.run(main())
 `,
       check: w => {
         const n = w.die!.landed.length, bars = w.hub.bars;
-        if (n < 24) return `The cube rolled ${n ? `only ${times(n)}` : "not once"}, not 24 times.`;
+        if (n < 24) return `The cube came to rest ${n ? `only ${times(n)}` : "not once"}, not 24 times. Roll 24 times, and wait after each roll until the cube lies still.`;
         if (!bars) return "There is no bar graph to see. Show it with bargraph.show(False).";
         const leant = w.die!.landed.filter(l => l.side === null).length;
         for (const [k, s] of SIDES.entries()) {
           const real = w.die!.landed.filter(l => l.side === k).length, bar = bars.get(s.hub) ?? 0;
-          if (Math.abs(real - bar) > 2) return leant > 2 ? `The cube got stuck and leaned on an edge ${times(leant)}, so the bars show what the sensor happened to see. Run the program again.` : `${s.name} was at the bottom ${times(real)}, but its bar says ${Math.round(bar * 10) / 10}.`;
+          if (Math.abs(real - bar) > 2) return leant > 2 && Math.abs(real - bar) <= leant + 2 ? `The cube got stuck and leaned on an edge ${times(leant)}, so the bars show what the sensor happened to see. Run the program again.` : `${s.name} was at the bottom ${times(real)}, but its bar says ${Math.round(bar * 10) / 10}.`;
         }
       },
     },

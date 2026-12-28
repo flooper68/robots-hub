@@ -1,8 +1,8 @@
 import { beforeAll, expect, test } from "bun:test";
-import { Quaternion, Vector3 } from "three";
+import { Vector3 } from "three";
 import { Bars } from "../components/Graph";
 import type { Model } from "../library/build";
-import { sameChances } from "../sim/die";
+import { down, sameChances } from "../sim/die";
 import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
 import { runProgram, usePython } from "../sim/python";
 import { World } from "../sim/World";
@@ -71,21 +71,23 @@ test("the race ends as soon as one colour has enough steps", async () => {
 test("the messages say what went wrong", async () => {
   expect((await run(0, { swaps: [["540, 500", "0, 500"]] })).says).toBe("The cube hasn't rolled. Does the cage turn?");
   expect((await run(0, { swaps: [["color.WHITE: 1, color.YELLOW: 2, color.GREEN: 3", "color.WHITE: 9, color.YELLOW: 9, color.GREEN: 9"], ["color.BLUE: 4, color.RED: 5, color.BLACK: 6", "color.BLUE: 9, color.RED: 9"]] })).says).toMatch(/is at the bottom and counts \d, but the hub shows [9?]\.$/);
-  expect((await run(1, { swaps: [["ROLLS = 24", "ROLLS = 2"]] })).says).toBe("The cube rolled only twice, not 24 times.");
+  expect((await run(1, { swaps: [["ROLLS = 24", "ROLLS = 2"]] })).says).toStartWith("The cube came to rest only twice, not 24 times.");
+  const early = await run(0, { swaps: [["    await runloop.sleep_ms(400)     # the cube comes to rest\n", ""]] }); expect(early.w.die!.landed).toHaveLength(0); expect(early.says).toStartWith("The cube is still rolling.");
   expect((await run(2, { swaps: [["< 6", "< 2"]] })).says).toEndWith("haven't been at the bottom yet. Roll on.");
   const w = make(), d = w.die!, check = (k: number) => robot.programs[k].check!(w, model), sides = (list: (number | null)[]) => { d.landed = list.map((side, k) => ({ at: k, side })); };
   sides([0]); d.lies = false; expect(check(0)).toStartWith("The cube is still rolling."); d.lies = true; d.side = null; expect(check(0)).toStartWith("The cube leans on an edge");
   sides(Array.from({ length: 24 }, (_, k) => k % 6)); expect(check(1)).toStartWith("There is no bar graph");
   w.hub.showBars(true); for (const c of HUB) w.hub.setBar(c, 4); expect(check(1)).toBeUndefined(); w.hub.setBar(9, 6); expect(check(1)).toBeUndefined(); w.hub.setBar(9, 7); expect(check(1)).toBe("Red was at the bottom 4 times, but its bar says 7.");
   sides([...Array.from({ length: 21 }, (_, k) => k % 6), null, null, null]); expect(check(1)).toBe("The cube got stuck and leaned on an edge 3 times, so the bars show what the sensor happened to see. Run the program again.");
+  w.hub.setBar(HUB[0], 12); expect(check(1)).toBe("White was at the bottom 4 times, but its bar says 12."); // three leaning rolls can't explain that
   w.hub.write("7"); sides([0, 1, 2, 3, 4, 0, 1]); expect(check(2)).toBe("Blue hasn't been at the bottom yet. Roll on."); sides([0, 1, 2, 3, 4, null, 1]); expect(check(2)).toBeUndefined(); // the hub may have seen blue as it leaned
   sides([0, 1, 2, 3, 0]); expect(check(2)).toStartWith("Green and Blue haven't"); sides([0, 1, 2]); expect(check(2)).toStartWith("Red, Green and Blue haven't"); sides([0, 1, 2, 3, 4, 5]); expect(check(2)).toBe("The cube rolled 6 times, but the hub shows 7.");
 }, 60000);
 
 test("a new start puts the cube back, with another side down", () => {
-  const w = make(), was = new Set<string>();
-  for (let k = 0; k < 8; k++) { w.resetToStart(); expect(w.dyn!.propAt(CUBE).distanceTo(new Vector3(...P[CUBE].pos))).toBeLessThan(1); expect(w.dyn!.propTurn(CUBE)).toBeInstanceOf(Quaternion); was.add(w.dyn!.propTurn(CUBE).toArray().map(x => x.toFixed(1)).join()); }
-  expect(was.size).toBeGreaterThan(3);
+  const w = make(), was = new Set<number>();
+  for (let k = 0; k < 8; k++) { w.resetToStart(); expect(w.dyn!.propAt(CUBE).distanceTo(new Vector3(...P[CUBE].pos))).toBeLessThan(1); was.add(down(w.dyn!.propTurn(CUBE))!); }
+  expect(was.has(null as never)).toBe(false); expect(was.size).toBeGreaterThan(3);
 });
 
 test("the cube comes with its own building step, before the front of the cage", () => {
@@ -109,6 +111,9 @@ async def main():
 runloop.run(main())`);
   expect(said).toEqual(["3.5 -4 0", "Use a colour like color.RED"].map(s => s)); expect(w.hub.bars).toBeNull(); expect(Bars({ world: w })).toBeNull();
   await go("from app import bargraph\nimport app.bargraph\nbargraph.show(True)"); expect([...w.hub.bars!]).toEqual([[9, 3.5], [3, -4]]);
+  const drawn = Bars({ world: w })! as { props: Record<string, unknown> }, rects = JSON.stringify(drawn).match(/"type":"rect"[^}]*}/g)!.map(r => ({ y: +/"y":(-?[\d.]+)/.exec(r)![1], height: +/"height":(-?[\d.]+)/.exec(r)![1] }));
+  expect(drawn.props["aria-label"]).toBe("Bar graph: red 3.5, blue -4"); expect(rects).toHaveLength(2);
+  expect(rects[0].y + rects[0].height).toBeCloseTo(rects[1].y, 6); expect(rects[1].height / rects[0].height).toBeCloseTo(4 / 3.5, 6); // one stands on the line, the other hangs from it
   await go("from app import bargraph\nbargraph.clear_all()"); expect(w.hub.bars!.size).toBe(0);
   await go("from app import bargraph\nbargraph.hide()"); expect(w.hub.bars).toBeNull();
   w.hub.setBar(9, 1); w.hub.showBars(true); w.hub.reset(); expect(w.hub.bars).toBeNull(); w.hub.showBars(true); expect(w.hub.bars!.size).toBe(0);

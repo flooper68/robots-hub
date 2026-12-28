@@ -30,7 +30,8 @@ export class Die {
   lies = false; side: number | null = null;
   private still = 0;
   private from: { at: THREE.Vector3; turn: THREE.Quaternion } | null = null;
-  private away = false;
+  /** Whether it has moved from where it last lay, and hasn't landed since. */
+  away = false;
   reset() { this.landed = []; this.lies = false; this.side = null; this.still = 0; this.from = null; this.away = false; }
   /** Any side down, turned a little, and up to `room` holes to one side. */
   putDown(room: number): { by: THREE.Vector3; turn: THREE.Quaternion } {
