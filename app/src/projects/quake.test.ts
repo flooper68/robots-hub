@@ -109,10 +109,15 @@ test("harder and harder: from gentle to the fall, and then an end", () => {
   expect(harder(told([...UP, [600, 1.5], [0, 2]], 9.4))).toBeUndefined();
   expect(harder(told([...UP, [700, 1.5], [0, 2]], 9.4))).toBeUndefined();
   expect(harder(told([...UP, [600, 1.5], [0, 2]], 9.4, null, 9.8))).toBe("The broad tower fell after 9.8 s.");
+  // a rest between the levels, and short levels that hardly reach their speed
+  expect(harder(told([[300, 2], [0, 1], [400, 2], [0, 1], [500, 2], [0, 1], [600, 1.5], [0, 2]], 10.3))).toBeUndefined();
+  expect(harder(told([[300, 2], [0, 1], [500, 2], [0, 1], [300, 2], [0, 1], [600, 1.5], [0, 2]], 10.3))).toMatch(/^The table shook less hard in turn [56] than before\./);
+  expect(harder(told([...UP, [600, 1], [690, 1.5], [0, 2]], 10.3))).toBeUndefined();
+  expect(harder(told([...UP, [600, 1], [780, 1.5], [0, 2]], 10.3))).toMatch(/^The tall tower fell at 7[78]\d degrees a second\. Make smaller steps/);
   expect(harder(told([[0, 1]]))).toBe("The table hasn't shaken for a whole turn of the motor.");
   expect(harder(told([...UP, [0, 2]]))).toBe("The tall tower is still standing. The motor never turned faster than 500 degrees a second.");
   expect(harder(told([[700, 1.5], [0, 2]], 1.4))).toMatch(/^The tall tower fell in turn 3 of the motor\. Start more gently/);
-  expect(harder(told([[460, 4], [530, 3], [0, 2]], 6.9))).toBe("The table shook almost equally hard all the time. It should shake harder and harder.");
+  expect(harder(told([[460, 4], [530, 3], [0, 2]], 6.9))).toMatch(/^The table shook almost as hard at the start as at the end\. Start more gently/);
   expect(harder(told([[500, 2], [300, 3], [700, 2], [0, 2]], 6.9))).toMatch(/^The table shook less hard in turn [34] than before\./);
   expect(harder(told([[300, 3], [500, 2], [900, 1.2], [0, 2]], 6.1))).toBe("The tall tower fell at 900 degrees a second. Make smaller steps, or wait longer at each: it should fall at 700 or less.");
   expect(harder(told([...UP, [600, 4], [0, 2]], 9.4))).toMatch(/^The table went on for [45]\.\d turns after the tall tower had fallen\. It should be 3 at most\.$/);
@@ -120,6 +125,8 @@ test("harder and harder: from gentle to the fall, and then an end", () => {
 
 test("long or hard: a gentle one first, then a short quake that is harder", () => {
   expect(long(told([[450, 9], [0, 3], [700, 2], [0, 2]], 13.2))).toBeUndefined();
+  expect(long(told([[400, 9], [0, 3], [700, 2], [0, 2]], 13.2))).toBeUndefined();
+  expect(long(told([[450, 9], [0, 3], [700, 2], [0, 2]], 9.6))).toBe("The tall tower fell after 9.6 s, while the table stood still. It should fall in the second quake.");
   expect(long(told([[0, 1]]))).toBe("The table hasn't shaken yet.");
   expect(long(told([[700, 3], [0, 3]], 1.2))).toMatch(/^The tall tower fell after 1\.\d s of the first quake\./);
   expect(long(told([[450, 6], [0, 3], [700, 2], [0, 2]], 10.2))).toMatch(/^The first quake was at 400 degrees a second or more for 5\.\d s\. It should be at least 8\.$/);
@@ -129,6 +136,11 @@ test("long or hard: a gentle one first, then a short quake that is harder", () =
   expect(long(told([[450, 9], [0, 3], [450, 4], [700, 2], [0, 2]], 17.2))).toBe("The second quake needed 5.2 s to make the tall tower fall. It should be 3 at most.");
   expect(long(told([[450, 9], [0, 3], [1000, 7], [0, 2]], 13.1, 15.5, 17))).toBe("The low tower fell after 15.5 s.");
 });
+
+test("both checks accept a run on the real table", () => {
+  expect(harder(shake([[300, 2], [0, 1], [500, 2], [0, 1], [600, 2], [0, 1.5]]))).toBeUndefined();
+  expect(long(shake([[450, 8.8], [0, 1.5], [700, 1.8], [0, 1]]))).toBeUndefined();
+}, 60000);
 
 test("a run that was too long to look back at isn't judged", () => {
   const w = told([[0, 1]]); w.trail!.full = true;

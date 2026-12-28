@@ -36,17 +36,20 @@ const upper = (b: Robot, x: number, z: number, high: number) => {
 };
 
 const deg = (v: number) => `${Math.round(v)} degrees a second`;
-/** The turns of the motor, one after the other: when each was over, and how fast it was on average, in degrees a second. */
-const turns = (w: World) => {
-  const s = w.trail!.stands, out: { t: number; speed: number }[] = [];
-  let from = s[0];
-  for (const x of s) if (from && Math.abs(x.at[0] - from.at[0]) >= 360) { out.push({ t: x.t, speed: Math.abs(x.at[0] - from.at[0]) / Math.max(1e-3, x.t - from.t) }); from = x; }
-  return out;
-};
 /** A shorter stretch of time says little about how fast the motor turned. */
 const SPAN = 0.25;
 /** How fast the motor turned just before this moment. */
 const speed = (w: World, x: { t: number; at: number[] }) => Math.abs(x.at[0] - w.trail!.when(x.t - SPAN)[0]) / SPAN;
+/** The turns of the motor, one after the other: when each was over, and the fastest the motor went in it. Not the average: a program may rest between two levels. */
+const turns = (w: World) => {
+  const out: { t: number; speed: number }[] = [];
+  let from = w.trail!.stands[0], top = 0;
+  for (const x of w.trail!.stands) {
+    top = Math.max(top, speed(w, x));
+    if (Math.abs(x.at[0] - from.at[0]) >= 360) { out.push({ t: x.t, speed: top }); from = x; top = 0; }
+  }
+  return out;
+};
 /** The quakes of a run, with a rest of at least half a second between them. `strong`: for how many seconds the motor turned at 400 degrees a second or more. */
 const quakes = (w: World) => {
   const out: { from: number; to: number; strong: number }[] = [], s = w.trail!.stands;
@@ -211,7 +214,7 @@ runloop.run(main())
     },
     {
       title: "Harder and harder", goal: "The table shakes harder and harder until the tall tower falls, at 700 degrees a second or less. No more than 3 turns later it stands still, and the other two towers are still up.",
-      desc: "Every two seconds the motor turns 100 degrees a second faster, and the lights show the level. The distance sensor watches the tall tower. When there is nothing in front of it any more, the tower has fallen and the table stops. The console shows roughly how hard the table pushes at each level, compared with the weight of a tower. At the left end of its way it pushes harder than that. The tall tower is 15 holes high and its foot is 3 wide, a fifth of that. It tips when the strongest push is about a fifth of its weight. The low tower has the same foot and the broad one the same height, but both would need a much harder push. If your real table doesn't stop, the sensor may hear another tower. Take the tall one away and print the distance: it should be -1 or more than 200.",
+      desc: "Every two seconds the motor turns 100 degrees a second faster, and the lights show the level. The distance sensor watches the tall tower. When there is nothing in front of it any more, the tower has fallen and the table stops. The console shows roughly how hard the table pushes at each level, compared with the weight of a tower. At the right end of its way it pushes harder than that. The tall tower is 15 holes high and its foot is 3 wide, a fifth of that. It tips when the strongest push is about a fifth of its weight. The low tower has the same foot and the broad one the same height, but both would need a much harder push. If your real table doesn't stop, the sensor may hear another tower. Take the tall one away and print the distance: it should be -1 or more than 200.",
       ideas: ["for", "function", "sensor"],
       uses: [{ sig: "distance_sensor.distance(port.A)", desc: "millimetres to the nearest thing in front of the sensor, or -1 when it sees nothing" }, { sig: "if await shake(speed, 2):", desc: "shake for two seconds. The function returns True as soon as the tower has gone, and then break ends the loop" }, { sig: "0.016 * math.radians(speed) ** 2", desc: "roughly how quickly the table changes its speed where it turns round, in metres a second, each second. It moves about 0.016 m to each side" }, { sig: "push / 9.81", desc: "compared with gravity: 1 would be a push as strong as the tower's own weight" }],
       code: `from hub import light_matrix, port
@@ -241,8 +244,7 @@ runloop.run(main())
         const before = all.filter(t => t.t <= fell), slower = before.findIndex((t, i) => i > 0 && t.speed < before[i - 1].speed * 0.9), last = Math.max(0, ...before.map(t => t.speed));
         if (before.length < 3) return `The tall tower fell in turn ${before.length + 1} of the motor. Start more gently, and shake harder step by step.`;
         if (slower > 0) return `The table shook less hard in turn ${slower + 1} than before. It should shake harder and harder until the tower falls.`;
-        // not the first turn: it starts from a standstill
-        if (last < before[1].speed * 1.2) return "The table shook almost equally hard all the time. It should shake harder and harder.";
+        if (last < before[0].speed * 1.2) return "The table shook almost as hard at the start as at the end. Start more gently: the motor should end at least a fifth faster than in its first turn.";
         if (top > 730) return `The tall tower fell at ${deg(top)}. Make smaller steps, or wait longer at each: it should fall at 700 or less.`;
         const later = w.trail!.stands.filter(x => x.t >= fell).map(x => x.at[0]), on = later.reduce((sum, x, i) => sum + Math.abs(x - (later[i - 1] ?? x)), 0) / 360;
         return on > 3 ? `The table went on for ${on.toFixed(1)} turns after the tall tower had fallen. It should be 3 at most.` : others;
@@ -278,7 +280,8 @@ runloop.run(main())
         if (!a) return "The table hasn't shaken yet.";
         if (fell !== null && fell <= a.to) return `The tall tower fell after ${(fell - a.from).toFixed(1)} s of the first quake. That one should be too gentle to make it fall.`;
         if (a.strong < 8) return `The first quake was at 400 degrees a second or more for ${a.strong.toFixed(1)} s. It should be at least 8.`;
-        const b = rest.find(q => fell !== null && q.from <= fell && fell <= q.to + 1);
+        const b = fell === null ? undefined : rest.find(q => q.from <= fell && fell <= q.to + 1);
+        if (fell !== null && !b) return `The tall tower fell after ${fell.toFixed(1)} s, while the table stood still. It should fall in the second quake.`;
         if (!rest.length) return "There was only one quake. Let the table stand still for a second, and then shake it again.";
         if (fell === null || !b) return "The tall tower is still standing. The second quake should be harder.";
         if (fell - b.from > 3) return `The second quake needed ${(fell - b.from).toFixed(1)} s to make the tall tower fall. It should be 3 at most.`;
