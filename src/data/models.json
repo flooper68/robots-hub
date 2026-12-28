@@ -161,6 +161,16 @@
    "motors": 1
   },
   {
+   "id": "thrower",
+   "name": "Ball thrower",
+   "about": "Two wheels grip a ball and throw it into a box. How fast do they have to turn?",
+   "level": "Beginner+",
+   "time": "about 50 min",
+   "parts": 84,
+   "steps": 10,
+   "motors": 3
+  },
+  {
    "id": "grill",
    "name": "Turning grill",
    "about": "One motor turns three skewers through a row of gears, and the hub's lights glow like coals under them.",

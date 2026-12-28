@@ -392,6 +392,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.slide && <SlideControl world={world} slide={project.slide} />}
               {project.cards && <CardButtons world={world} cards={project.cards} />}
               {project.pan && <PanButtons world={world} pan={project.pan} />}
+              {project.throws && <BoxButtons world={world} throws={project.throws} />}
               {project.dial && <DialButtons world={world} dial={project.dial} />}
               {project.push && <PushButtons world={world} push={project.push} />}
             </div>
@@ -625,6 +626,19 @@ function PanButtons({ world, pan }: { world: World; pan: NonNullable<Project["pa
     <div className="cardbuttons" role="group" aria-label={pan.ask}>
       <span>{pan.ask}</span>
       {pan.things.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pan?.put(now === k ? null : k)}><i style={{ background: c.color }} />{c.name}</button>)}
+    </div>
+  );
+}
+
+/** Stand the box somewhere else. */
+function BoxButtons({ world, throws }: { world: World; throws: NonNullable<Project["throws"]> }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { const t = setInterval(() => setNow(world.throws?.chosen ? world.throws.place : null), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons boxes" role="group" aria-label={throws.ask}>
+      <span>{throws.ask}</span>
+      {throws.places.map((p, k) => <button key={p.name} aria-pressed={now === k} onClick={() => world.throws?.stand(k)}>{p.name}</button>)}
+      <button aria-pressed={now === null} onClick={() => world.throws?.stand(null)}>moves after a hit</button>
     </div>
   );
 }

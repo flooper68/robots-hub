@@ -2,6 +2,7 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useContext, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { boxSides } from "../kinematics/collide";
 import { LookContext, PLASTIC, useMat } from "./materials";
 
 /** Wooden pallet, 6 deep × 14.5 wide studs, centred on x/z, deck underside 2.2 above the floor. */
@@ -174,6 +175,27 @@ export function Numbers({ r, hole, n }: { r: number; hole: number; n: number }) 
     <group>
       <mesh material={paper} receiveShadow><ringGeometry args={[hole, r, 64]} /></mesh>
       {Array.from({ length: n }, (_, k) => { const t = (2 * Math.PI * k) / n; return <group key={k} position={[Math.sin(t) * at, Math.cos(t) * at, 0.02]}><Digit no={k} a={0.2} b={0.32} w={0.12} color="#1b1d20" /></group>; })}
+    </group>
+  );
+}
+/** A number out of bars, its middle on the origin, `h` high. */
+export function Figure({ no, h, color }: { no: number; h: number; color: string }) {
+  const s = String(no), a = h * 0.26, step = h * 0.85;
+  return <group>{[...s].map((c, k) => <group key={k} position={[(k - (s.length - 1) / 2) * step, 0, 0]}><Digit no={+c} a={a} b={h * 0.42} w={h * 0.16} color={color} /></group>)}</group>;
+}
+/** An open box of cardboard, as big as a block, its middle on the origin. */
+export function OpenBox({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const m = useMat(color ?? PLASTIC.cardboard, "matte");
+  return <group>{boxSides({ x, y, z }).map(({ c, h }, k) => <mesh key={k} position={c} material={m} castShadow receiveShadow><boxGeometry args={[2 * h.x, 2 * h.y, 2 * h.z]} /></mesh>)}</group>;
+}
+/** A paper ruler that lies on the floor along x, `cm` long, 0 on the origin. Its numbers are read from the side towards +z. */
+export function Ruler({ cm, w = 2.6 }: { cm: number; w?: number }) {
+  const paper = useMat("#ffffff", "matte"), ink = "#1b1d20", U = 1.25;
+  return (
+    <group rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[(cm * U) / 2, 0, 0.03]} material={paper} receiveShadow><planeGeometry args={[cm * U + 1.6, w]} /></mesh>
+      {Array.from({ length: cm + 1 }, (_, k) => { const l = k % 5 ? 0.45 : 0.9; return <mesh key={k} position={[k * U, w / 2 - l / 2, 0.05]}><planeGeometry args={[k % 5 ? 0.08 : 0.14, l]} /><meshBasicMaterial color={ink} /></mesh>; })}
+      {Array.from({ length: Math.floor(cm / 5) + 1 }, (_, k) => <group key={k} position={[k * 5 * U, -w / 2 + 0.75, 0.05]}><Figure no={k * 5} h={1.05} color={ink} /></group>)}
     </group>
   );
 }

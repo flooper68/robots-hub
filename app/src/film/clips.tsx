@@ -28,6 +28,15 @@ async def main():
 runloop.run(main())
 `;
 
+/** The ball thrower: too short, too far and in the box, one after the other. Then it measures where the box stands now. */
+const fourThrows = () => PROJECTS.find(p => p.id === "thrower")!.programs[2].code.replace("throw(speed):", "throw(speed, spin=900):").replace("1500", "spin").replace("2000", "1200").replace(/async def main[^]*/, `async def main():
+    await throw(400, 1800)
+    await throw(900)
+    await throw(650)
+    await throw(speed_for(distance_sensor.distance(port.D) + MIDDLE))
+runloop.run(main())
+`);
+
 /** The finished robot, then its build in fast motion, then the finished robot again. `more`: what it needs besides the parts of the sets. */
 const DONE = 0.6, REST = 0.9;
 const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"], more = ""): [string, Video] => {
@@ -199,6 +208,13 @@ runloop.run(main())
     { s: 5.5, text: "Harder and harder", acts: [rate(0.5, 2.4), then(2.4, "The narrow foot tips · half speed"), rate(1, 3.3), then(3.3, "The sensor notices and stops the table"), { wait: 3.3, label: { tag: "distance@5", hole: [0.8, 0, 2], text: "Sensor", by: [-60, -170] } }, { wait: 5.4, unlabel: true }] },
     { s: 7.2, text: "Level 8, without the sensor · half speed", acts: [again, rate(0.5), run(quake([800], 5.3).replace("port\n", "light_matrix, port\n").replace("async def main():", 'async def main():\n    light_matrix.write("8")').replace("runloop.run", "    motor.stop(port.B)\nrunloop.run"), 0), rate(1, 2.7), then(2.7, "The other two only slide about"), then(4.9, "Just as tall, but on a broad foot it stands"), { wait: 4.9, label: { tag: "beam@10#3", hole: [0, 0, 0], text: "Broad foot", by: [-100, -330] } }, { wait: 7.1, unlabel: true }] },
   ], at(1.04, [0, 0, 0]), 7.92, w => [{ k: "Level", v: w.hub.matrix || "–", c: "out" }]),
+  robot("thrower", [
+    { s: 4.1, text: "Two wheels turn opposite ways", label: [{ tag: "wheel@7#1", text: "Wheel", by: [-190, 60] }, { tag: "wheel@7#0", text: "Wheel", by: [150, -40] }], acts: [{ readouts: true }, run(fourThrows(), 0.2), { wait: 1.95, unlabel: true }, rate(0.2, 2), then(2, "The arm pushes a ball between them · slow motion")] },
+    { s: 2.8, text: "Slow wheels: the ball falls short", acts: [rate(0.5), rate(1, 0.5)] },
+    { s: 3.4, text: "Faster: it flies over the box · half speed", acts: [rate(0.5, 0.1), rate(1, 2.3)] },
+    { s: 2.8, text: "In between: it lands in the box · half speed", acts: [rate(0.5, 0.8), rate(1, 2.6)] },
+    { s: 4.6, text: "Now the box stands somewhere else", label: { tag: "distance@1", text: "Sensor", by: [10, 185] }, acts: [rate(0.5, 2.1), then(2.3, "The robot measures it and hits again · half speed"), { wait: 2.3, unlabel: true }] },
+  ], at(0.92, [7.5, -2.2, 0], { az: -28, el: 6 }), 12.3, w => [{ k: "Speed", v: String(Math.round(Math.abs(w.hub.motors.B?.speed ?? 0))), c: "out" }, { k: "Box", v: `${(Math.max(0, w.distance("D")) / 10).toFixed(1)} cm`, c: "out" }]),
   robot("spinner", [
     { s: 6.7, text: "One motor turns the card, the other moves the pen", acts: [run(PROJECTS.find(p => p.id === "spinner")!.programs[0].code.replace("SPEED = 60", "SPEED = 90"), 0.2), then(2.7, "Five loops while the card turns once"), then(4.8, "The line ends where it began"), { wait: 4.8, focus: ["card"] }, { wait: 6.4, focus: null }] },
     { s: 7.5, text: "A new card: seven loops in two turns", acts: [again, run(PROJECTS.find(p => p.id === "spinner")!.programs[1].code.replace("SPEED = 60", "SPEED = 180"), 0.1), then(2.3, "One turn: the line isn't closed yet"), rate(0, 2.3), { wait: 2.3, focus: ["card"] }, rate(1, 3.7), { wait: 3.7, focus: null }, then(3.7, "The second turn goes between the old loops"), then(5.8, "Two turns: now it is closed"), { wait: 5.8, focus: ["card"] }, { wait: 7.2, focus: null }] },

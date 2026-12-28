@@ -39,7 +39,7 @@ function propShapes(p: Placement): Shape[] {
 }
 function colourOf(p: Placement) {
   if (typeof p.args?.color === "string") return p.args.color;
-  if (p.part === "crate") return PLASTIC.cardboard;
+  if (p.part === "crate" || p.part === "box") return PLASTIC.cardboard;
   if (p.part === "pallet" || p.part === "block") return PLASTIC.wood;
   if (p.part === "ball") return PLASTIC.white;
   return partLdraw(p).ids.length ? PLASTIC.lightGrey : PLASTIC.white;

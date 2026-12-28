@@ -271,6 +271,22 @@ export interface PushDef {
   first: number;
 }
 
+/** A robot that throws a ball towards +x, a box to throw it into, and somebody who brings the ball back. Needs `engine: "dynamic"`. */
+export interface ThrowsDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** The `ball`, loose scenery, by placement. The hand puts it back where it was built. */
+  ball: number;
+  /** The `box`, by placement, built at the first of the places. */
+  box: number;
+  /** The line (x) from which all distances are measured. */
+  zero: number;
+  /** Where the box can stand: its front, in mm from that line. After each hit it goes to the next one. */
+  places: { name: string; mm: number }[];
+  /** The motors that have to be out of the way before the hand comes, and between which angles they are. */
+  back: Record<string, [number, number]>;
+}
+
 /** Reels with pictures round them, each on its own motor. */
 export interface ReelsDef {
   /** The motors, from left to right. */
@@ -412,6 +428,8 @@ export interface Project {
   saddle?: SaddleDef;
   /** Things that stand loose on the robot, one part of each: the world remembers when they fall. */
   towers?: number[];
+  /** A ball that the robot throws, and a box to throw it into: the world remembers where each throw came down. */
+  throws?: ThrowsDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */

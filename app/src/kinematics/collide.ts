@@ -28,6 +28,14 @@ function bar(n: number, from = 0): Shape[] {
   return [box(v(from + len / 2, 0, 0), v(len / 2, H, H)), cyl(v(from, 0, 0), H, H), cyl(v(from + len, 0, 0), H, H)];
 }
 
+/** How thick the cardboard of a `box` is. */
+export const CARD = 0.3;
+/** The floor and the four walls of an open box, `x` by `y` by `z` outside, round its middle. */
+export function boxSides(a: Record<string, string | number>): { kind: "box"; c: THREE.Vector3; h: THREE.Vector3 }[] {
+  const x = +a.x / 2, y = +a.y / 2, z = +a.z / 2, t = CARD / 2, side = (c: THREE.Vector3, h: THREE.Vector3) => ({ kind: "box" as const, c, h });
+  return [side(v(0, t - y, 0), v(x, t, z)), ...[-1, 1].map(s => side(v(s * (x - t), t, 0), v(t, y - t, z))), ...[-1, 1].map(s => side(v(0, t, s * (z - t)), v(x - CARD, y - t, t)))];
+}
+
 /** Solid shapes of a part, in its own frame; `sub` picks a motor's housing or rotor. */
 export function shapesOf(p: Placement, sub?: string): Shape[] {
   const a = p.args ?? {};
@@ -62,6 +70,7 @@ export function shapesOf(p: Placement, sub?: string): Shape[] {
       // the middle of a big wheel is 1 hole thick, and its tyre is wider: what is no wider than the space in the tyre goes in as far as the middle
       return +a.d < 40 ? [cyl(v(0, 0, 0), r, h)] : [{ kind: "cyl", c: v(0, 0, 0), r, h, hollow: +a.d >= 80 ? 4.74 : 2.71 }, cyl(v(0, 0, 0), r - 0.5, 0.5)];
     }
+    case "box": return boxSides(a);
     case "ball": return [{ kind: "sphere", c: v(0, 0, 0), r: 19 / 16 }];
     case "hframe": return [box(v(0, 2, 0), v(1.45, H, H)), box(v(0, -2, 0), v(1.45, H, H)), box(v(0, 0, 0), v(H, 1.5, H))];
     case "qrack": {
