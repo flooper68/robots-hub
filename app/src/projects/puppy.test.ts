@@ -44,7 +44,7 @@ test("the world writes down each card once, when the program sees it, and forget
   w.hold(RED); w.tick(0.1); w.hold(null); look(); expect(w.cardsSeen).toEqual([]); // nobody looked
   w.hold(GREEN); look(); look(); w.hold(null); look(); w.hold(GREEN); look(); w.hold(RED); look();
   expect(w.cardsSeen.map(c => c.no)).toEqual([GREEN, GREEN, RED]); expect(w.cardsSeen[1].t).toBeGreaterThan(w.cardsSeen[0].t);
-  w.resetToStart(); expect(w.cardsSeen).toEqual([]);
+  w.resetToStart(); expect(w.cardsSeen).toEqual([]); w.hold(RED); look(); expect(w.cardsSeen.map(c => c.no)).toEqual([RED]); // also when it is the one that was there before
 });
 
 test("wagging: five times to both sides, and not further than the links allow", async () => {
@@ -63,14 +63,25 @@ test("cards held up by hand count in any order, and a wrong trick doesn't", asyn
   expect((await run(1, { swaps: [["range(3):\n        await runloop.until", "range(2):\n        await runloop.until"]] })).says).toBe("The puppy has seen 2 cards. It takes 3.");
 }, 60000);
 
+test("one card can follow the other without a gap, and the same one can come back at once", async () => {
+  const touching: [number, number, number][] = [[0.5, 3, GREEN], [3, 6, BLUE], [6, 9, RED]];
+  for (const k of [1, 3]) expect((await run(k, { hand: touching })).says).toBeUndefined();
+  const { w, says } = await run(1, { hand: [[0.5, 3, GREEN], [3.1, 6, GREEN], [6.1, 9, GREEN]] }); expect(says).toBeUndefined(); expect(w.cardsSeen).toHaveLength(3);
+}, 60000);
+test("turning round twice is not once", async () => {
+  expect((await run(1, { swaps: [["PAIR_1, 969", "PAIR_1, 1938"]], hand: [[0.5, 1, BLUE], [6, 6.5, GREEN], [9, 9.5, RED]] })).says).toBe("Card 1 was blue. The puppy should turn round once, and it turned further.");
+}, 60000);
+
 test("a walk with a wagging tail that ends at the red card", async () => {
   for (const hz of [15, 144]) expect((await run(2, { hz })).says).toBeUndefined();
+  for (const v of ["50", "100"]) expect((await run(2, { hz: 144, swaps: [["20, 200", `20, ${v}`], ["-20, 200", `-20, ${v}`]] })).says).toBeUndefined(); // a slow tail wags too
   expect((await run(2, { swaps: [["runloop.run(walk(), wag())", "runloop.run(walk())"]] })).says).toBe("The tail stood still while the puppy walked.");
 }, 60000);
 test("a walk that ends at the wrong card, too early or too late", async () => {
   expect((await run(2, { swaps: [["== color.RED", "== color.BLUE"]] })).says).toBe("It hasn't seen the red card yet.");
   expect((await run(2, { hand: [[0.5, 2, RED]] })).says).toContain("Hold it up later");
   expect((await run(2, { swaps: [["until(red_card)\n", "until(red_card)\n    await runloop.sleep_ms(1000)\n"]] })).says).toContain("further after the red card");
+  expect((await run(2, { swaps: [["until(red_card)\n", "until(red_card)\n    await motor_pair.move_for_degrees(motor_pair.PAIR_1, -400, 0)\n"]] })).says).toContain("back after the red card");
 }, 60000);
 
 test("it remembers the cards and does the tricks afterwards, the same one twice too", async () => {
