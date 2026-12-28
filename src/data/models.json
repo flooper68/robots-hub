@@ -171,6 +171,16 @@
    "motors": 1
   },
   {
+   "id": "deskclock",
+   "name": "One-motor clock",
+   "about": "One motor turns both hands, and gears make the short one almost twelve times slower. The program sets it, keeps its time and strikes the hours.",
+   "level": "Intermediate",
+   "time": "about 60 min",
+   "parts": 98,
+   "steps": 12,
+   "motors": 1
+  },
+  {
    "id": "forklift",
    "name": "Forklift",
    "about": "Finds a box with its distance sensor, slides its forks under the pallet, lifts it and carries it away.",

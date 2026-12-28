@@ -10,7 +10,7 @@ import { placementMatrix, type Mechanism } from "./assemble";
  *
  * Tooth positions come from the models (scripts/tooth-phase.mjs): every gear has
  * a tooth tip at angle 0 of its own frame; the rack's tips are at y = 0.2 + 0.4 k (the short rack's at 0.4 k).
- * Sets `args.phase` (radians) on each gear placement.
+ * Sets `args.phase` (radians) on each gear placement, and on a turntable whose toothed half stands at an angle to the other half.
  */
 const tip0 = (n: number) => (n === 7 ? 0 : 0.2);
 const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
@@ -70,9 +70,10 @@ const rackOf = (p: Placement): Rack => {
  * The same for real parts. A gear's teeth and its cross hole are one piece, so it can't be turned on its axle:
  * the axle has to turn, with everything locked to it. Each group that is free to turn about its gear's axle is
  * turned by what it takes for the teeth to fit, a few degrees at most. A group that is held some other way (a
- * crank with a rod on it) stays where it is, and the others fit to it.
+ * crank with a rod on it) stays where it is, and the others fit to it. So does a turntable, unless `upright`
+ * names other parts, by index, that have to stay: a clock's long hand. Then the toothed half turns instead.
  */
-export function fitGears(placements: Placement[], mech: Mechanism) {
+export function fitGears(placements: Placement[], mech: Mechanism, upright: number[] = []) {
   const gears = placements.flatMap((p, i) => (toothed(p) && !p.prop ? [{ ...gearOf(p), b: mech.bodyOf.get(`${i}:${p.part === "gear" ? "main" : "top"}`) ?? -1 }] : []));
   if (!gears.length) return;
   const racks = placements.filter(p => p.part === "rack" && !p.prop).map(rackOf);
@@ -83,7 +84,8 @@ export function fitGears(placements: Placement[], mech: Mechanism) {
   /** By body: how far it is turned, about the axis of its first gear. */
   const turned = new Map<number, { a: number; A: THREE.Vector3; P: THREE.Vector3 }>(), of = (g: (typeof gears)[number]) => { const t = turned.get(g.b); return t && t.a * Math.sign(t.A.dot(g.A)); };
   const set = (g: (typeof gears)[number], a: number) => { const s = mod(a + g.t / 2, g.t) - g.t / 2; turned.set(g.b, { a: Math.abs(s) < 1e-6 ? 0 : s, A: g.A, P: g.P }); };
-  for (const g of gears) if (g.p.part === "turntable" || !turns(g)) set(g, 0);
+  const stay = new Set([...mech.members].filter(([, of]) => upright.some(i => of.includes(i))).map(([b]) => b));
+  for (const g of gears) if (stay.has(g.b) || !turns(g) || (g.p.part === "turntable" && !stay.size)) set(g, 0);
   for (const g of gears) for (const rk of racks) if (!turned.has(g.b)) { const a = fitRack(g, rk); if (a !== null) set(g, a); }
   const motor = new Set(mech.joints.filter(j => j.type === "motor").map(j => j.child));
   for (;;) {
@@ -99,7 +101,8 @@ export function fitGears(placements: Placement[], mech: Mechanism) {
     const q = new THREE.Quaternion().setFromAxisAngle(A, a);
     for (const i of new Set(mech.members.get(b) ?? [])) {
       const p = placements[i];
-      if (p.part.startsWith("motor") || p.part === "turntable") continue; // only its rotor turns
+      if (p.part === "turntable") p.args = { ...p.args, phase: a * Math.sign(A.dot(gearOf(p).A)) }; // only its toothed half turns
+      if (p.part.startsWith("motor") || p.part === "turntable") continue; // and only the motor's rotor
       const e = new THREE.Euler().setFromQuaternion(q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]))))), at = new THREE.Vector3(...p.pos).sub(P).applyQuaternion(q).add(P);
       p.rot = [e.x, e.y, e.z]; p.pos = [at.x, at.y, at.z].map(x => Math.round(x * 1e6) / 1e6) as Placement["pos"];
     }
@@ -110,7 +113,7 @@ export function fitGears(placements: Placement[], mech: Mechanism) {
 export function phaseGears(placements: Placement[]) {
   const gears = placements.filter(toothed).map(gearOf), racks = placements.filter(p => p.part === "rack").map(rackOf), phase = new Map<G, number>();
   // turntables stay as they are, and gears on a rack come next: the rack doesn't turn, so it sets the gear
-  for (const g of gears) if (g.p.part === "turntable") phase.set(g, 0);
+  for (const g of gears) if (g.p.part === "turntable") phase.set(g, +(g.p.args?.phase ?? 0));
   for (const g of gears) for (const rk of racks) { const a = fitRack(g, rk); if (a !== null) phase.set(g, a); }
   // then gear to gear, outward from the ones already set
   for (let pass = 0; pass < gears.length + 1; pass++) {

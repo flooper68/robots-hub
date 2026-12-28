@@ -232,9 +232,11 @@ export class Build {
     });
   }
 
+  /** Parts that keep their exact angle when the gears are fitted: the others turn a little instead. */
+  protected upright: number[] = [];
   /** Turn the axles so that the gears' teeth fit into each other. */
   protected mesh() {
-    if (this.P.some(p => p.part === "gear")) { fitGears(this.P, assemble(this.P, p => SPECS[p.part]?.(p.args ?? {}), () => true)); phaseGears(this.P); }
+    if (this.P.some(p => p.part === "gear")) { fitGears(this.P, assemble(this.P, p => SPECS[p.part]?.(p.args ?? {}), () => true), this.upright); phaseGears(this.P); }
   }
 
   /** Number the build: each main part starts a step, and the pins and axles after it join that step. */

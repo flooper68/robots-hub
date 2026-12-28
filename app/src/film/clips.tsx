@@ -51,6 +51,10 @@ const luck = (k: number, seed: number) => PROJECTS.find(p => p.id === "fruits")!
 const dance = (k: number) => PROJECTS.find(p => p.id === "dancer")!.programs[k].code;
 /** The trombone's first program, and as soon as the song is over the glide, all in one run. */
 const slides = () => { const [five, glide] = PROJECTS.find(p => p.id === "trombone")!.programs.map(p => p.code); return five.replace("\nrunloop.run(main())\n", "    light_matrix.clear()\n" + glide.slice(glide.indexOf("    quiet = 0"))); };
+/** The desk clock from straight in front, so that its hands can be read. */
+const FACE: Look = { zoom: 1.14, hole: [0, 0.6, 0], az: -6, el: 5, over: 0 };
+/** The desk clock goes one hour on and strikes. */
+const oneHour = () => PROJECTS.find(p => p.id === "deskclock")!.programs[2].code.replace("range(3)", "range(1)").replace("360, 200)", "360, 170)");
 /** One of the xylophone's programs. */
 const bells = (k: number) => PROJECTS.find(p => p.id === "xylophone")!.programs[k].code;
 /** The bull's stopwatch program this wild, with the same luck in every film. */
@@ -346,6 +350,12 @@ runloop.run(main())
     { s: 4.9, text: "… and it plays another tune · faster", acts: [run(disc(0, 260), 0)] },
     { s: 5.1, text: "The arm swings to the inner ring", acts: [run(disc(2, 390).replace(/    await play\(OUTER, 16\)\n/g, "").replace("    await play(INNER, 8)\n", "").replace("ARM, ring, 100", "ARM, ring, 25"), 0.8), then(2.1, "That ring has a tune of its own")] },
   ], at(1.25, [1.4, 4, 0]), 5, undefined, " + 21 bricks"),
+  robot("deskclock", [
+    { s: 5.6, text: "One motor turns both hands", label: { tag: "motorL@4", hole: [-5, 0, 0], text: "Motor", by: [300, -30] }, acts: [{ readouts: true }, run(oneHour(), 0.5), { wait: 2.7, unlabel: true }, then(2.95, "At four o’clock it beeps four times")] },
+    { s: 3.2, text: "Behind the hands, gears slow the turn down", label: [{ tag: "gear@4", hole: [0, 0, 0.5], text: "As fast as the motor", by: [-270, -120] }, { tag: "gear@5#4", hole: [0, 0, 0.5], text: "Nearly 4 times slower", by: [250, 40] }], acts: [{ readouts: false }, again, { step: 5 }, { look: { hole: [1.5, 0.8, 0], zoom: 1.9, az: -2, el: 0, over: 0 } }, steady(600, 3.1, 0.1)] },
+    { s: 3.2, text: "The short hand is nearly 12 times slower", acts: [again, { readouts: true }, { step: 12 }, { look: FACE }, steady(360, 2.7, 0.2)] },
+    { s: 3.3, text: "From 3:00 to 1:20, backwards is shorter", acts: [again, run(PROJECTS.find(p => p.id === "deskclock")!.programs[0].code.replace("500", "400"), 0.4)] },
+  ], FACE, 4.6, w => [{ k: "The clock shows", v: PROJECTS.find(p => p.id === "deskclock")!.readouts!(w)[0].value, c: "ink" }]),
   robot("trombone", [
     { s: 12.3, text: "The slide picks the note", label: [{ tag: "beam@5#1", hole: [10, 0, 0], text: "Slide", by: [40, 120] }, { tag: "distance@1", hole: [0, 0, 0], text: "Distance sensor", by: [-60, 170] }], acts: [{ readouts: true }, run(slides(), 0), { wait: 3.6, unlabel: true }, then(3.7, "Press the mouthpiece, and it sounds"), then(6, "The first line of “Old MacDonald”"), then(8.4, "Now it glides, like a real trombone")] },
   ], at(1.1, [2, 0, 0]), 3.1),
