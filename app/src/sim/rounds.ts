@@ -4,20 +4,22 @@ import type { Dynamics } from "./dynamics";
 
 /** Seconds the hand takes to carry a ball, and how high above the tray it lets go of it, in holes. */
 const CARRY = 0.9, ABOVE = 0.4;
-/** Nearer to the middle of the tray than this, in holes, a small step sideways would look like a large part of a round. */
-const NEAR = 1;
+/** Nearer to the middle of the tray than this, in holes, it can't be said on which side of it a ball is. */
+const NEAR = 0.05;
 /** So far below the tray's middle, in holes, a ball is no longer on it. */
 const BELOW = 3;
+/** So far from the tray's middle, in holes, a ball is no longer on it either: even the corners of a base plate are nearer. A tipped tray is higher on one side, so a ball on the table can be above its plane. */
+const BESIDE = 12;
 /** Holes from ball to ball when several lie on the tray at the start. */
 const APART = 2.6;
-/** So much of a round may be missing: a ball doesn't come to rest exactly where it began. */
-const SHORT = 0.2;
+/** So much of a round may be missing: a ball doesn't come to rest exactly where it began, above all behind another ball. */
+const SHORT = 0.3;
 
 /** What one ball has done since the start. */
 export interface Lap {
   /** How many rounds it has made about the middle of the tray, against the clock seen from above: 1.5 is one and a half. Going back makes it less. */
   turns: number;
-  /** When each round was full for the first time, in the hub's seconds. A fifth of a round may be missing. */
+  /** When each round was full for the first time, in the hub's seconds. Three tenths of a round may be missing. */
   at: number[];
   /** Since when it has been on the tray, in the hub's seconds: 0 from the start, null when it isn't there. */
   since: number | null;
@@ -58,8 +60,8 @@ export class Rounds {
       const lap = this.laps[k];
       if (lap.since === null || lap.fell) return;
       const p = dyn.propAt(i).applyMatrix4(back).sub(this.middle);
-      if (p.y < -BELOW) { lap.fell = true; return; }
-      if (Math.hypot(p.x, p.z) < NEAR) { this.was[k] = null; return; }
+      if (p.y < -BELOW || p.length() > BESIDE) { lap.fell = true; return; }
+      if (Math.hypot(p.x, p.z) < NEAR) return;
       const angle = Math.atan2(-p.z, p.x) / (2 * Math.PI), last = this.was[k];
       if (last !== null) { const by = angle - last; lap.turns += by - Math.round(by); while (lap.turns >= lap.at.length + 1 - SHORT) lap.at.push(t); }
       this.was[k] = angle;
@@ -68,7 +70,7 @@ export class Rounds {
       const k = this.laps.findIndex((lap, k) => (lap.since !== null) !== k < this.count);
       if (k < 0) return;
       const on = k < this.count;
-      if (!on) this.laps[k] = fresh(k); // the hand has it
+      if (!on) { this.laps[k] = fresh(k); this.was[k] = null; } // the hand has it
       this.hand = { ball: k, from: dyn.propAt(balls[k]), to: on ? null : this.built[k], gone: 0 };
     }
     // up first, then over, then down. The tray may tip meanwhile, so the place above its middle moves

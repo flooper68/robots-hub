@@ -32,7 +32,7 @@ const run = async (k: number, { balls = 1, swaps = [], hz = 30, buttons = [], li
   for (const [a, b] of swaps) { expect(code).toContain(a); code = code.replace(a, b); }
   const r = await runHeadless(w, code, () => "", limit);
   expect(r.error).toBeUndefined();
-  return { w, finished: r.finished, seconds: r.seconds, says: robot.programs[k].check?.(w, model) };
+  return { w, printed: r.printed, finished: r.finished, seconds: r.seconds, says: robot.programs[k].check?.(w, model) };
 };
 
 test("the tray is level at the motor's zero, and tips with it", () => {
@@ -70,8 +70,14 @@ test("the third program finds a shorter wait, and it is the shortest that works"
     const { w, says, finished } = await run(2, { balls, hz }); expect(says).toBeUndefined(); expect(finished).toBe(true);
     expect(Number(w.hub.matrix)).toBeGreaterThanOrEqual(3); expect(Number(w.hub.matrix)).toBeLessThanOrEqual(7);
   }
-  const slow = await run(2, { swaps: [["wait = wait - 100", "wait = wait - 0"], ["while in_time and wait > 200:", "for n in range(3):"], ["wait = wait + 100", "wait = wait + 0"]] });
+  const slow = await run(2, { swaps: [["wait = wait - 100", "wait = 1000"], ["while in_time and wait > 200:", "for n in range(3):"]] });
   expect(slow.says).toStartWith("The last five rounds took 13.");
+}, 60000);
+
+test("at a small tilt the third program says that its longest wait is too short", async () => {
+  // at a small tilt even the first wait is too short, and the program doesn't print a result it hasn't tried
+  const gentle = await run(2, { swaps: [["TILT = 8", "TILT = 3"]] });
+  expect(gentle.printed).toEqual(["One second is too short. Make TILT larger."]); expect(gentle.says).toEndWith("or tip the tray further.");
 }, 60000);
 
 test("the last program counts on until somebody stops it", async () => {
@@ -82,6 +88,18 @@ test("the last program counts on until somebody stops it", async () => {
 test("the buttons don't spoil a program that runs: a ball that came later has nothing to reach", async () => {
   for (const buttons of [[[0.4, 2]], [[1.6, 2], [2, 1], [4.4, 2]], [[2.7, 2], [6, 1]]] as [number, number][][]) expect((await run(0, { buttons })).says).toBeUndefined();
   const { w, says } = await run(0, { balls: 2, buttons: [[3, 1]] }); expect(says).toBeUndefined(); expect(w.rounds!.laps[1].since).toBeNull(); expect(place(w, SPARE).x).toBeCloseTo(P[SPARE].pos[0], 0);
+}, 60000);
+
+test("a round counts wherever the ball passes, and rocking to and fro counts as none", async () => {
+  // the second ball comes in the way just then, and the first one passes close to the middle of the tray
+  expect((await run(0, { buttons: [[6.5, 2]], hz: 30 })).says).toBeUndefined();
+  const rock = await run(0, { swaps: [["TILT = 8", "TILT = 5"], ["WAIT = 700", "WAIT = 300"], ["range(5)", "range(30)"]], hz: 60 });
+  expect(Math.abs(rock.w.rounds!.laps[0].turns)).toBeLessThan(0.5); expect(rock.says).toStartWith("The ball made no whole round, not 5.");
+}, 60000);
+
+test("a tray that turns right over throws the ball off, and the message says so", async () => {
+  const { w, says } = await run(0, { swaps: [["for n in range(5):", "motor.run(port.A, 100)\n    await runloop.sleep_ms(3000)\n    for n in range(0):"]] });
+  expect(w.rounds!.laps[0].fell).toBe(true); expect(says).toStartWith("The ball fell off the tray.");
 }, 60000);
 
 test("the messages say what went wrong", async () => {
@@ -95,8 +113,8 @@ test("the messages say what went wrong", async () => {
   laps[1].fell = true; expect(robot.programs[0].check!(w, model)).toStartWith("The second ball fell off the tray.");
 }, 60000);
 
-test("a gentle tilt takes longer, and the sensors wait for it", async () => {
-  const [fast, slow] = [await run(1), await run(1, { swaps: [["TILT = 8", "TILT = 3"]] })];
+test("a gentle tilt takes longer, and the sensors wait for it, also with two balls", async () => {
+  const [fast, slow] = [await run(1), await run(1, { balls: 2, hz: 60, swaps: [["TILT = 8", "TILT = 3"]] })];
   expect(slow.says).toBeUndefined(); expect(slow.seconds).toBeGreaterThan(fast.seconds * 1.2);
 }, 60000);
 

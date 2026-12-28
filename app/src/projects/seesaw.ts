@@ -166,7 +166,7 @@ runloop.run(main())
       check: w => round(w, 5),
     },
     {
-      title: "As soon as it is there", goal: "The ball makes ten rounds, and each colour sensor tells the hub when to tip the tray.",
+      title: "As soon as it is there", goal: "The ball goes round ten times.",
       desc: "Nobody has to guess how long the ball rolls. The sensor at the lower end looks into the corner, and as soon as it sees something white, the tray tips the other way. Make TILT smaller, down to 3. The ball rolls more slowly, and the tray waits longer by itself. Then lay the second ball on the tray.",
       ideas: ["sensor", "while", "function"],
       uses: [{ sig: "color_sensor.color(eye)", desc: "the colour in front of the sensor on this port. The balls are white" }, { sig: "while color_sensor.color(eye) != color.WHITE:", desc: "waits for as long as the sensor doesn't see a ball" }],
@@ -191,8 +191,8 @@ runloop.run(main())
       check: w => round(w, 10),
     },
     {
-      title: "Find the shortest wait", goal: "The tray begins with long waits and makes them shorter by itself. The last five rounds take less than 12 seconds.",
-      desc: "Here the hub does an experiment. It waits for a second and looks whether the ball has arrived. If it has, the next wait is a little shorter. As soon as the ball is late, the hub goes one step back and stays there. The lights show the wait in tenths of a second. Change TILT and find out which angle needs the shortest wait.",
+      title: "Find the shortest wait", goal: "The ball goes round at least six times, and the last five rounds take less than 12 seconds.",
+      desc: "Here the hub does an experiment. It waits for a second and looks whether the ball has arrived. If it has, the next wait is a little shorter. As soon as the ball is late, the hub goes one step back and stays there. It tries no wait shorter than 200 milliseconds. The lights show the wait in tenths of a second. Change TILT and find out which angle needs the shortest wait.",
       ideas: ["sensor", "while", "variable"],
       uses: [{ sig: "return color_sensor.color(eye) == color.WHITE", desc: "gives back True when the ball is there, and False when it is late" }, { sig: "wait = wait - 100", desc: "makes the wait 100 milliseconds shorter" }],
       code: `from hub import light_matrix, port
@@ -207,18 +207,21 @@ async def tip(angle, eye, wait):      # True if the ball is there
     return color_sensor.color(eye) == color.WHITE
 
 async def main():
-    wait = 1000
+    wait = 1100
     in_time = True
     while in_time and wait > 200:
+        wait = wait - 100
         light_matrix.write(str(wait // 100))
         right = await tip(TILT, port.C, wait)
         left = await tip(-TILT, port.E, wait)
         in_time = right and left
-        if in_time:
-            wait = wait - 100
-    wait = wait + 100
+    if not in_time:
+        wait = wait + 100
     light_matrix.write(str(wait // 100))
-    print("The shortest wait is", wait)
+    if wait > 1000:
+        print("One second is too short. Make TILT larger.")
+    else:
+        print("The shortest wait is", wait)
     for n in range(5):
         await tip(TILT, port.C, wait)
         await tip(-TILT, port.E, wait)
@@ -229,7 +232,7 @@ runloop.run(main())
       check: w => {
         const bad = round(w, 6); if (bad) return bad;
         const s = last(w, 5);
-        return s < 12 ? undefined : `The last five rounds took ${(Math.ceil(s * 10) / 10).toFixed(1)} seconds. Make the waits shorter for as long as the ball still arrives in time.`;
+        return s < 12 ? undefined : `The last five rounds took ${(Math.ceil(s * 10) / 10).toFixed(1)} seconds. Make the waits shorter for as long as the ball still arrives in time, or tip the tray further.`;
       },
     },
     {

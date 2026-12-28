@@ -24,10 +24,10 @@ test("rounds against the clock count up, and going back takes them off again", (
   const back = make(); back.round(0, -2); expect(back.r.laps[0].turns).toBeCloseTo(-2, 5); expect(back.r.laps[0].at).toEqual([]);
 });
 
-test("a round is full when at most a fifth of it is missing, at that moment, and only once", () => {
-  const { r, round, time } = make(); round(0, 0.79, { steps: 100 }); expect(r.laps[0].at).toEqual([]);
-  round(0, 0.02, { steps: 100, from: 0.79 }); expect(r.laps[0].at).toHaveLength(1); expect(r.laps[0].at[0]).toBeGreaterThan(time() - 0.05); expect(r.laps[0].at[0]).toBeLessThanOrEqual(time());
-  round(0, -0.3, { steps: 100, from: 0.81 }); round(0, 0.3, { steps: 100, from: 0.51 }); expect(r.laps[0].at).toHaveLength(1);
+test("a round is full when at most three tenths of it are missing, at that moment, and only once", () => {
+  const { r, round, time } = make(); round(0, 0.69, { steps: 100 }); expect(r.laps[0].at).toEqual([]);
+  round(0, 0.02, { steps: 100, from: 0.69 }); expect(r.laps[0].at).toHaveLength(1); expect(r.laps[0].at[0]).toBeGreaterThan(time() - 0.05); expect(r.laps[0].at[0]).toBeLessThanOrEqual(time());
+  round(0, -0.3, { steps: 100, from: 0.71 }); round(0, 0.3, { steps: 100, from: 0.41 }); expect(r.laps[0].at).toHaveLength(1);
 });
 
 test("the tray's own movement is no round, and rounds on a tipped tray count as on a level one", () => {
@@ -37,8 +37,25 @@ test("the tray's own movement is no round, and rounds on a tipped tray count as 
   const tipped = make(); tipped.round(0, 3, { tray: new Matrix4().makeRotationZ(0.3) }); expect(tipped.r.laps[0].turns).toBeCloseTo(3, 5);
 });
 
-test("a ball that shakes in the very middle makes no rounds", () => {
-  const { r, round } = make(); round(0, 5, { far: 0.5 }); expect(r.laps[0].turns).toBe(0);
+test("a ball that passes close to the middle goes round it, and one that rocks to and fro on one side doesn't", () => {
+  // along a narrow loop, 0.3 holes in front of the middle on the way there and as far behind it on the way back
+  for (const steps of [9, 40]) {
+    const { r, at, step } = make(), go = (from: number, to: number, z: number) => { for (let n = 0; n <= steps; n++) { at[0].set(MIDDLE.x + from + ((to - from) * n) / steps, 10, MIDDLE.z + z); step(1 / 60); } };
+    for (let k = 0; k < 4; k++) { go(-5, 5, 0.3); go(5, -5, -0.3); }
+    expect(r.laps[0].turns).toBeGreaterThan(3.9); expect(r.laps[0].turns).toBeLessThan(4.1); expect(r.laps[0].at).toHaveLength(4);
+    const same = make(), rock = (from: number, to: number, z: number) => { for (let n = 0; n <= steps; n++) { same.at[0].set(MIDDLE.x + from + ((to - from) * n) / steps, 10, MIDDLE.z + z); same.step(1 / 60); } };
+    for (let k = 0; k < 4; k++) { rock(-5, 5, 0.3); rock(5, -5, 0.4); }
+    expect(Math.abs(same.r.laps[0].turns)).toBeLessThan(0.1); expect(same.r.laps[0].at).toEqual([]);
+  }
+});
+
+test("exactly in the middle a ball is on neither side", () => {
+  const { r, round } = make(); round(0, 5, { far: 0.04 }); expect(r.laps[0].turns).toBe(0);
+});
+
+test("a ball on the table beside a tipped tray has fallen off, though it is above the tray's plane", () => {
+  const tray = new Matrix4().makeRotationZ(-1), on = (x: number) => { const { r, at, step } = make(); at[0].set(MIDDLE.x + x, 10, MIDDLE.z); step(0.1, tray); return r.laps[0].fell; };
+  expect(on(30)).toBe(true); expect(on(3)).toBe(false);
 });
 
 test("a ball below the tray has fallen off, and its rounds stay as they were", () => {
