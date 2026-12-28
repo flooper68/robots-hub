@@ -64,7 +64,7 @@ test("the short legs take the longest", async () => {
 test("too fast, not stopping and not starting are told apart", async () => {
   expect((await run(0, ONE, [["SPEED = 300", "SPEED = 1000"]], { longest: 8 })).says).toBeDefined();
   expect((await run(0, FEET, [["not force_sensor.pressed(port.C)", "True"]], { longest: 10 })).says).toBe("At the wall its legs went on turning.");
-  expect((await run(0, LONG, [["not force_sensor.pressed(port.C)", "False"]], { longest: 8 })).says).toContain("hasn't touched the wall");
+  expect((await run(0, LONG, [["not force_sensor.pressed(port.C)", "False"]], { longest: 8 })).says).toContain("hasn't come to the wall along the track");
 }, 60000);
 
 test("the lights show the time that it took", async () => {
@@ -100,7 +100,7 @@ test("a second run starts with a new clock", async () => {
   for (const again of [() => w.resetToBuilt(), () => w.resetToStart()]) {
     w.track!.left = 1; w.track!.done = 2; again(); expect(w.track!.time).toBeNull();
   }
-  await runHeadless(w, code, () => "", 5); expect(w.track!.time).toBeNull(); expect(robot.programs[0].check!(w, model)).toContain("hasn't touched the wall");
+  await runHeadless(w, code, () => "", 5); expect(w.track!.time).toBeNull(); expect(robot.programs[0].check!(w, model)).toContain("hasn't come to the wall along the track");
 }, 60000);
 
 test("a hopper on its back hasn't done it", async () => {
@@ -115,4 +115,10 @@ test("each limit counts from both sides", async () => {
   for (const [part, says] of [[0.45, "At the end its nose is only 4"], [0.55, undefined]] as const) {
     const r = await run(2, FEET, [["-turned", `round(-turned * ${part})`]]); if (says) expect(r.says).toContain(says); else expect(r.says).toBeUndefined();
   }
+}, 60000);
+
+test("one-sided legs that turn too fast go past beside the wall, and that isn't the goal", async () => {
+  const { w, says, time } = await run(0, ONE, [["import force_sensor", "import motor, force_sensor"], ["SPEED = 300", "SPEED = 800"], ["not force_sensor.pressed(port.C)", "motor.relative_position(port.B) < 3150"], ["async def main():\n", "async def main():\n    motor.reset_relative_position(port.B, 0)\n"]]);
+  expect(w.bodyMatrix(w.mech.root).elements[12] * 8).toBeGreaterThan(1010); // further than the wall lets it come
+  expect(says).toContain("hasn't come to the wall along the track"); expect(time).toBeNull();
 }, 60000);

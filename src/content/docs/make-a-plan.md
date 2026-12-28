@@ -68,7 +68,7 @@ Plans are saved in this browser as you work, in its local storage. Nothing is se
 ## What it can't do
 
 - It doesn't draw cables for new motors. In a copied robot the cables stay where they were, even if you move the motor.
-- A copy leaves out scenery, such as the forklift's pallet and the rover's box, and keeps only the robot's first program. Plans have no gravity or contact, so a copy of the walker moves its legs but doesn't walk.
+- A copy leaves out scenery, such as the forklift's pallet and the rover's box, and keeps only the robot's first program. Where a robot has a choice, as with the hopper's legs, the copy has the first kind. Plans have no gravity or contact, so a copy of the walker moves its legs but doesn't walk.
 - Only parts whose connectors the simulator knows are on the list.
 - The checks are about how parts connect. [The simulator doesn't tell you everything](/docs/limits/).
 

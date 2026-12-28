@@ -37,7 +37,7 @@ const pose = (w: World) => { const e = w.bodyMatrix(w.mech.root).elements; retur
 /** How far the legs have turned forwards at a moment, both together, in degrees. */
 const turned = (at: number[]) => (at[1] - at[0]) / 2;
 /** On its way to the wall: what is still missing. */
-const race = (w: World) => (w.track!.done === null ? "Its nose hasn't touched the wall yet." : undefined);
+const race = (w: World) => (w.track!.done === null ? "It hasn't come to the wall along the track yet." : undefined);
 const fell = (w: World) => (pose(w).up < 0.7 ? "The hopper has fallen over." : undefined);
 /** How far the legs went on turning forwards after the nose was at the wall. */
 const pushed = (w: World) => { const s = w.trail!.stands, from = turned(w.trail!.when(w.track!.done!)); return Math.max(...s.filter(x => x.t >= w.track!.done!).map(x => turned(x.at)), from) - from; };
