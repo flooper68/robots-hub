@@ -5,6 +5,7 @@ import type { Act } from "./types";
 export function hands(world: World, a: Act) {
   if (a.push !== undefined) world.pusher?.push(a.push);
   if (a.thing !== undefined) world.things?.want(a.thing < 0 ? null : a.thing);
+  if (a.balls !== undefined) world.rounds?.want(a.balls);
   if (a.finger !== undefined) world.finger?.want(a.finger < 0 ? null : a.finger);
   a.dial?.forEach(n => world.dial?.to(n));
   if (a.lay) world.tiles?.lay(...a.lay);

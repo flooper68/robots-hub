@@ -370,7 +370,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
                 <LookContext.Provider key={`${x.i}:${x.sub}`} value={lookOf(x.i)}>
                   {project.placements[x.i].args?.to ? <LiveCable p={project.placements[x.i]} index={x.i} world={world} cables={cables} /> : <Placed p={project.placements[x.i]} index={x.i} sub={x.sub} />}
                   {/* what is stuck to a part looks like it and is pointed at with it. It isn't measured: a part of a robot is, paper isn't */}
-                  {!x.sub && [...stuck].filter(([, on]) => on === x.i).map(([k]) => <group key={k} userData={{ stuck: true }}>{project.tiles?.at.includes(k) ? <LaidTile world={world} p={project.placements[k]} index={k} as={x.i} /> : <Placed p={project.placements[k]} index={x.i} />}</group>)}
+                  {!x.sub && [...stuck].filter(([k, on]) => on === x.i && project.placements[k].step <= step).map(([k]) => <group key={k} userData={{ stuck: true }}>{project.tiles?.at.includes(k) ? <LaidTile world={world} p={project.placements[k]} index={k} as={x.i} /> : <Placed p={project.placements[k]} index={x.i} />}</group>)}
                 </LookContext.Provider>
               ));
               const drop = isCur && !options.newSteps && s === step;

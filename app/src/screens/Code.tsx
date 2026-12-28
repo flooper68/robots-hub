@@ -395,6 +395,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.throws && <BoxButtons world={world} throws={project.throws} />}
               {project.dial && <DialButtons world={world} dial={project.dial} />}
               {project.finger && <FingerButtons world={world} finger={project.finger} />}
+              {project.rounds && <BallButtons world={world} rounds={project.rounds} />}
               {project.hold && <HoldButtons world={world} hold={project.hold} />}
               {project.push && <PushButtons world={world} push={project.push} />}
             </div>
@@ -666,6 +667,18 @@ function FingerButtons({ world, finger }: { world: World; finger: NonNullable<Pr
       <span>{finger.ask}</span>
       {finger.list.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.finger?.want(k)}><i style={{ background: c.color }} />{c.name}</button>)}
       <button aria-pressed={now === null} onClick={() => world.finger?.want(null)}>Let go</button>
+    </div>
+  );
+}
+
+/** Choose how many balls go round on the tray. */
+function BallButtons({ world, rounds }: { world: World; rounds: NonNullable<Project["rounds"]> }) {
+  const [now, setNow] = useState(1);
+  useEffect(() => { const t = setInterval(() => setNow(world.rounds?.count ?? 1), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label={rounds.ask}>
+      <span>{rounds.ask}</span>
+      {rounds.names.map((name, k) => <button key={name} aria-pressed={now === k + 1} onClick={() => world.rounds?.want(k + 1)}>{name}</button>)}
     </div>
   );
 }

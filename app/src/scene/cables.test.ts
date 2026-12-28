@@ -8,6 +8,7 @@ import dancer from "../projects/dancer";
 import helpinghand from "../projects/helpinghand";
 import { alongCable, bendCable, cableLength } from "../projects/route";
 import type { Project, V3 } from "../projects/types";
+import seesaw from "../projects/seesaw";
 import xylophone from "../projects/xylophone";
 import { World } from "../sim/World";
 import { ModelView } from "./ModelView";
@@ -26,13 +27,14 @@ const view = () => {
   const g = globalThis as Record<string, unknown>;
   g.IS_REACT_ACT_ENVIRONMENT = true; g.matchMedia ??= () => ({ matches: true });
   const fetched = globalThis.fetch; g.fetch = () => new Promise(() => {}); // the shapes of the bricks are files of the site: here they never come
-  const shapes = new Set<THREE.BufferGeometry>(), drawn: THREE.Vector3[][] = [];
+  const shapes = new Set<THREE.BufferGeometry>(), drawn: THREE.Vector3[][] = [], stuck = { count: 0 };
   // draws nothing, but notes which cables it would have to draw, and where they begin
   const gl = {
     shadowMap: {}, xr: { addEventListener() {}, removeEventListener() {} }, setPixelRatio() {}, setSize() {},
     render(scene: THREE.Scene) {
-      drawn.length = 0;
+      drawn.length = 0; stuck.count = 0;
       scene.traverse(o => {
+        if (o.userData.stuck) stuck.count++;
         const m = o as THREE.Mesh; if (!m.isMesh || m.geometry.type !== "TubeGeometry" || m.parent!.children.length !== 3) return;
         drawn.push((((m.geometry as THREE.TubeGeometry).parameters.path) as THREE.CatmullRomCurve3).points);
         if (!shapes.has(m.geometry)) { const shape = m.geometry; shapes.add(shape); shape.addEventListener("dispose", () => shapes.delete(shape)); }
@@ -48,7 +50,7 @@ const view = () => {
     await act(async () => { advance(t += 1 / 60); });
     return Math.max(...laid(w, kept).map(line => Math.min(...drawn.map(d => (d.length === line.length ? Math.max(...d.map((q, i) => q.distanceTo(line[i]))) : Infinity)))));
   };
-  return { show, off, shapes, drawn, end: () => { g.fetch = fetched; } };
+  return { show, off, shapes, drawn, stuck, end: () => { g.fetch = fetched; } };
 };
 
 test("a cable is drawn at its motor in the same frame in which the motor moves, and old shapes are thrown away", async () => {
@@ -70,6 +72,13 @@ test("the 3D view winds a cable only where it gives, and keeps it on its side pa
   expect(await off(w, kept)).toBeLessThan(0.03); expect(drawn).toHaveLength(3);
   for (const a of [60, 120, 170, 180, 190, 210, 190, 120, 60]) { w.setMotor("A", a); w.tick(0); expect(await off(w, kept)).toBeLessThan(0.03); }
   await show(null); end();
+});
+
+test("what is stuck to a part shows on the building page from its own step, not from that of the part", async () => {
+  const { show, off, stuck, end } = view(), paper = seesaw.placements.find(p => p.args?.shape === "sheet")!, tray = seesaw.placements[seesaw.rounds!.tray];
+  expect(paper.step).toBeGreaterThan(tray.step);
+  for (const [step, there] of [[tray.step, 0], [paper.step - 1, 0], [paper.step, 1], [seesaw.steps.length - 1, 1]]) { const w = new World(seesaw, step, {}); await show(w); await off(w); expect([step, stuck.count]).toEqual([step, there]); await show(null); }
+  end();
 });
 
 const REST: V3[] = [[3, 9, 0], [3, 8, 0], [3, 6, 0], [3, 4, 0], [5, 3, 0], [6, 3, 0], [7, 3, 0]], still = new THREE.Matrix4();

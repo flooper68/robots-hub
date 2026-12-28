@@ -291,6 +291,18 @@ export interface ThrowsDef {
   push?: string;
 }
 
+/** Balls that go round on a tray that tips, and somebody who puts more of them on it. Needs `engine: "dynamic"`. */
+export interface RoundsDef {
+  /** The words before the buttons. */
+  ask: string;
+  /** A part of the tray, by placement. Rounds are counted about its middle. */
+  tray: number;
+  /** The balls, by placement. The first is built on the tray, the others beside the robot. */
+  balls: number[];
+  /** The words on the buttons: for one ball, for two, and so on. */
+  names: string[];
+}
+
 /** Reels with pictures round them, each on its own motor. */
 export interface ReelsDef {
   /** The motors, from left to right. */
@@ -475,6 +487,8 @@ export interface Project {
   towers?: number[];
   /** A ball that the robot throws, and a box to throw it into: the world remembers where each throw came down. */
   throws?: ThrowsDef;
+  /** Balls that go round on a tray: the world counts the rounds of each. */
+  rounds?: RoundsDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */

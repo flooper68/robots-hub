@@ -81,6 +81,16 @@
    "motors": 1
   },
   {
+   "id": "seesaw",
+   "name": "Ball seesaw",
+   "about": "A tray tips to and fro, and the balls on it go round and round. Two sensors can tell the hub when to tip it.",
+   "level": "Beginner+",
+   "time": "about 40 min",
+   "parts": 59,
+   "steps": 8,
+   "motors": 1
+  },
+  {
    "id": "xylophone",
    "name": "Xylophone player",
    "about": "One motor turns the hammer to a bar, the other one strikes, and the hub beeps the note. Write a tune as a line of letters, and it plays it.",
