@@ -79,7 +79,7 @@ export function RealMore({ part, args, body }: { part: string; args: Record<stri
   const piece = (id: string, c = color) => <LDrawPart id={id} color={c} colors={PALETTE} align={align} />;
   if (part !== "turntable") return piece(m.id(args));
   const base = +args.teeth === 60 ? "18939" : "99009";
-  return <group>{body !== "top" && piece(base, color ?? PLASTIC.lightGrey)}{body !== "base" && piece(m.id(args), color ?? PLASTIC.black)}</group>;
+  return <group>{body !== "top" && piece(base, color ?? PLASTIC.lightGrey)}{body !== "base" && <group rotation={[0, 0, +(args.phase ?? 0)]}>{piece(m.id(args), color ?? PLASTIC.black)}</group>}</group>;
 }
 
 /** Any part from the library, as LDraw draws it (the parts library shows the whole set this way). */

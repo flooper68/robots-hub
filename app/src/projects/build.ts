@@ -82,6 +82,8 @@ export interface RobotDef {
   free?: string[];
   /** Tags of light parts that a friction pin holds where they are put, because nothing pushes them: a mark, a flag. */
   still?: string[];
+  /** Tags of parts that have to point exactly where `build` puts them, like the long hand of a clock. Without it, fitting the teeth of the gears may turn them by a few degrees. */
+  upright?: string[];
   /** Tags of things that are built of parts, but lie or sit loose on the rest: one part of each. With `engine: "dynamic"` they can fall off. */
   loose?: string[];
 }
@@ -180,6 +182,7 @@ export class Robot extends Build {
     const stuck = new Set(Object.keys(def.stuck ?? {}).map(t => this.tags[t]));
     this.P.forEach((p, i) => { if (p.prop && !stuck.has(i)) p.step = steps.length - 1; });
     this.still = new Set((def.still ?? []).map(t => this.tags[t]));
+    this.upright = (def.upright ?? []).map(t => this.tags[t]);
     this.hinges();
     this.mesh();
     const project = { id: def.id, name: def.name, blurb: def.blurb, time: def.time, level: def.level, placements: this.P, steps, camera: def.camera, controls: [], programs: [], components: [] } as Project;
