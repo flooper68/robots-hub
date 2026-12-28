@@ -20,7 +20,7 @@ We are not affiliated with the LEGO Group in any way. LEGO® is a trademark of t
 
 ## What is in it
 
-- **59 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
+- **60 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
 - **50 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
 - **A course**: the same robots and mechanisms as 37 short lessons, in the order to learn them. Each has a video of about a minute. See [how it is ordered](/docs/course/).
 - **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
@@ -54,6 +54,7 @@ The robots, in the order of the course:
 | [Sliding door](/app/#/robot/door) | 10 | 74 | 1 | distance | 40 min |
 | [Toaster](/app/#/robot/toaster) | 6 | 40 | 1 | force | 25 min |
 | [Swimming fish](/app/#/robot/fish) | 8 | 66 | 1 | none | 45 min |
+| [Lift](/app/#/robot/lift) | 9 | 97 | 1 | force, and the buttons of the hub | 55 min |
 | [Car wipers](/app/#/robot/wipers) | 6 | 23 | 1 | none | 20 min |
 | [Sit-up trainer](/app/#/robot/situp) | 6 | 22 | 1 | none | 15 min |
 | [Pattern spinner](/app/#/robot/spinner) | 7 | 46 | 2 | none | 35 min |

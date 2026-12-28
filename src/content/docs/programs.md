@@ -57,6 +57,7 @@ Press **Run**, or ⌘↵ (Ctrl+Enter). **Stop** or Esc ends it. **Reset world** 
 - At the rodeo bull, somebody presses the button when the rider has fallen off. The button under the robot presses it too, and after that you are the only one who does until the next run. Each run starts with the rider back in the saddle.
 - Under the robot, the treasure hunter has a small map of its coloured tiles. Each press lays another colour at that place, or none. Your tiles stay when you run the program again, and **Put back** lays them as they were.
 - Under the brick record player there is a round map of its bricks, as they lie at the start, seen from above. Each press lays another brick at that place, or none, and they stay like the tiles. A strip in the picture shows the last six seconds of notes: the higher the note, the higher its row. On a phone, hide the console to see the strip.
+- Under the lift there is a call button for each floor. People in the simulation press them too, and a press of yours takes the place of the next one of theirs.
 - Under the little bus there are two buttons for each passenger: the stop where they get on, and the one where they get off. A passenger can also stay at home. Choose before you press Run: once the bus has moved, a new choice counts from the next run. It stays when you run the program again, and **Put back** makes it as it was.
 - The drummer's knocks make a sound, and a strip in the picture shows the last four seconds of them. Dots one above the other were knocks at the same time. The xylophone player has one strip for its strikes and its notes, six seconds long: a white dot is a strike, and the coloured stripe next to it is the hub's beep.
 - When a program draws with the line graph, the graph appears in the picture.
@@ -85,6 +86,7 @@ A module is a group of commands that a program fetches with `import`. This is th
 | `motion_sensor.tilt_angles()` | Three angles of the hub, in tenths of a degree. Yaw is which way it faces, and is larger after a turn to the left. Pitch is larger when its front goes up, and roll when its left side goes up. |
 | `motion_sensor.reset_yaw(angle)` | Makes the way it faces now count as `angle`, also in tenths of a degree. |
 | `motion_sensor.stable()` | Always `True`. |
+| `button.pressed(button.LEFT)` | For how many milliseconds the left button of the hub has been pressed, and 0 while it isn't. `button.RIGHT` is the right one. The program page of the [lift](/app/#/robot/lift) has buttons that press them. On the other robots nobody does. |
 | `hub.config["module_tunnel"]` | Bidirectional byte tunnel (`callback(fn)` and `send(bytes)`) used to receive live [PS5 controller relay](#ps5-controller-relay) packets in both the simulator and on a real SPIKE Prime 3 hub. |
 
 ### motor
