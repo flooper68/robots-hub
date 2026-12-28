@@ -79,6 +79,15 @@ test("a new start begins with the first thing again, and what somebody chose sta
   h.want(1); h.reset(); go(h, UP, UP); expect(h.thing!.name).toBe("Weak");
 });
 
+test("a grip that was too loose remembers how far the hand slid up", () => {
+  const h = make(); lift(h, 3.82); expect(h.stays[0].tries[0].slid).toBeGreaterThan(20); const g = make(); lift(g, 3.8); expect(g.stays[0].tries[0].slid).toBe(0);
+});
+
+test("a thing that a program has tried to lift stays until it is done, whichever button is pressed", () => {
+  const h = make(), up = lift(h, 3.82); go(h, up, UP); h.want(1); go(h, UP, UP, 1); expect(h.thing!.name).toBe("Heavy"); expect(h.seen(0)).toBe(1);
+  go(h, UP, UP, 1, { working: false }); expect(h.thing!.name).toBe("Weak"); // the program is over
+});
+
 test("too firm, it gives way and is pressed in as far as the finger goes, until the next one comes", () => {
   const h = make(); h.want(1); lift(h, 4.76); // 0.48 N
   expect(h.flat).toBe(false); expect(h.pose(1)!.wide).toBeCloseTo(4.76 / 5, 5); expect(h.pose(1)!.dent).toBeUndefined();

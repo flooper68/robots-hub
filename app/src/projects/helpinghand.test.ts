@@ -25,9 +25,9 @@ const around = (w: World, hz = 60) => { to(w, "A", 25, hz); to(w, "C", 58, hz); 
 const tip = (w: World) => 13.5 + 8 * Math.sin((angle(w, "A") * Math.PI) / 180) - 8 * Math.cos((angle(w, "C") * Math.PI) / 180) - 1.5;
 const middle = (w: World, k: number) => new Vector3(...robot.placements[robot.hold!.list[k].at].pos).applyMatrix4((w as unknown as { passing: (i: number) => Matrix4 }).passing(robot.hold!.list[k].at));
 /** Runs a program of the robot, with pieces of its code changed, and says what its check says. `chosen`: the thing somebody has put on the table; `buttons`: at its second somebody chooses another one. */
-const run = async (k: number, chosen: number | null, swaps: [string, string][] = [], buttons: [at: number, who: number | null][] = []) => {
+const run = async (k: number, chosen: number | null, swaps: [string, string][] = [], buttons: [at: number, who: number | null][] = [], hz = 30) => {
   const w = make(), left = [...buttons], frame = w.frame.bind(w); w.things!.want(chosen);
-  w.frame = (dt: number) => { while (left.length && w.hub.time >= left[0][0]) w.things!.want(left.shift()![1]); return frame(dt); };
+  w.frame = (dt: number) => { while (left.length && w.hub.time >= left[0][0]) w.things!.want(left.shift()![1]); return frame(dt === 0 ? 0 : 1 / hz); };
   let code = robot.programs[k].code;
   for (const [a, b] of swaps) { expect(code).toContain(a); code = code.replace(a, b); }
   const r = await runHeadless(w, code, () => "", 60);
@@ -91,7 +91,7 @@ test("a squashed cup is narrower, and a new one comes afterwards", () => {
 test("pick it up: the bottle needs a firm grip, and the check says what went wrong", async () => {
   expect((await run(0, null)).says).toBeUndefined();
   expect((await run(0, null, [["GRIP = 12", "GRIP = 30"]])).says).toBeUndefined(); // the finger gives its best and goes on
-  expect((await run(0, null, [["GRIP = 12", "GRIP = 5"]])).says).toMatch(/^The bottle slipped and stayed on the table. The finger pressed with 0\.[5-8] newtons/);
+  expect((await run(0, null, [["GRIP = 12", "GRIP = 5"]])).says).toMatch(/^The bottle slipped and stayed on the table. The finger pressed with only 0\.[5-8] newtons/);
   expect((await run(0, CUP)).says).toMatch(/^The paper cup is squashed\. It gives way at 0\.5 newtons/);
   expect((await run(0, CARTON)).says).toMatch(/^The juice carton is squashed\. It gives way at 1\.1/);
   expect((await run(0, CUP, [["GRIP = 12", "GRIP = 2"]])).says).toBeUndefined();
@@ -122,7 +122,10 @@ test("firmer until it holds: it tries again and again, with each of the three", 
   expect((await run(1, CARTON)).says).toBeUndefined(); expect((await run(1, CUP)).says).toBeUndefined();
   expect((await run(1, null, [["grip = 2", "grip = 12"]])).says).toMatch(/^The bottle didn't slip at the first try/);
   expect((await run(1, CARTON, [["grip = 2", "grip = 10"]])).says).toMatch(/didn't slip|squashed|would do/);
-  expect((await run(1, null, [["grip = grip + 3", "grip = grip + 13"]])).says).toMatch(/^The hand held the bottle with 1\.5 newtons, and 1\.0 newtons would do/);
+}, 60000);
+
+test("firmer until it holds: how big the steps may be", async () => {
+  expect((await run(1, null, [["grip = grip + 3", "grip = grip + 13"]], [], 60)).says).toMatch(/^The hand held the bottle with 1\.5 newtons, and 1\.0 newtons would do/);
   for (const more of [2, 4, 5]) expect((await run(1, null, [["grip = grip + 3", `grip = grip + ${more}`]])).says).toBeUndefined();
   expect((await run(1, null, [["grip < 16", "grip < 6"]])).says).toMatch(/slipped and stayed/);
 }, 60000);
@@ -130,11 +133,46 @@ test("firmer until it holds: it tries again and again, with each of the three", 
 test("the right grip for each: all three, whole", async () => {
   const { w, says } = await run(2, null); expect(says).toBeUndefined();
   expect(w.things!.stays.filter(s => s.tries.length).map(s => s.who)).toEqual([BOTTLE, CUP, CARTON]);
-  expect((await run(2, null, [["return 3 ", "return 12 "]])).says).toMatch(/paper cup is squashed/);
-  expect((await run(2, null, [["return 8 ", "return 3 "]])).says).toMatch(/juice carton slipped/);
+  expect((await run(2, null, [["return 2 ", "return 12 "]])).says).toMatch(/paper cup is squashed/);
+  expect((await run(2, null, [["return 7 ", "return 3 "]])).says).toMatch(/juice carton slipped/);
   expect((await run(2, null, [["range(3)", "range(2)"]])).says).toMatch(/Still missing: the juice carton\. The next thing comes/);
   expect((await run(2, BOTTLE)).says).toMatch(/Still missing: the paper cup and the juice carton\. Press In turn/);
 }, 60000);
+
+test("every program reaches its goal, however many pictures there are in a second", async () => {
+  for (const hz of [15, 60]) for (const k of [0, 1, 2]) expect([hz, k, (await run(k, null, [], [], hz)).says]).toEqual([hz, k, undefined]);
+  for (const who of [CUP, CARTON]) expect((await run(1, who, [], [], 15)).says).toBeUndefined();
+  expect((await run(1, null, [["grip = 2", "grip = 3"]], [], 15)).says).toBeUndefined(); // on a slow screen the finger goes further before the program sees it
+}, 60000);
+
+test("firmer until it holds: a button pressed while it tries doesn't spoil it, and a quick finger gets good advice", async () => {
+  for (const [at, who] of [[0.1, CUP], [3, CARTON], [6, CUP], [8, CARTON], [10, CUP]]) expect([at, (await run(1, null, [], [[at, who]])).says]).toEqual([at, undefined]);
+  const { says } = await run(1, null, [["port.C, -10)", "port.C, -100)"]]); expect(says).toMatch(/didn't slip at the first try, when the finger pressed with 1\.[0-5] newtons\. Start with a gentler grip or close the finger more slowly|with 1\.5 newtons, and 1\.0 newtons would do\. Get firmer in smaller steps, or close the finger more slowly/);
+}, 60000);
+
+test("the right grip for each: it has to be right at the first try, and what is missing has a reason", async () => {
+  const search = `grip = 2
+        while True:
+            await close(grip)
+            await arm(UP)
+            await runloop.sleep_ms(200)
+            if force_sensor.force(port.E) > 0:
+                break
+            await finger(OPEN)
+            await arm(DOWN)
+            grip = grip + 2`;
+  expect((await run(2, null, [["await close(grip_for(angle))\n        await arm(UP)", search]])).says).toMatch(/^The bottle slipped before the hand held it/);
+  const touch = "await close(2)\n        await finger(OPEN)\n        ";
+  expect((await run(2, null, [["await close(grip_for(angle))\n        await arm(UP)", `${touch}await close(grip_for(angle))\n        await arm(UP)`]])).says).toBeUndefined(); // it tried nothing with that touch
+}, 60000);
+
+test("the right grip for each: a finger that opens too little gets nothing new to hold", async () => {
+  expect((await run(2, null, [["OPEN = 60 ", "OPEN = 45 "], ["range(500)", "range(150)"]])).says).toMatch(/Still missing: the paper cup and the juice carton\. .* turn motor C to 60/);
+}, 60000);
+
+test("where nobody can run a program, nothing invisible stands in the way", () => {
+  const w = new World(robot, step); expect(w.things).toBeNull(); w.setMotor("C", 60); w.setMotor("A", -25); w.tick(0); w.setMotor("C", 0); w.tick(0); expect(w.solver.value.size).toBeGreaterThan(0); expect(w.force("E")).toBe(0);
+});
 
 test("a hand for your job goes on and on, and counts", async () => {
   const w = make(), r = await runHeadless(w, robot.programs[3].code, () => "", 25);

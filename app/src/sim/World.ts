@@ -100,7 +100,7 @@ export class World {
     if (project.throws) { const [ball, box] = [project.throws.ball, project.throws.box].map(i => project.placements[i]), a = box.args!; this.throws = new Throws(project.throws, new THREE.Vector3(+a.x, +(a.y ?? 0), +a.z), new THREE.Vector3(...ball.pos), new THREE.Vector3(...box.pos)); }
     if (project.dial) this.dial = new Dial(project.dial);
     if (project.finger && project.placements.some((p, i) => p.part === "force" && p.args?.port === project.finger!.port && here(i))) this.finger = new Finger(project.finger);
-    if (project.hold && here(project.hold.tip) && project.placements.some((p, i) => p.part === "force" && p.args?.port === project.hold!.port && here(i))) {
+    if (opts.atStart && project.hold && here(project.hold.tip) && project.placements.some((p, i) => p.part === "force" && p.args?.port === project.hold!.port && here(i))) {
       const { port, list } = project.hold, out = new THREE.Vector3(1, 0, 0).transformDirection(placementMatrix(project.placements.find(p => p.part === "force" && p.args?.port === port)!));
       this.things = new Hold(project.hold, list.map(t => new THREE.Vector3(...project.placements[t.at].pos).dot(out)));
     }
@@ -280,6 +280,7 @@ export class World {
   }
 
   // --- a hand that picks things up ------------------------------------------------------
+  /** Only in a world where a program can run: the pages for building don't show what stands on the table. */
   things: Hold | null = null;
   /** Where the two sides of the grip are, which way the button points, and the way from the finger's motor to its tip that the push works on, in holes. */
   private handAt() {

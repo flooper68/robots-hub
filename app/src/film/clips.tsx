@@ -41,7 +41,7 @@ runloop.run(main())
 const threeAngles = () => PROJECTS.find(p => p.id === "dart")!.programs[1].code.replace("[0, 20, 40, 60]", "[0, 20, 50]").replace("1000", "700").replace("2000", "1400").replace("light_matrix.write(str(angle))", "pass");
 
 /** The helping hand: the bottle too loosely and firmly, then the paper cup just as firmly and gently. */
-const fourGrips = () => PROJECTS.find(p => p.id === "helpinghand")!.programs[2].code.replace("80)", "110)").replace("-20)", "-14)").replace("100)", "200)").replace(/async def main[^]*/, `async def main():
+const fourGrips = () => PROJECTS.find(p => p.id === "helpinghand")!.programs[2].code.replace("80)", "110)").replace("-10)", "-14)").replace("100)", "200)").replace(/async def main[^]*/, `async def main():
     for grip, near in [(5, 39), (12, 39), (12, 48), (2, 48)]:
         await runloop.sleep_ms(300)
         await arm(DOWN)

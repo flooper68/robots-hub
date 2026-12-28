@@ -30,6 +30,8 @@ export interface Try {
   high: number; held: number;
   /** How far it fell when it slipped or when the hand let go of it in the air, in mm. */
   fell: number;
+  /** How far the hand went up without it, because the grip was too loose, in mm. */
+  slid: number;
 }
 /** One thing, from when it was put on the table until the next one. */
 export interface Stay { who: number; tries: Try[]; crushed: boolean }
@@ -60,7 +62,7 @@ export class Hold {
 
   /** All as at the start. What somebody chose at the page stays chosen. */
   reset() { this.now = null; this.turn = 0; this.near = 0; this.newtons = 0; this.stays = []; this.stay = null; this.grip = null; this.was = null; this.used = this.crushed = false; }
-  /** Somebody at the page chooses what is put on the table. Null: one after the other. It changes while the hand is up. */
+  /** Somebody at the page chooses what is put on the table. Null: one after the other. It changes while the hand is up, but not when a program has tried to lift this one and hasn't done it yet. */
   want(who: number | null) { this.chosen = who; }
   get wants() { return this.chosen; }
   private get next() { return this.chosen ?? this.turn; }
@@ -97,14 +99,15 @@ export class Hold {
     if (this.newtons > 0) this.x = h.x + h.gap / 2;
     else if (this.beside(h)) this.x = Math.max(h.x + this.width / 2, Math.min(h.x + h.gap - this.width / 2, this.x));
     if (this.y > UP || this.crushed) this.used = true;
-    this.note(dt, from, working);
+    this.note(dt, from, this.newtons > 0 && this.newtons < needs(t.grams) ? Math.max(0, h.y - was.y) * 8 : 0, working);
   }
-  private note(dt: number, from: number, working: boolean) {
+  private note(dt: number, from: number, slid: number, working: boolean) {
     if (!working) { this.stay = this.grip = null; return; }
     if (!this.stay) this.stays.push(this.stay = { who: this.now!, tries: [], crushed: false });
     this.stay.crushed ||= this.crushed;
-    if (this.newtons > 0 && !this.grip) this.stay.tries.push(this.grip = { most: 0, high: 0, held: 0, fell: 0 });
+    if (this.newtons > 0 && !this.grip) this.stay.tries.push(this.grip = { most: 0, high: 0, held: 0, fell: 0, slid: 0 });
     const g = this.grip; if (!g) return;
+    g.slid += slid;
     if (this.v > 0 || (this.y === 0 && from > 0 && this.newtons < needs(this.thing!.grams))) g.fell += (from - this.y) * 8;
     if (this.newtons > 0) { g.most = Math.max(g.most, this.newtons); g.high = Math.max(g.high, this.mm); if (this.mm >= HIGH && this.v === 0) g.held += dt; }
     else if (this.y === 0) this.grip = null;
@@ -114,7 +117,7 @@ export class Hold {
   private change(dt: number, h: Hand, working: boolean) {
     const { list } = this.def, high = (tall: number) => h.y - HOUSING >= tall;
     if (this.now !== null) {
-      const t = list[this.now], other = this.chosen !== null && this.chosen !== this.now, done = working && this.used;
+      const t = list[this.now], tried = !!this.stay?.tries.length, done = working && this.used, other = this.chosen !== null && this.chosen !== this.now && !tried;
       const goes = (other || done) && this.y === 0 && high(t.tall);
       this.near = Math.min(1, Math.max(0, this.near + (goes ? -dt : dt) / COMES));
       if (goes && this.near === 0) { if (!other) this.turn = (this.now + 1) % list.length; this.now = null; this.stay = this.grip = null; }

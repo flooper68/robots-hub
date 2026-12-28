@@ -31,15 +31,19 @@ const THINGS = [
 
 const the = (s: Stay) => `the ${THINGS[s.who].name.toLowerCase()}`, The = (s: Stay) => `The ${THINGS[s.who].name.toLowerCase()}`;
 const N = (n: number) => `${n.toFixed(1)} newtons`;
+/** Rounded away from the limit that a number is compared with. */
+const under = (n: number) => N(Math.floor(n * 10 + 1e-6) / 10);
+/** How much further the finger closes until a program that looks once in a picture stops it, in newtons: 10 degrees a second, 8 holes from the motor, on the bottle. */
+const late = (w: World) => 10 * (Math.PI / 180) * REACH * THINGS[0].stiff * w.coarse;
 /** The things that the finger has touched, each with its last squeeze. */
 const gripped = (w: World) => (w.things?.stays ?? []).filter(s => s.tries.length);
 const NOTHING = (w: World) => (w.things?.stays.length ? "The finger hasn't closed on anything. Lower the open hand first, then close the finger." : "Nothing stands on the table. Somebody puts a thing there when the hand is up and the finger is open: raise the arm, then turn motor C to 60.");
 /** What went wrong with this thing. Undefined: it was picked up, held for so many seconds and put down again, and it is whole. */
 const wrong = (w: World, s: Stay, seconds: number): string | undefined => {
-  const t = THINGS[s.who], last = s.tries.at(-1)!, now = w.things!, still = now.thing?.name === t.name && s === now.stays.at(-1);
-  if (s.crushed) return `${The(s)} is squashed. It gives way at ${N(t.breaks)}, and the finger pressed with ${N(Math.max(...s.tries.map(x => x.most)))}.`;
+  const t = THINGS[s.who], last = s.tries.at(-1)!, most = Math.max(...s.tries.map(x => x.most)), now = w.things!, still = now.thing?.name === t.name && s === now.stays.at(-1);
+  if (s.crushed) return `${The(s)} is squashed. It gives way at ${N(t.breaks)}, and the finger pressed ${most - t.breaks < 0.06 ? "harder than that" : `with ${N(most)}`}.`;
   if (last.fell > 12) return `The finger opened while ${the(s)} was in the air, and it fell. Lower the arm first.`;
-  if (last.high < 3) return last.most < needs(t.grams) ? `${The(s)} slipped and stayed on the table. The finger pressed with ${N(last.most)}: that is too little for something this heavy.` : `The finger held ${the(s)}, but the arm didn't lift it.`;
+  if (last.high < 3) return last.slid > 3 ? `${The(s)} slipped and stayed on the table. The finger pressed with only ${under(last.most)}: that is too little for something this heavy.` : `The finger held ${the(s)}, but the arm didn't lift it.`;
   if (last.high < HIGH) return `${The(s)} came up by only ${r0(last.high)} mm. Lift it higher, to at least ${HIGH} mm.`;
   if (last.held < seconds * 0.95) return `The hand held ${the(s)} up for only ${last.held.toFixed(1)} seconds. Hold it for ${seconds === 1 ? "a second" : `${seconds} seconds`}.`;
   if (still && now.mm > 0) return `${The(s)} is still up in the air. Put it down again before the program ends.`;
@@ -51,8 +55,8 @@ const HEAD = `UP = 25
 DOWN = -25
 OPEN = 60      # degrees of the finger`;
 const CLOSE = `async def close(grip):
-    motor.run(port.C, -20)
-    for i in range(200):       # it gives up after a while
+    motor.run(port.C, -10)
+    for i in range(500):       # it gives up after a while
         if force_sensor.force(port.E) >= grip:
             break
         await runloop.sleep_ms(10)
@@ -64,10 +68,10 @@ async def finger(angle):
     await motor.run_to_absolute_position(port.C, angle, 100)`;
 const GRIP_FOR = `def grip_for(angle):
     if angle > 40:
-        return 3       # wide: the paper cup
+        return 2       # wide: the paper cup
     if angle > 31:
         return 12      # the bottle
-    return 8           # narrow: the juice carton`;
+    return 7           # narrow: the juice carton`;
 
 export const helpinghand = robot({
   id: "helpinghand", name: "Helping hand", time: "about 35 min", level: "Beginner+",
@@ -244,8 +248,8 @@ runloop.run(main())
         const s = gripped(w).at(-1); if (!s) return NOTHING(w);
         const bad = wrong(w, s, 1); if (bad) return bad;
         const need = needs(THINGS[s.who].grams), first = s.tries[0], last = s.tries.at(-1)!;
-        if (last.most > need + 0.45) return `The hand held ${the(s)} with ${N(last.most)}, and ${N(Math.ceil(need * 10) / 10)} would do. Start gently and get firmer in small steps.`;
-        return need > 0.3 && first.high >= 3 ? `${The(s)} didn't slip at the first try. Start with a gentler grip, so that the hand has something to find out.` : undefined;
+        if (last.most > need + 0.35 + late(w)) return `The hand held ${the(s)} with ${N(last.most)}, and ${N(Math.ceil(need * 10) / 10)} would do. Get firmer in smaller steps, or close the finger more slowly.`;
+        return need > 0.3 && first.high >= 3 ? `${The(s)} didn't slip at the first try, when the finger pressed with ${N(first.most)}. Start with a gentler grip or close the finger more slowly, so that the hand has something to find out.` : undefined;
       },
     },
     {
@@ -285,9 +289,10 @@ runloop.run(main())
       check: w => {
         const all = gripped(w); if (!all.length) return NOTHING(w);
         for (const s of all) { const bad = wrong(w, s, 1); if (bad) return bad; }
+        for (const s of all) if (s.tries.slice(0, -1).some(x => x.slid > 3 || x.fell > 12)) return `${The(s)} slipped before the hand held it. Look at grip_for: it has to be right at the first try.`;
         const left = THINGS.filter((_, k) => !all.some(s => s.who === k)).map(t => `the ${t.name.toLowerCase()}`);
         if (!left.length) return undefined;
-        return w.things!.wants !== null ? `Still missing: ${left.join(" and ")}. Press In turn under the picture, so that all three come.` : `Still missing: ${left.join(" and ")}. The next thing comes while the hand is up and the finger is open. Wait there a moment.`;
+        return w.things!.wants !== null ? `Still missing: ${left.join(" and ")}. Press In turn under the picture, so that all three come.` : `Still missing: ${left.join(" and ")}. ${all.length + left.length > THINGS.length ? "Another one came twice. Run the program again and leave the buttons on In turn." : "The next thing comes while the hand is up and the finger is open: turn motor C to 60 and wait there a moment."}`;
       },
     },
     {
