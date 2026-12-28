@@ -85,6 +85,8 @@ main.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; 
 .header-full { height: 52px; flex-shrink: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--line); gap: 12px; }
 .header-full > :first-child { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .header-full > :last-child { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.runhead > :nth-child(2) { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.runhead .progtitle { font-weight: 500; }
 .vdiv { width: 1px; height: 20px; background: var(--line); }
 .crumbs { display: flex; align-items: center; gap: 8px; }
 .crumbs .sep { color: var(--faint); }
@@ -810,3 +812,26 @@ select.input { appearance: none; padding-right: 28px; background: #fff url("data
   .ctrl-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .code-ctrl-panel { flex-direction: column; }
 }
+
+/* The program page's header on a small screen: rows that stay where they are, whatever the program does. First the page and its state,
+   then what you press all the time and the things to connect, on a phone each in a row of its own. */
+@media (max-width: 1040px) {
+  .runhead { position: relative; height: auto; display: flex; flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
+  .runhead > * { display: contents !important; }
+  .runhead .vdiv, .runhead .progid, .runhead .kbd-d, .runhead .more, .runhead .hubpill > svg:last-child { display: none; }
+  .runhead::before { content: ""; flex: 0 0 100%; margin: -3px 0; order: 1; }
+  .runhead > :nth-child(2) > .btn, .runhead .seg { order: 2; }
+  .runhead .deploy-group, .runhead .hubpill-wrap { order: 4; }
+  .runhead .progtitle { flex: 1 1 60px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .runhead .status-pill, .runhead .btn { flex: none; white-space: nowrap; }
+  .runhead .seg { order: 5; margin-left: auto; }
+}
+@media (max-width: 720px) {
+  .runhead::after { content: ""; flex: 0 0 100%; margin: -3px 0; order: 3; }
+  .runhead .seg { order: 2; }
+  .runhead .hubpill { height: 32px; } .runhead .hubpill-label { max-width: 64px; }
+  .runhead .hubpill-wrap { position: static; }
+  .runhead .hubmenu, .runhead .hubmenu.ps5menu { left: 10px; }
+}
+@media (max-width: 380px) { .runhead .btn.ghost.tool > span { display: none; } .runhead .btn.ghost.tool { padding: 0 8px; } }
+@media (max-width: 480px) { .filetabs { white-space: nowrap; } .filetabs .muted { display: none; } .filetab { min-width: 0; margin-right: 12px; } .filetab .mono { overflow: hidden; text-overflow: ellipsis; } }
