@@ -87,20 +87,20 @@ export const seaturtle = robot({
     }
 
     b.step("Belly", "A big frame under the motors. The turtle slides on it.",
-      ["Turn the model over. Push a black pin into the hole at the front end and the hole at the back end of each motor, on the side that looks up now.",
-        "Press an azure frame 11×15 onto the four pins, with the 2nd and the 6th hole of each long side, counted from the back."],
+      ["Turn the model over. On the side that looks up now, each motor has a row of three holes next to the hub. Push a black pin into the first and the last hole of that row.",
+        "Press an azure frame 11×15 onto the four pins, with the 2nd and the 6th of the eight holes that look up in each long side, counted from the back."],
       { check: "Turn it back over. It lies flat on the table and doesn't rock." });
     b.add("frame", [0, 0.5, 0], { rot: flat, args: rim }, "belly");
     for (const s of SIDES) for (const x of [AX - 1, AX + 7]) b.pin([x, Y - 1.5, s * 5], "y");
 
     b.step("Rim of the shell", "The same frame on top. Now the motors sit firmly between two frames.",
-      ["Push a black pin into the same two holes on top of each motor.", "Lay an azure frame 11×15 round the hub and press it onto the four pins, with the same holes as below."],
+      ["Do the same on top of each motor: a black pin into the first and the last hole of the row next to the hub.", "Lay an azure frame 11×15 round the hub and press it onto the four pins, with the same holes as below."],
       { check: "The upper frame lies exactly above the lower one, and the hub looks out of it." });
     b.add("frame", [0, Y + 2, 0], { rot: flat, args: rim }, "rim");
     for (const s of SIDES) for (const x of [AX - 1, AX + 7]) b.pin([x, Y + 1.5, s * 5], "y");
 
     b.step("Head", "The colour sensor is the head. It looks down at the sand, the grass or the sea.",
-      ["Push two black pins into the back of the colour sensor, into the two holes next to each other on the side.", "Press the sensor onto a magenta Beam 5, with the 2nd and the 4th hole of the beam.",
+      ["Hold the colour sensor with its eye down and its cable up. One of its sides has two holes next to each other, near the top. Push a black pin into each.", "Press the sensor onto a magenta Beam 5, with the 2nd and the 4th hole of the beam.",
         "Push a black pin into the 2nd and the 4th of the five holes in the front edge of the upper frame.", "Press the beam onto the two pins with its end holes. The eye of the sensor looks down, and its cable goes up."],
       { check: "Under the sensor there are about two holes of room to the table." });
     for (const z of [-2, 2]) b.pin([7.5, Y + 2, z], "x");
@@ -121,11 +121,11 @@ export const seaturtle = robot({
       ["Turn each rotor until the small mark on it is in line with the one on the motor. That is the motor's zero.",
         "The rotor has four holes round its middle. Push a black pin into the front one and the back one.",
         "Press an azure Beam 7 onto the two pins, with its 3rd and its 5th hole."],
-      { mechanism: "fourbar", check: "Both beams lie level. Turn one once round by hand: its ends reach a little below the belly." });
+      { mechanism: "fourbar", check: "Both beams lie level. Lift the turtle and turn one once round by hand: its ends reach a little below the belly." });
     for (const s of SIDES) { b.beam(7, [AX - ARM, Y, s * 9], [0, 0, 0], C.azure, s > 0 ? "crankR" : "crankL"); for (const d of [-1, 1]) b.pin([AX + d, Y, s * 8.5]); }
 
     b.step("Rockers", "A rocker hangs on each shoulder and swings to and fro.",
-      ["Push a grey Axle 5 through the end holes of the two short legs, from outside. Push a half bush onto its inner end.",
+      ["Push a grey Axle 5 through the end holes of the two short legs, from outside, so that half a hole of it sticks out on the inside. Push a half bush onto that end.",
         "Push a grey bush onto its outer end, up to the post.",
         "Hang an azure Beam 7 on it by its end hole, and hold it with a half bush. Leave the beam a little room."],
       { check: "The beam swings by itself when you tilt the turtle." });
@@ -139,7 +139,7 @@ export const seaturtle = robot({
         "Lay a black frame 5×7 flat, its short edge at the first two pins, and press it on with the two outer ones of the three holes in that edge. Press a second one onto the other two pins. Build another oar like that for the other side.",
         "Push a smooth pin into the lowest hole of each rocker and into the back end hole of each crank, from outside.",
         "Press the oar onto them: the rocker's pin goes into its 2nd hole, the crank's into its 13th. The flippers point outwards. Hold the rocker and the crank from behind with a finger."],
-      { check: "Turn a crank once round by hand, first up and to the front. The flippers go up and forwards, and then down and back.", tip: "The crank goes round, but the flippers go in a <b>flat loop</b>: forwards up in the air, and back down on the ground. That is how the turtle gets on." });
+      { check: "Lift the turtle and turn a crank once round by hand, first up and to the front. The flippers go up and forwards, and then down and back.", tip: "The crank goes round, but the flippers go in a <b>flat loop</b>: forwards up in the air, and back down on the ground. That is how the turtle gets on." });
     for (const s of SIDES) {
       const n = s > 0 ? "R" : "L", k: V3 = [POST + ROCKER * Math.sin(KNEE), PIVOT - ROCKER * Math.cos(KNEE), 0], pin: V3 = [AX - ARM, Y, 0], dir = Math.atan2(pin[1] - k[1], pin[0] - k[0]);
       const on = (d: number, z: number): V3 => [k[0] + d * Math.cos(dir), k[1] + d * Math.sin(dir), s * z];
@@ -153,9 +153,11 @@ export const seaturtle = robot({
 
     b.step("Shell", "A smaller frame on top finishes the shell. You can still see the lights and press the button.",
       ["The top of the hub has a hole near each corner. Push a black pin into each of the four.", "Press a magenta frame 7×11 onto them, with the corner holes."],
-      { check: "Turn both cranks by hand. Nothing touches the shell or the cables." });
+      { check: "Lift the turtle and turn both cranks by hand. Nothing touches the shell." });
     b.add("frame", [0, Y + 4, 0], { rot: flat, args: { l: 11, w: 7 } }, "shell");
     for (const x of [-5, 5]) for (const z of [-3, 3]) b.pin([x, Y + 3.5, z], "y");
+    // round the hub's front corners, inside the frames: outside there are the rockers
+    for (const s of SIDES) b.cable(s > 0 ? "B" : "A", [[4.8, 2.5, s * 5.4], [5.9, 3.4, s * 4.2], [5.6, 5.6, s * 4.2], [3.6, 6, s * 4.7]]);
 
     /** So far up the slope, and so high above it. */
     const beach = (d: number, h: number): V3 => [FOOT + d * Math.cos(STEEP) - h * Math.sin(STEEP), d * Math.sin(STEEP) + h * Math.cos(STEEP), 0];
@@ -167,7 +169,7 @@ export const seaturtle = robot({
   camera: { pos: [27, 22, 42], target: [-0.5, 3, 3] },
   programCamera: { pos: [42, 62, 100], target: [22, 0, 0] },
   trail: ["A", "B"],
-  done: "Every part is in. Fold up the spare cable of each motor and tuck it in between the motor and the hub, and turn both cranks once round by hand: nothing may touch a cable. Before every start, turn both cranks until they lie level, with the oars on their back ends. To charge the hub, take the head off with its beam, because it is in front of the USB socket. For the beach, lay a board on the table, at least 40 cm wide and 60 cm long, with something 5 cm high under its far end. It has to be smooth, and neither green nor blue. Lay a green sheet of paper across it near the top, and a blue one on the table behind the turtle.",
+  done: "Every part is in. Fold up the spare cable of the motors and of the head and tuck it in between the motors and the hub. No cable may hang outside, where the rockers swing: lift the turtle and turn both cranks once round by hand to see that. Before every start, turn both cranks until they lie level and the end with the oar points to the back. To charge the hub, pull the head off with its beam. The USB socket is behind it, just above the frame, so for a thick plug the shell and the upper frame have to come off too. For the beach, put a board on the table, about 60 cm wide and at least 60 cm long, with something 5 cm high under its far end. A thin, stiff one is best, like strong cardboard. If its lower edge makes a step, cover it with paper. Lay a green sheet of paper across the board, its lower edge 30 cm from the bottom, and tape it down. Put the turtle on the table with its head 4 cm in front of the board. Tape blue paper to the table 10 cm behind it, as wide as you can. The board and the table mustn't be green or blue.",
   controls: [{ port: "A", label: "Left flippers, motor A", min: -360, max: 360, from: "Cranks" }, { port: "B", label: "Right flippers, motor B", min: -360, max: 360, from: "Cranks" }],
   demos: [
     { caption: "One stroke of all four flippers.", code: "await motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=200)" },
@@ -202,7 +204,7 @@ runloop.run(main())
     },
     {
       title: "Up to the grass", goal: "The turtle crawls up the beach and stops with its head over the grass.",
-      desc: "After every stroke the turtle looks down with its colour sensor. As long as it sees no green, it goes on. For the sensor, sand is white. How many strokes does the turtle need? What happens if it looks only after every sixth stroke? Try 360 * 6.",
+      desc: "After every stroke the turtle looks down with its colour sensor. As long as it sees no green, it goes on. For the sensor, sand is white. How many strokes does the turtle need? What happens if it looks only after every sixth stroke? Try 360 * 6. On a real beach, be ready to catch it.",
       ideas: ["while", "colour sensor", "until it is there"],
       uses: [{ sig: "color_sensor.color(port.C)", desc: "the colour under the head" }],
       code: `${LOOK}${STROKE}
@@ -216,7 +218,7 @@ runloop.run(main())
     },
     {
       title: "Back to the sea", goal: "The turtle turns round and crawls until its head is over the water.",
-      desc: "When one crank turns forwards and the other one backwards, the turtle turns on the spot, by about 10° with every stroke. Both sides have to push at the same moment for that, so both cranks first make a quarter turn together. Take the two parts of 90° and 270° away, and it takes more than twice as long. The hub measures how far the turtle has turned.",
+      desc: "When one crank turns forwards and the other one backwards, the turtle turns on the spot, by about 10° with every stroke. Both sides have to push at the same moment for that, so both cranks first make a quarter turn together. Take the two parts of 90° and 270° away, and it takes more than twice as long and drifts far to the side. The hub measures how far the turtle has turned.",
       ideas: ["function", "yaw", "two motors against each other"],
       uses: [{ sig: "motion_sensor.tilt_angles()[0]", desc: "how far the hub has turned, in tenths of a degree" }],
       code: `${LOOK}${STROKE}
