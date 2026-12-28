@@ -459,8 +459,8 @@ export interface Project {
   level: string;
   steps: Step[];
   placements: Placement[];
-  /** Where the robot starts for the program, relative to where it was built (studs). */
-  start?: { x?: number; z?: number; yaw?: number };
+  /** Where the robot starts for the program, relative to where it was built (studs). With `y` it starts on top of something: only with `engine: "dynamic"`. */
+  start?: { x?: number; y?: number; z?: number; yaw?: number };
   rain?: RainDef;
   /** A pen the robot draws with. */
   pen?: PenDef;

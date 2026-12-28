@@ -512,7 +512,7 @@ export class World {
     if (this.dyn) { this.dyn.reset(); this.throws?.reset(this.dyn); this.rounds?.reset(this.dyn); this.putDown(this.dyn); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
-    this.solver.place(s.x ?? 0, s.z ?? 0, s.yaw ?? 0);
+    this.solver.place(s.x ?? 0, s.z ?? 0, s.yaw ?? 0, s.y ?? 0);
     this.payload.identity(); this.carriedBy = null; this.grip?.reset(); this.lastGood = {};
     this.reached = {};
     const arm = (this.finger && this.project.finger) || (this.things && this.project.hold), m = arm && this.hub.motors[arm.arm as Port];

@@ -71,12 +71,12 @@ export interface DynOptions {
   /** Placement indices of clutch gears: their mesh slips above a small torque. */
   clutch?: Set<number>;
   /** Extra fixed scenery: boxes (centre, half size) that contact parts land on. */
-  scenery?: { c: [number, number, number]; h: [number, number, number]; rot?: [number, number, number] }[];
+  scenery?: { c: [number, number, number]; h: [number, number, number]; rot?: [number, number, number]; rubs?: number }[];
   friction?: number;
   /** How often the engine goes over all contacts and joints in one step. A ball between two wheels is squeezed and thrown within a few steps: with 8 passes, where it lands depends on the order of the parts. */
   passes?: number;
   /** Where the robot starts (a free root): x, z along the floor, yaw about the vertical. */
-  start?: { x?: number; z?: number; yaw?: number };
+  start?: { x?: number; y?: number; z?: number; yaw?: number };
   /** Pins that rub, by placement, and how hard in N·cm. */
   rubs?: [pin: number, by: number][];
 }
@@ -156,16 +156,16 @@ export class Dynamics {
     placements.forEach((p, i) => {
       if (p.part !== "block" || p.args?.loose || p.args?.shape || (!p.prop && !include(i))) return;
       const a = p.args ?? {};
-      scenery.push({ c: p.pos, h: [+a.x / 2, +a.y / 2, +a.z / 2], rot: p.rot });
+      scenery.push({ c: p.pos, h: [+a.x / 2, +a.y / 2, +a.z / 2], rot: p.rot, rubs: a.rubs === undefined ? undefined : +a.rubs });
     });
     for (const s of scenery) {
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(s.rot ?? [0, 0, 0])));
-      W.createCollider(R.ColliderDesc.cuboid(...s.h).setTranslation(...s.c).setRotation(q).setFriction(0.6).setCollisionGroups(groups(G_FLOOR, 0xffff)));
+      W.createCollider(R.ColliderDesc.cuboid(...s.h).setTranslation(...s.c).setRotation(q).setFriction(s.rubs ?? 0.6).setCollisionGroups(groups(G_FLOOR, 0xffff)));
     }
 
     // where the robot stands at the start (its parts are placed at rest around the origin)
     const st = opts.start ?? {};
-    this.startPos = new THREE.Vector3(st.x ?? 0, 0, st.z ?? 0);
+    this.startPos = new THREE.Vector3(st.x ?? 0, st.y ?? 0, st.z ?? 0);
     this.startRot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), st.yaw ?? 0);
     this.freeRoot = !!opts.freeRoot;
     // bodies
