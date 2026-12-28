@@ -73,6 +73,12 @@ test("nobody takes a thing away while no program is at work, or skips one becaus
   h.want(1); for (let k = 0; k < 60 && h.thing; k++) go(h, UP, UP, 1 / 60); expect(h.thing).toBeNull(); h.want(null); go(h, UP, UP); expect(h.thing!.name).toBe("Heavy");
 });
 
+test("a new start begins with the first thing again, and what somebody chose stays", () => {
+  const h = make(), up = lift(h, 3.8); go(h, up, { ...DOWN, gap: 3.8 }); go(h, { ...DOWN, gap: 3.8 }, DOWN); go(h, DOWN, UP); go(h, UP, UP, 1); expect(h.thing!.name).toBe("Weak");
+  h.reset(); expect(h.thing).toBeNull(); expect(h.stays).toEqual([]); go(h, UP, UP); expect(h.thing!.name).toBe("Heavy");
+  h.want(1); h.reset(); go(h, UP, UP); expect(h.thing!.name).toBe("Weak");
+});
+
 test("too firm, it gives way and is pressed in as far as the finger goes, until the next one comes", () => {
   const h = make(); h.want(1); lift(h, 4.76); // 0.48 N
   expect(h.flat).toBe(false); expect(h.pose(1)!.wide).toBeCloseTo(4.76 / 5, 5); expect(h.pose(1)!.dent).toBeUndefined();
