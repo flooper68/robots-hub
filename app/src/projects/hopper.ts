@@ -77,7 +77,7 @@ export const hopper = robot({
     for (const z of [-1, 1]) b.pin([BAR, Y + 4.5, z], "y");
     b.add("force", [BAR + 1, Y + 6, 0], { args: { port: "C" } }, "nose");
 
-    b.step("Legs", "One leg on each motor. There are four kinds, one behind each button here. Begin with the short ones, and come back to this step for the others.",
+    b.step("Legs", "One leg on each motor. There are four kinds to choose from. Begin with the short ones, and come back to this step for the others.",
       ["If other legs are on the motors, pull them off first.", "Turn each rotor until the small mark on it is in line with the one on the motor. That is the motor's zero.",
         "Each rotor needs a black pin in the hole in front of its middle and one in the hole behind it. Push them in if they aren't there.", LEGS[shape].do].flat(),
       { check: LEGS[shape].check, tip: "A leg with 3 holes beyond the middle of the rotor just touches the floor. One that reaches further <b>lifts the back</b> of the hopper when it turns, and pushes it forwards. The further it reaches, the longer the step, and the higher the hop." });
@@ -101,7 +101,7 @@ export const hopper = robot({
     { name: "Heels", group: "Body", job: "The back stands on them between two hops.", tags: ["heelR", "heelL"] },
     { name: "Left motor", group: "Legs", port: "A", job: "Turns the left leg." },
     { name: "Right motor", group: "Legs", port: "B", job: "Turns the right leg, exactly as far as the left one." },
-    { name: "Legs", group: "Legs", job: "How far they reach decides how long a step is and how high the back goes.", tags: ["legR", "legL"] },
+    { name: "Legs", group: "Legs", job: "How far they reach decides how long a step is and how high the back goes.", steps: ["Legs"] },
     { name: "Nose", group: "Sensor", port: "C", job: "The force sensor. Its button is pressed when the hopper is at the wall." },
   ],
   readouts: w => { const t = w.track?.time, n = Math.round(pose(w).nose); return [{ label: "Track", value: t == null ? "–" : `${t.toFixed(1)} s` }, { label: "Nose", value: n ? `${Math.abs(n)}° ${n > 0 ? "up" : "down"}` : "level" }]; },
