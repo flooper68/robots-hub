@@ -78,6 +78,8 @@ const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
 /** The dart launcher with its ruler, and room for the steepest flight. */
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
+/** The dice roller, to the left of its bar graph. */
+const DICE: Look = at(0.92, [5, 0, 0], { still: true, el: 14, over: 0.7 });
 /** The treasure hunter's whole maze, from behind the robot: its right is on the right. */
 const MAZE: Look = { zoom: 0.43, hole: [36, -7, 5], still: true, el: 18, az: -129, over: 0 };
 /** The delivery cart's road from the side, with the blue door across. */
@@ -293,6 +295,12 @@ runloop.run(main())
     { s: 1.9, text: "Somebody lays a second ball on the tray", acts: [{ balls: 2 }] },
     { s: 4, text: "Both go round, and the hub counts" },
   ], at(1.17, [0, -0.3, 0], { el: 10 }), 5.4, w => [{ k: "Rounds", v: w.hub.matrix || "0", c: "out" }]),
+  robot("dice", [
+    { s: 4.2, text: "The cage turns over, and a wooden cube falls about", acts: [{ readouts: true }, rate(1), run(1, 0.1), then(2.3, "It lies still, and the hub counts its colour")] },
+    { s: 4.4, text: "A sensor sees the side at the bottom, through a gap", label: { tag: "colour@3", hole: [0, 0, 0], text: "Colour sensor", by: [130, 70] }, acts: [{ readouts: false, look: at(1.55, [0, -2.5, 0], { still: true, az: 52, el: 7, over: 0.8 }) }] },
+    { s: 4.5, text: "24 rolls, 8 times as fast", acts: [{ readouts: true, look: DICE }, rate(8, 0.6)] },
+    { s: 2.6, text: "Is it fair? With more rolls you can be surer", acts: [rate(1)] },
+  ], { ...DICE, over: 0 }, 11),
   robot("motorbike", [
     { s: 2.3, text: "On four wheels it rides straight ahead", acts: [{ readouts: true }, { label: { tag: "wheel@5", text: "Training wheel", by: [-60, 95] } }, { wait: 1.4, unlabel: true }, run(`from hub import port
 import motor, runloop

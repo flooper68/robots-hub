@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import * as THREE from "three";
-import { Graph } from "../components/Graph";
+import { Bars, Graph } from "../components/Graph";
 import { Notes, Score } from "../components/Score";
 import { hands } from "./hands";
 import "../styles.css";
@@ -22,6 +22,7 @@ import { Stage } from "../scene/Stage";
 import { Trace } from "../scene/Trace";
 import { Dynamics, loadRapier, robotOptions } from "../sim/dynamics";
 import { loadPython, runProgram, type RunHandle } from "../sim/python";
+import { sameChances } from "../sim/die";
 import { World } from "../sim/World";
 import { preloadRealParts } from "../parts/real";
 import { CLIPS } from "./clips";
@@ -47,6 +48,7 @@ function place(show: string, step?: number): Set3D {
   }
   const project = PROJECTS.find(p => p.id === id)!, at = step ?? programStep(project);
   const set: Set3D = { key: `${show}/${at}`, step, project, world: new World(project, at, { atStart: step === undefined }), camera: project.camera, ready: project.engine !== "dynamic" || step !== undefined, ball: null, trace: 0 };
+  if (set.world.die) set.world.die.chance = sameChances(3);
   if (!set.ready) set.arrives = loadRapier().then(R => { const P = project.placements; set.world.useDynamics(new Dynamics(R, set.world.mech, P, i => P[i].step <= at, robotOptions(project))); set.ready = true; });
   return set;
 }
@@ -181,6 +183,7 @@ function Picture({ v }: { v: Video }) {
       {s && !!st.readouts && s.world.drums && !s.world.project.notes && <div className="strip"><Score world={s.world} /></div>}
       {s && !!st.readouts && s.world.project.notes && <div className="strip"><Notes world={s.world} /></div>}
       {s && !!st.readouts && s.world.hub.graph && <div className="strip"><Graph world={s.world} names={st.graph} /></div>}
+      {s && !!st.readouts && s.world.hub.bars && <div className="strip"><Bars world={s.world} /></div>}
       {st.code && <div className="codebox"><h4>{st.code.file ?? "program.py"}</h4><pre className={st.mark.length ? "dim" : ""}>{st.code.text.trimEnd().split("\n").map((l, i) => <div key={i} className={st.mark.includes(i + 1) ? "on" : ""}>{l ? paint(l) : " "}</div>)}</pre></div>}
       {box && <div className="spot" style={{ left: box.x - 8, top: box.y - 8, width: box.w + 16, height: box.h + 16 }} />}
       {st.big && <div className="big">{st.big}</div>}

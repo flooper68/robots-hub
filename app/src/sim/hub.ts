@@ -289,6 +289,15 @@ export class SimHub {
   clearGraph(colour?: number) { if (colour === undefined) this.lines.clear(); else this.lines.delete(colour); }
   /** The heights of a line's points, one after the other. */
   heights(colour: number) { return (this.lines.get(colour) ?? []).map(p => p[1]); }
+  // --- the bar graph of the app ----------------------------------------------
+  /** How high the bar of each of the hub's colours is, in the order in which the program named them. Null while the graph is hidden. */
+  bars: ReadonlyMap<number, number> | null = null;
+  private heaps = new Map<number, number>();
+  setBar(colour: number, value: number) { this.heaps.set(colour, value); }
+  /** The height of one bar: 0 when there is none yet. */
+  bar(colour: number) { return this.heaps.get(colour) ?? 0; }
+  showBars(on: boolean) { this.bars = on ? this.heaps : null; }
+  clearBars() { this.heaps.clear(); }
   print(text: string) { this.log.push(text); this.emit(); }
   sleep(ms: number) { this.asked++; return new Promise<void>(res => this.timers.push({ at: this.time + ms / 1000, done: res })); }
   beep(freq = 440, ms = 500, volume = 100) {
@@ -352,6 +361,6 @@ export class SimHub {
   reset() {
     this.stopAll();
     for (const p of PORTS) if (this.motors[p]) Object.assign(this.motors[p]!, { angle: 0, stalledFor: 0, real: undefined, late: 0, zero: 0, v: 0, gone: 0, told: false });
-    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.played = []; this.clearGraph(); this.graph = null; this.emit();
+    this.time = 0; this.yawZero = 0; this.matrix = ""; this.pixels = null; this.top = 0; this.log = []; this.played = []; this.clearGraph(); this.graph = null; this.clearBars(); this.bars = null; this.emit();
   }
 }

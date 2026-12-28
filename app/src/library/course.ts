@@ -91,7 +91,7 @@ export const COURSE: Unit[] = [
     id: "senses", title: "Senses", about: "With a sensor, a robot can look before it moves.",
     lessons: [
       { id: "distance", title: "Distance", goal: "Measure the distance, compare it with the one you want, correct, and measure again. A distance can also pick something from a list, such as a note. A robot that can only feel has to back off after each touch and try another way. A force sensor also tells a gentle touch from a hard one, and the harder the push, the faster a motor can answer.", mechanisms: [], robots: ["alarm", "trombone", "strongarm", "cat", "rover", "beetle"] },
-      { id: "light", title: "Colour and light", goal: "A colour sensor can tell a red card from a green one. With one, a robot can also follow the edge of a line: dark means steer one way, light means steer the other. Or it can read coloured tiles as orders, or as the stops of a bus, and coloured bricks as the notes of a song.", mechanisms: [], robots: ["rps", "linefollower", "treasure", "bus", "recordplayer"] },
+      { id: "light", title: "Colour and light", goal: "A colour sensor can tell a red card from a green one. With one, a robot can also follow the edge of a line: dark means steer one way, light means steer the other. Or it can read coloured tiles as orders, or as the stops of a bus, and coloured bricks as the notes of a song. If a cube has a colour on each side, the sensor can tell which side is down.", mechanisms: [], robots: ["rps", "linefollower", "treasure", "bus", "recordplayer", "dice"] },
     ],
   },
   {

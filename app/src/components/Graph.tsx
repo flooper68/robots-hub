@@ -38,8 +38,28 @@ export function Graph({ world, names }: { world: World; names?: GraphNames }) {
   );
 }
 
-/** The same, drawn again as the program goes on. */
-export function LiveGraph({ world }: { world: World }) {
+/** What the bars are filled with: the hub's colours as they are, with a thin line round them. */
+const FILL: Record<number, string> = { ...INK, 0: "#1d1d20", 7: "#fac80a", 10: "#ffffff" };
+
+/** The bar graph of the hub's app: a bar for each colour that a program has named, with its height above it. Nothing while it is hidden. */
+export function Bars({ world }: { world: World }) {
+  if (!world.hub.bars) return null;
+  const bars = [...world.hub.bars], all = bars.map(b => b[1]), low = Math.min(0, ...all), high = Math.max(...all, low + 5), top = TOP + 14;
+  const Y = (v: number) => BOTTOM - ((v - low) / (high - low)) * (BOTTOM - top), wide = (RIGHT - 14) / Math.max(6, bars.length), says = (v: number) => String(Math.round(v * 10) / 10);
+  return (
+    <svg className="score graph bars" viewBox={`0 0 ${W} ${H - 10}`} role="img" aria-label={`Bar graph: ${bars.map(([c, v]) => `${COLOUR_NAMES[c]} ${says(v)}`).join(", ") || "empty"}`}>
+      {bars.map(([c, v], k) => { const x = 14 + k * wide, up = Math.max(v, 0); return (
+        <g key={c}>
+          <rect x={x + 3} y={Y(up)} width={wide - 6} height={Math.max(0, Y(Math.min(v, 0)) - Y(up))} fill={FILL[c]} stroke="#6b7076" strokeWidth={1} />
+          <text x={x + wide / 2} y={Y(up) - 5} textAnchor="middle">{says(v)}</text>
+        </g>); })}
+      <line x1={14} x2={RIGHT} y1={Y(0)} y2={Y(0)} />
+    </svg>
+  );
+}
+
+/** Draws again whenever the hub's time has gone on. */
+function useHubTime(world: World) {
   const [, draw] = useState(0);
   useEffect(() => {
     let raf = 0, last = -1;
@@ -47,5 +67,8 @@ export function LiveGraph({ world }: { world: World }) {
     f();
     return () => cancelAnimationFrame(raf);
   }, [world]);
-  return <Graph world={world} />;
 }
+
+/** The same, drawn again as the program goes on. */
+export function LiveGraph({ world }: { world: World }) { useHubTime(world); return <Graph world={world} />; }
+export function LiveBars({ world }: { world: World }) { useHubTime(world); return <Bars world={world} />; }

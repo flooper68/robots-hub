@@ -228,6 +228,19 @@ app.linegraph = types.SimpleNamespace(
     get_min=lambda c: _heights(c, min),
 )
 sys.modules["app.linegraph"] = app.linegraph
+
+# and its bar graph
+async def _bar(c):
+    return _sim.bar(_colour(c))
+app.bargraph = types.SimpleNamespace(
+    change=lambda c, value: _sim.setBar(_colour(c), _sim.bar(_colour(c)) + float(value)),
+    set_value=lambda c, value: _sim.setBar(_colour(c), float(value)),
+    get_value=_bar,
+    show=lambda fullscreen=False: _sim.showBars(True),
+    hide=lambda: _sim.showBars(False),
+    clear_all=lambda: _sim.clearBars(),
+)
+sys.modules["app.bargraph"] = app.bargraph
 `;
 
 /** Use a Python that is already running (the tests load it in Node). */
@@ -262,7 +275,7 @@ export async function runProgram(code: string, sim: SimHub, out: (line: string) 
   await py.runPythonAsync(`
 import sys, warnings
 warnings.simplefilter("${silent ? "ignore" : "default"}", RuntimeWarning)
-for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "app", "app.linegraph", "_sim"]:
+for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor", "motor_pair", "distance_sensor", "color_sensor", "force_sensor", "runloop", "color", "orientation", "app", "app.linegraph", "app.bargraph", "_sim"]:
     sys.modules.pop(_m, None)
 `);
   const P = (p: string) => p as Port;
@@ -284,6 +297,7 @@ for _m in ["hub", "hub.light_matrix", "hub.sound", "hub.motion_sensor", "motor",
     colour: (p: string) => sim.colour(P(p)), force: (p: string) => sim.force(P(p)),
     tilt: () => sim.tilt(), resetYaw: (a: number) => sim.resetYaw(a),
     plot: (c: number, x: number, y: number) => sim.plot(c, x, y), showGraph: (on: boolean) => sim.showGraph(on), clearGraph: (c?: number) => sim.clearGraph(c), heights: (c: number) => sim.heights(c).join(","),
+    setBar: (c: number, v: number) => sim.setBar(c, v), bar: (c: number) => sim.bar(c), showBars: (on: boolean) => sim.showBars(on), clearBars: () => sim.clearBars(),
     setTunnel: (on: boolean) => {
       if (!on) { sim.setTunnelCallback(null); return; }
       sim.setTunnelCallback(bytes => {

@@ -42,6 +42,7 @@ import r_linefollower from "./linefollower";
 import r_treasure from "./treasure";
 import r_bus from "./bus";
 import r_recordplayer from "./recordplayer";
+import r_dice from "./dice";
 import r_frog from "./frog";
 import r_grabber from "./grabber";
 import r_helpinghand from "./helpinghand";
@@ -54,4 +55,4 @@ import r_dancer from "./dancer";
 import r_bull from "./bull";
 import r_arm from "./arm";
 
-export const PROJECTS: Project[] = [r_weatherdial, r_bigwheel, r_pirateship, r_safe, r_uselessbox, r_drummer, r_gate, r_scale, r_seesaw, r_xylophone, r_fruits, r_motorbike, r_buggy, r_turtle, r_rickshaw, r_windmill, r_curling, r_thrower, r_grill, r_deskclock, r_dart, r_forklift, r_door, r_toaster, r_fish, r_wipers, r_situp, r_spinner, r_stacker, r_quake, r_woodpecker, r_alarm, r_trombone, r_strongarm, r_cat, r_rover, r_beetle, r_rps, r_linefollower, r_treasure, r_bus, r_recordplayer, r_frog, r_grabber, r_helpinghand, r_barrier, r_sorterbot, r_cart, r_car, r_walker, r_dancer, r_bull, r_arm];
+export const PROJECTS: Project[] = [r_weatherdial, r_bigwheel, r_pirateship, r_safe, r_uselessbox, r_drummer, r_gate, r_scale, r_seesaw, r_xylophone, r_fruits, r_motorbike, r_buggy, r_turtle, r_rickshaw, r_windmill, r_curling, r_thrower, r_grill, r_deskclock, r_dart, r_forklift, r_door, r_toaster, r_fish, r_wipers, r_situp, r_spinner, r_stacker, r_quake, r_woodpecker, r_alarm, r_trombone, r_strongarm, r_cat, r_rover, r_beetle, r_rps, r_linefollower, r_treasure, r_bus, r_recordplayer, r_dice, r_frog, r_grabber, r_helpinghand, r_barrier, r_sorterbot, r_cart, r_car, r_walker, r_dancer, r_bull, r_arm];

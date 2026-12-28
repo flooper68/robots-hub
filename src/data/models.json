@@ -421,6 +421,16 @@
    "motors": 2
   },
   {
+   "id": "dice",
+   "name": "Dice roller",
+   "about": "A cage turns over, and a wooden cube tumbles about in it. A colour sensor reads the side it lands on.",
+   "level": "Beginner+",
+   "time": "about 60 min",
+   "parts": 116,
+   "steps": 11,
+   "motors": 1
+  },
+  {
    "id": "frog",
    "name": "Hungry frog",
    "about": "Its mouth snaps shut when a fly comes near. It eats the green ones and lets the red ones go.",

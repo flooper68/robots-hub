@@ -173,8 +173,28 @@ async def sleep_ms(duration: int) -> None:
 async def until(function, timeout: int = 0) -> bool:
     """Wait until a function returns True (or the timeout in ms runs out). Use with await."""
 `,
-  "app/__init__.py": `"""The hub's app on the screen: its line graph."""
+  "app/__init__.py": `"""The hub's app on the screen: its line graph and its bar graph."""
+from . import bargraph as bargraph
 from . import linegraph as linegraph
+`,
+  "app/bargraph.py": `"""The bar graph of the hub's app."""
+def show(fullscreen: bool) -> None:
+    """Show the graph."""
+
+def hide() -> None:
+    """Hide the graph."""
+
+def change(color: int, value: float) -> None:
+    """Make the bar of this colour higher by a number, or lower by a negative one: bargraph.change(color.RED, 1)."""
+
+def set_value(color: int, value: float) -> None:
+    """Make the bar of this colour as high as this number."""
+
+def clear_all() -> None:
+    """Take every bar away."""
+
+async def get_value(color: int) -> float:
+    """How high the bar of this colour is. Use with await."""
 `,
   "app/linegraph.py": `"""The line graph of the hub's app."""
 def show(fullscreen: bool) -> None:

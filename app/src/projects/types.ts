@@ -303,6 +303,18 @@ export interface RoundsDef {
   names: string[];
 }
 
+/** A cube with a colour on each side that a robot throws about. Needs `engine: "dynamic"`. */
+export interface DieDef {
+  /** The cube, by placement: a loose `block` with `sides`. */
+  at: number;
+  /** What each side counts: +x, -x, +y, -y, +z, -z. */
+  points: number[];
+  /** The floors of its cage, by placement: the one it is built on, and the one that is the floor when the cage stands on its head. */
+  ends: [number, number];
+  /** How far to each side, in holes, somebody may put it down at the start. */
+  room: number;
+}
+
 /** Reels with pictures round them, each on its own motor. */
 export interface ReelsDef {
   /** The motors, from left to right. */
@@ -489,6 +501,8 @@ export interface Project {
   throws?: ThrowsDef;
   /** Balls that go round on a tray: the world counts the rounds of each. */
   rounds?: RoundsDef;
+  /** A cube that is thrown about: the world notes how it lands. */
+  die?: DieDef;
   /** Somebody who comes past. */
   passers?: PassersDef;
   /** "dynamic": the robot runs on the physics engine (gravity, contact, friction), so it can push and carry loose things. */
