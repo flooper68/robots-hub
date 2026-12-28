@@ -18,8 +18,11 @@ const wait = (w: World, seconds: number, { look = true, hz = 60 } = {}) => { for
 const angle = (w: World) => w.hub.angles().A;
 const number = (w: World, label: string) => parseFloat(robot.readouts!(w, model).find(r => r.label === label)!.value);
 /** Runs a program of the robot, with pieces of its code changed, and says what its check says. */
-const run = async (k: number, ...swaps: [string, string][]) => {
-  const w = make();
+const run = (k: number, ...swaps: [string, string][]) => press(k, [], ...swaps);
+/** The same, and somebody at the page presses the buttons, each at its second. */
+const press = async (k: number, buttons: [at: number, who: number | null][], ...swaps: [string, string][]) => {
+  const w = make(), left = [...buttons], frame = w.frame.bind(w);
+  w.frame = (dt: number) => { while (left.length && w.hub.time >= left[0][0]) w.finger!.want(left.shift()![1]); return frame(dt); };
   let code = robot.programs[k].code;
   for (const [a, b] of swaps) { expect(code).toContain(a); code = code.replace(a, b); }
   const r = await runHeadless(w, code, () => "", 60);
@@ -69,13 +72,20 @@ test("the finger comes by itself when a program looks, at any number of pictures
 
 test("press and it lifts: the check sees an arm that doesn't stay, and one that stays up", async () => {
   expect((await run(0)).says).toBeUndefined();
-  expect((await run(0, ["port.A, 25)", "port.A, 90)"])).says).toBeUndefined();
+  expect((await run(0, ["port.A, 25)", "port.A, 57)"])).says).toBeUndefined(); // it goes on 9 degrees while the finger comes away
+  expect((await run(0, ["port.A, 25)", "port.A, 90)"])).says).toMatch(/didn't let go on the way/);
   expect((await run(0, ["port.A, 0)", "port.A, 25)"])).says).toMatch(/already gone up to -?\d+ degrees before the finger pushed/);
-  expect((await run(0, ["port.A, 0)", "port.A, 15 if motor.absolute_position(port.A) > -15 else 0)"])).says).toMatch(/let go at 2\d degrees, but the arm didn't stay there: it went to [45]\d/);
-  expect((await run(0, ["port.A, 0)", "port.A, -15)"])).says).toMatch(/let go at 2\d degrees, but the arm didn't stay/);
+  expect((await run(0, ["port.A, 0)", "port.A, 15 if motor.absolute_position(port.A) > -15 else 0)"])).says).toMatch(/let go at \d+ degrees, but the arm didn't stay there: it went to [2-5]\d/);
+  expect((await run(0, ["port.A, 0)", "port.A, -15)"])).says).toMatch(/let go at \d+ degrees, but the arm didn't stay/);
   expect((await run(0, ["await motor.run_to_absolute_position(port.A, FLOOR, 40)", "pass"])).says).toMatch(/still up, at 5\d degrees/);
   expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(20)"])).says).toMatch(/Nobody has pushed/);
-  expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(100)"], ["port.A, 25)", "port.A, 0)"])).says).toMatch(/didn't go up/);
+  expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(100)"], ["port.A, 25)", "port.A, 0)"])).says).toMatch(/went up by less than 8 degrees/);
+}, 60000);
+
+test("press and it lifts: a push while the program lowers the arm in the end changes nothing, and a slow arm gets there too", async () => {
+  expect((await press(0, [[0.5, 0], [2, null], [3, 0], [4.7, null], [5.4, 0]])).says).toBeUndefined();
+  expect((await press(0, [[0.5, 0]])).says).toMatch(/didn't let go on the way/);
+  expect((await run(0, ["port.A, 25)", "port.A, 10)"])).says).toBeUndefined(); // the visits begin again
 }, 60000);
 
 test("the harder, the faster: the check compares the two pushes", async () => {
@@ -85,8 +95,15 @@ test("the harder, the faster: the check compares the two pushes", async () => {
   expect(light.fast).toBeCloseTo(20, 0); expect(hard.fast).toBeCloseTo(50, 0);
   expect((await run(1, ["2 * force", "20"])).says).toMatch(/hard push lifted the arm at \d+ degrees a second, the light one at 20/);
   expect((await run(1, ["speed = -20", "speed = 0"])).says).toMatch(/didn't sink/);
-  expect((await run(1, ["10500", "3000"])).says).toMatch(/never pushed hard/);
-  expect((await run(1, ["2 * force", "2 * (force - 10)"])).says).toMatch(/pushed lightly, but the arm went up by less than 10/);
+  expect((await run(1, ["10500", "3000"])).says).toMatch(/no Hard push yet/);
+  expect((await run(1, ["2 * force", "2 * (force - 10)"])).says).toMatch(/pushed lightly, but the arm went up by less than 8/);
+}, 60000);
+
+test("the harder, the faster: with the buttons, in any order, and with an eager arm", async () => {
+  expect((await press(1, [[0.5, 1], [1.2, 0], [3, null]])).says).toBeUndefined(); // the light push begins while the arm is still fast
+  expect((await run(1, ["2 * force", "10 * force"])).says).toBeUndefined();
+  expect((await press(1, [[0.5, 0], [2, 1], [8.5, null]], ["speed = -20", "speed = 0"])).says).toMatch(/didn't sink/); // only the end of the program lowers it
+  expect((await press(1, [[0.5, 2], [3, 1], [5, null]])).says).toMatch(/no Light push yet/);
 }, 60000);
 
 test("it follows your finger: the check wants it to come from below and from above", async () => {
@@ -96,6 +113,12 @@ test("it follows your finger: the check wants it to come from below and from abo
   expect((await run(2, ["TOUCH = 5", "TOUCH = 12"])).says).toMatch(/ended up at -\d+/);
   expect((await run(2, ["20000", "9000"])).says).toMatch(/hasn't waited/);
   expect((await run(2, ["20000", "14000"])).says).toMatch(/from above/);
+}, 60000);
+
+test("it follows your finger: what the arm does after the program has stopped looking doesn't count", async () => {
+  expect((await press(2, [[0.5, 2], [6, 0], [9, 2]])).says).toBeUndefined(); // it waits until the end, and then the program lowers the arm
+  expect((await run(2, ["20000", "17000"])).says).toMatch(/from above/);
+  expect((await press(2, [[0.5, 2], [1.5, 0], [4, 2], [5, null]])).says).toMatch(/hasn't waited long enough/);
 }, 60000);
 
 test("your own workout counts each lift once", async () => {

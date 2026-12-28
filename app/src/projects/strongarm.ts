@@ -36,8 +36,10 @@ const alone = (w: World, m: Model) => {
 const wishes = (w: World) => w.finger?.wishes ?? [];
 const pushed = (x: Wish) => x.who !== null && x.read > 0;
 /** So many degrees up count as lifting. */
-const RISE = 10;
+const RISE = 8;
 const rises = (w: World) => wishes(w).filter(x => pushed(x) && x.high - x.from >= RISE);
+/** The times when the finger let go of an arm that it had just pushed up. */
+const letGo = (w: World) => { const all = wishes(w), ups = rises(w); return all.filter((x, i) => x.who === null && ups.includes(all[i - 1])); };
 const lies = (w: World) => Math.abs(angle(w) - LOW) < 6;
 const NOBODY = "Nobody has pushed the button while the program was looking at it. Let the program wait longer for the finger.";
 /** As close to the waiting finger as the arm has to come, in degrees. */
@@ -118,10 +120,10 @@ export const strongarm = robot({
   finger: {
     tag: "finger", port: "E", arm: "A", table: [LIES, OVER], ask: "Finger",
     list: [{ name: "Light", color: "#1ea896", to: 80, newtons: 1 }, { name: "Hard", color: "#d9480f", to: 80, newtons: 2.5 }, { name: "Middle", color: "#3e63dd", to: HALF, newtons: 1 }],
-    visits: [[0.6, LIGHT], [2.6, null], [4.1, HARD], [6, null], [11, MIDDLE], [13.5, LIGHT], [15.5, MIDDLE], [18.5, null]],
+    visits: [[0.6, LIGHT], [2, null], [3.4, HARD], [5.7, null], [11, MIDDLE], [13.5, LIGHT], [15.5, MIDDLE], [18.5, null]], again: 20.5,
   },
   camera: { pos: [-13, 23, 46], target: [-3, 9.5, -1] },
-  done: "Every part is in, and the arm rests on its wheels. Run a program and push the button of the force sensor up with one finger. You feel hardly anything of the weight: the motor lifts it. Now stop the program and lift the arm at the same place: that is how it feels without help.",
+  done: "Every part is in. Let the arm down onto its wheels. Run a program and push the button of the force sensor up with one finger. You feel hardly anything of the weight: the motor lifts it. Now stop the program and lift the arm at the same place: that is how it feels without help.",
   controls: [{ port: "A", label: "Arm, motor A", min: LOW, max: TOP, from: "Forearm" }],
   demos: [{ caption: "The large motor lifts the arm and the dumbbell.", code: "await motor.run_to_absolute_position(port.A, 40, 40)\n    await runloop.sleep_ms(500)\n    await motor.run_to_absolute_position(port.A, -19, 40)", from: "Dumbbell" }],
   components: [
@@ -160,15 +162,18 @@ runloop.run(main())
         if (!all.some(pushed)) return NOBODY;
         const first = all.find(pushed)!;
         if (first.from - LOW > 8) return `The arm had already gone up to ${r0(first.from)} degrees before the finger pushed.`;
-        if (!ups.length) return "The finger pushed, but the arm didn't go up.";
+        if (!ups.length) return `The finger pushed, but the arm went up by less than ${RISE} degrees while it did.`;
+        // what counts is where the arm was while the program looked: afterwards it may lower the arm
+        const free = letGo(w);
         // it may go on a little while the finger comes away, a fast arm further than a slow one
-        const off = all.find((x, i) => x.who === null && ups.includes(all[i - 1]) && ((i < all.length - 1 && x.high - x.to > 5) || x.high - x.from > Math.max(8, x.fast * 0.4)));
-        if (off) return `The finger let go at ${r0(off.from)} degrees, but the arm didn't stay there: it went to ${r0(off.high - off.from > 8 ? off.high : off.to)}.`;
-        return lies(w) ? undefined : `The arm is still up, at ${r0(angle(w))} degrees. Let the program lower it before it ends.`;
+        const off = free.find(x => ((x.until > 0 && x.high - x.last > 5) || x.high - x.from > Math.max(8, all[all.indexOf(x) - 1].fast * 0.4)));
+        if (off) return `The finger let go at ${r0(off.from)} degrees, but the arm didn't stay there: it went to ${r0(off.high - off.from > 8 ? off.high : off.last)}.`;
+        if (!lies(w)) return `The arm is still up, at ${r0(angle(w))} degrees. Let the program lower it before it ends.`;
+        return free.some(x => x.until >= 0.5) ? undefined : "The arm went up, but the finger didn't let go on the way, so nobody knows whether it stays there. Choose a lower speed, or press Light and soon after it Let go.";
       },
     },
     {
-      title: "The harder, the faster", goal: "A hard push lifts the arm at least twice as fast as a light one, and without a push it sinks slowly.",
+      title: "The harder, the faster", goal: "A hard push lifts the arm at least twice as fast as a light one, and without a push it sinks.",
       desc: "A force sensor knows more than pressed and not pressed: it measures. The force comes in tenths of a newton, so 10 is 1 newton, about the weight of a bar of chocolate. The program turns the force into a speed. Change the 2 in 2 * force, and the arm gets more or less eager.",
       ideas: ["sensor", "calculating", "function"],
       uses: [{ sig: "force_sensor.force(port.E)", desc: "how hard somebody pushes, from 0 to 100 tenths of a newton" }, { sig: "limited(speed)", desc: "our own function: the same speed, or 0 when the arm would go too far" }, { sig: "time.ticks_diff(time.ticks_ms(), start)", desc: "how many milliseconds the program has been running" }],
@@ -196,16 +201,16 @@ runloop.run(main())
         const ups = rises(w), light = ups.filter(x => x.who === LIGHT), hard = ups.filter(x => x.who === HARD);
         if (!wishes(w).some(pushed)) return NOBODY;
         if (!light.length || !hard.length) {
-          const which = light.length ? HARD : LIGHT, name = which === HARD ? "hard" : "lightly", there = wishes(w).filter(x => x.who === which && pushed(x));
-          if (!there.length) return `The finger never pushed ${name}. It has to push once lightly and once hard, so that you can compare.`;
-          return `The finger pushed ${name}, but the arm went up by less than ${RISE} degrees.`;
+          const which = light.length ? HARD : LIGHT, there = wishes(w).filter(x => x.who === which && pushed(x));
+          if (!there.length) return `There was no ${which === HARD ? "Hard" : "Light"} push yet. It takes one Light and one Hard push, so that you can compare.`;
+          return `The finger pushed ${which === HARD ? "hard" : "lightly"}, but the arm went up by less than ${RISE} degrees.`;
         }
-        const slow = Math.max(...light.map(x => x.fast)), fast = Math.max(...hard.map(x => x.fast));
+        const slow = Math.min(...light.map(x => x.fast)), fast = Math.max(...hard.map(x => x.fast));
         if (fast < 2 * slow) return `The hard push lifted the arm at ${r0(fast)} degrees a second, the light one at ${r0(slow)}. The hard one should be at least twice as fast.`;
-        // the last time it let go, the end of the program may have lowered the arm: that only counts when there is no other
-        const all = wishes(w), free = all.filter((x, i) => x.who === null && x.time >= 1 && ups.includes(all[i - 1])), before = free.filter(x => x !== all[all.length - 1]);
-        if (!free.length) return "The finger hasn't let go for a second or longer yet. Then the arm should sink.";
-        const up = (before.length ? before : free).find(x => x.high - x.to < 3);
+        // what counts is where the arm was while the program looked: in the end the program lowers it anyway
+        const free = letGo(w).filter(x => x.until >= 1);
+        if (!free.length) return "The finger hasn't let go for a second or longer while the program was looking. Then the arm should sink.";
+        const up = free.find(x => x.high - x.last < 3);
         return up ? `The finger let go at ${r0(up.from)} degrees, but the arm didn't sink.` : undefined;
       },
     },
@@ -234,12 +239,12 @@ async def main():
 runloop.run(main())
 `,
       check: w => {
-        const waits = wishes(w).filter(x => x.who === MIDDLE && x.time >= 2.4), off = waits.find(x => Math.abs(x.to - HALF) > NEAR);
+        const waits = wishes(w).filter(x => x.who === MIDDLE && x.until >= 2.4), off = waits.find(x => Math.abs(x.last - HALF) > NEAR);
         const below = waits.some(x => x.from < HALF - NEAR), above = waits.some(x => x.from > HALF + NEAR);
-        if (!waits.length) return "The finger hasn't waited at 20 degrees yet. Let the program run longer.";
-        if (off) return `The finger waited at 20 degrees, and the arm ended up at ${r0(off.to)}. Is it quick enough, and does it stop when it only just touches the finger?`;
+        if (!waits.length) return "The finger hasn't waited long enough at 20 degrees yet, while the program was looking. Let the program run longer.";
+        if (off) return `The finger waited at 20 degrees, and the arm ended up at ${r0(off.last)}. Is it quick enough, and does it stop when it only just touches the finger?`;
         if (!below) return "The arm didn't come to the finger from below. Let it sink before the finger goes to the middle.";
-        if (!above) return "The arm didn't come to the finger from above. Let the finger push it up first, then go to the middle.";
+        if (!above) return "The arm didn't come to the finger from above. Let the finger push it up first and then go to the middle, and let the program run long enough.";
         return undefined;
       },
     },

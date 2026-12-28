@@ -348,6 +348,8 @@ export interface FingerDef {
   list: { name: string; color: string; to: number; newtons: number }[];
   /** From this second on it wants that one of the list. Null: it lets go. The seconds count from when the program first looks at the sensor. */
   visits: [at: number, who: number | null][];
+  /** After so many seconds the visits begin again. Without it they come once. */
+  again?: number;
 }
 
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */

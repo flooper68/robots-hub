@@ -44,6 +44,29 @@ test("it comes by itself when a program looks at the sensor, until somebody at t
   f.reset(); wait(f, 0.6, { clock: 0 }); expect(f.wants).toBe(0); // the next start is like the first one
 });
 
+test("the visits begin again when they are meant to", () => {
+  const f = new Finger({ ...DEF, again: 5 });
+  wait(f, 4.9, { clock: 0 }); expect(f.wants).toBe(1);
+  wait(f, 0.7, { clock: 4.9 }); expect(f.wants).toBe(0);
+  wait(f, 1.5, { clock: 5.6 }); expect(f.wants).toBeNull();
+  const once = wait(new Finger(DEF), 7, { clock: 0 }); expect(once.wants).toBe(1);
+});
+
+test("it remembers where the arm was when a program last looked, and forgets a button from before the start", () => {
+  const f = new Finger(DEF);
+  f.want(0); f.reset(); f.step(H, null, 0, true); expect(f.wishes).toEqual([]);
+  f.want(0); wait(f, 1, { angle: 30 }); wait(f, 1, { angle: -10, read: false });
+  const [x] = f.wishes;
+  expect(x.last).toBe(30); expect(x.until).toBeCloseTo(1, 2); expect(x.to).toBe(-10); expect(x.time).toBeCloseTo(2, 2);
+});
+
+test("the speed of the push before doesn't count", () => {
+  const f = new Finger(DEF); let a = 0;
+  const go = (speed: number, seconds: number) => { for (let t = 0; t < seconds; t += H) f.step(H, null, a += speed * H, true); };
+  f.want(1); go(50, 0.8); f.want(0); go(50, 0.1); go(20, 0.8);
+  expect(f.wishes[0].fast).toBeCloseTo(50, 3); expect(f.wishes[1].fast).toBeCloseTo(20, 3);
+});
+
 test("it remembers what came of each wish, but only while a program is at work", () => {
   const f = new Finger(DEF);
   f.want(1); wait(f, 1, { working: false }); expect(f.wishes).toEqual([]);
