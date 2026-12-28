@@ -37,6 +37,9 @@ const fourThrows = () => PROJECTS.find(p => p.id === "thrower")!.programs[2].cod
 runloop.run(main())
 `);
 
+/** The dart launcher: level, a little tilted and steep, with shorter waits. */
+const threeAngles = () => PROJECTS.find(p => p.id === "dart")!.programs[1].code.replace("[0, 20, 40, 60]", "[0, 20, 50]").replace("1000", "700").replace("2000", "1400").replace("light_matrix.write(str(angle))", "pass");
+
 /** The finished robot, then its build in fast motion, then the finished robot again. `more`: what it needs besides the parts of the sets. */
 const DONE = 0.6, REST = 0.9;
 const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"], more = ""): [string, Video] => {
@@ -54,6 +57,8 @@ const turn = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at,
 const steady = (to: number, over: number, at = 0, port = "A"): Act => ({ wait: at, turn: { port, to, over, steady: true } });
 const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
+/** The dart launcher with its ruler, and room for the steepest flight. */
+const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
 /** The treasure hunter's whole maze, from behind the robot: its right is on the right. */
 const MAZE: Look = { zoom: 0.43, hole: [36, -7, 5], still: true, el: 18, az: -129, over: 0 };
 /** The delivery cart's road from the side, with the blue door across. */
@@ -208,6 +213,14 @@ runloop.run(main())
     { s: 5.5, text: "Harder and harder", acts: [rate(0.5, 2.4), then(2.4, "The narrow foot tips · half speed"), rate(1, 3.3), then(3.3, "The sensor notices and stops the table"), { wait: 3.3, label: { tag: "distance@5", hole: [0.8, 0, 2], text: "Sensor", by: [-60, -170] } }, { wait: 5.4, unlabel: true }] },
     { s: 7.2, text: "Level 8, without the sensor · half speed", acts: [again, rate(0.5), run(quake([800], 5.3).replace("port\n", "light_matrix, port\n").replace("async def main():", 'async def main():\n    light_matrix.write("8")').replace("runloop.run", "    motor.stop(port.B)\nrunloop.run"), 0), rate(1, 2.7), then(2.7, "The other two only slide about"), then(4.9, "Just as tall, but on a broad foot it stands"), { wait: 4.9, label: { tag: "beam@10#3", hole: [0, 0, 0], text: "Broad foot", by: [-100, -330] } }, { wait: 7.1, unlabel: true }] },
   ], at(1.04, [0, 0, 0]), 7.92, w => [{ k: "Level", v: w.hub.matrix || "–", c: "out" }]),
+  robot("dart", [
+    { s: 2.1, text: "Two wheels turn opposite ways · slow motion", label: [{ tag: "wheel@8#0", text: "Wheel", by: [-60, 200] }, { tag: "wheel@8#1", text: "Wheel", by: [170, 40] }], acts: [{ readouts: true }, run(threeAngles(), 0), rate(0.25)] },
+    { s: 2.3, text: "The arm pushes a paper dart between them · slow motion", label: { tag: "lbeam@10#0", text: "Arm", by: [-170, -70] }, acts: [rate(0.13, 0.8), { wait: 2.05, look: LAUNCHES }] },
+    { s: 2.9, text: "Level: it is down after a moment · slow motion", acts: [rate(0.2), rate(1, 1.1), then(1.1, "Level: it is down after a moment")] },
+    { s: 4.3, text: "Tilted by 20°: it gets further", acts: [then(1.15, "Tilted by 20°: it gets further · slow motion"), rate(0.3, 1.15), rate(1, 2.6), then(2.6, "Tilted by 20°: it gets further")] },
+    { s: 4, text: "Tilted by 50°: high up, but not far", acts: [then(1.75, "Tilted by 50°: high up, but not far · slow motion"), rate(0.3, 1.75), rate(1, 3.4), then(3.4, "Tilted by 50°: high up, but not far")] },
+    { s: 2.4, text: "The best angle is somewhere in between", acts: [{ look: at(0.78, [19, -1, 3], { still: true, az: -24, el: 12, over: 1.8 }) }] },
+  ], at(1.08, [2.5, 0.6, 0], { az: -28, el: 10 }), 14.15, w => { const l = w.throws?.list, t = l?.[l.length - 1]; return [{ k: "Tilt", v: `${Math.round(w.hub.angles().A ?? 0)}°`, c: "out" }, { k: "Last launch", v: t ? `${Math.round(t.from?.angle.A ?? 0)}°: ${Math.round(t.mm / 10)} cm` : "none yet", c: "out" }]; }),
   robot("thrower", [
     { s: 2.5, text: "Two wheels turn opposite ways · slow motion", label: [{ tag: "wheel@8#1", text: "Wheel", by: [-190, 60] }, { tag: "wheel@8#0", text: "Wheel", by: [150, -40] }], acts: [{ readouts: true }, run(fourThrows(), 0), rate(0.2, 0.4)] },
     { s: 2.4, text: "The arm pushes a ball between them · slow motion", acts: [rate(0.158)] },

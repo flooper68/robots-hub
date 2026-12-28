@@ -140,9 +140,9 @@ function Drawing({ world, color, width, y }: { world: World; color: string; widt
 /** Where the balls came down that missed the box: a spot on the floor with the number of the throw, and the same beside the ruler, where the box never hides it. */
 const LANDED = new THREE.CircleGeometry(0.95, 32).rotateX(-Math.PI / 2);
 function Landed({ world }: { world: World }) {
-  const [spots, setSpots] = useState<{ no: number; at: [number, number] }[]>([]), seen = useRef("");
+  const [spots, setSpots] = useState<{ no: number; at: [number, number] }[]>([]), seen = useRef(""), flat = world.project.placements[world.project.throws!.box].part === "mat"; // nobody could see a spot in a box
   useFrame(() => {
-    const now = (world.throws?.list ?? []).flatMap((t, k) => (t.in ? [] : [{ no: k + 1, at: t.at }])), key = JSON.stringify(now);
+    const now = (world.throws?.list ?? []).flatMap((t, k) => (t.in && !flat ? [] : [{ no: k + 1, at: t.at }])), key = JSON.stringify(now);
     if (key !== seen.current) { seen.current = key; setSpots(now); }
   });
   const ruler = world.project.placements.find(p => p.part === "ruler"), places = spots.flatMap(({ no, at: [x, z] }) => [z, ...(ruler ? [ruler.pos[2] + 2.4] : [])].map(z => ({ no, x, z })));

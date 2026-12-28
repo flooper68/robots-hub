@@ -43,7 +43,7 @@ export default nodder;
 - `toast` makes a slice of bread brown while a part that carries it is down. `toaster.ts` has an example.
 - `loose` names things that are built of parts but only sit on the rest, and `saddle` watches such a figure and remembers when it fell off. Both work with `engine: "dynamic"`. `bull.ts` has an example.
 - `towers` names the things in `loose` that stand on the robot. The world remembers when each one fell and how far it leans. `quake.ts` has an example.
-- `throws` remembers where a ball came down that the robot has thrown, and whether it went into the box. Somebody brings the ball back and stands the box somewhere else after a hit. It works with `engine: "dynamic"`. `thrower.ts` has an example.
+- `throws` remembers where a ball came down that the robot has thrown, and whether it went into the box. Somebody brings the ball back and stands the box somewhere else after a hit. It works with `engine: "dynamic"`. `thrower.ts` has an example. It works with a paper dart and a flat mat too: see `dart.ts`.
 - `loader` lets somebody put the next loose block between two fingers when a program has opened them. It works with `engine: "dynamic"`. `stacker.ts` has an example.
 - `pan` lets somebody put loose blocks on the pan of a scale, one at a time, and take them off again. It works with `engine: "dynamic"`. `scale.ts` has an example.
 - `rubs` names a pin that rubs as it turns, so that something that swings on it comes to rest. All other hinges turn almost without friction.

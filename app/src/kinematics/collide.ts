@@ -36,6 +36,10 @@ export function boxSides(a: Record<string, string | number>): { kind: "box"; c: 
   return [side(v(0, t - y, 0), v(x, t, z)), ...[-1, 1].map(s => side(v(s * (x - t), t, 0), v(t, y - t, z))), ...[-1, 1].map(s => side(v(0, t, s * (z - t)), v(x - CARD, y - t, t)))];
 }
 
+/** A rolled paper dart is 12 mm thick, in holes. */
+export const DART_R = 0.75;
+/** Its outline from tail to nose, `l` holes long: how far along from its middle, and how thick there. The edge of the tail is pressed in a little, and the front is a cone with a blunt point. */
+export const dartRings = (l: number): [x: number, r: number][] => [[-l / 2, 0.5], [-l / 2 + 0.6, DART_R], [l / 2 - 1.3, DART_R], [l / 2, 0.16]];
 /** Solid shapes of a part, in its own frame; `sub` picks a motor's housing or rotor. */
 export function shapesOf(p: Placement, sub?: string): Shape[] {
   const a = p.args ?? {};

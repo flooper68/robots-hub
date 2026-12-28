@@ -2,7 +2,7 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useContext, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { boxSides } from "../kinematics/collide";
+import { boxSides, DART_R, dartRings } from "../kinematics/collide";
 import { LookContext, PLASTIC, useMat } from "./materials";
 
 /** Wooden pallet, 6 deep × 14.5 wide studs, centred on x/z, deck underside 2.2 above the floor. */
@@ -187,6 +187,27 @@ export function Figure({ no, h, color }: { no: number; h: number; color: string 
 export function OpenBox({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
   const m = useMat(color ?? PLASTIC.cardboard, "matte");
   return <group>{boxSides({ x, y, z }).map(({ c, h }, k) => <mesh key={k} position={c} material={m} castShadow receiveShadow><boxGeometry args={[2 * h.x, 2 * h.y, 2 * h.z]} /></mesh>)}</group>;
+}
+/** A coloured sheet of paper on the floor with a white edge, for things to land on. */
+export function Mat({ x, z }: { x: number; z: number }) {
+  const paper = useMat("#ffffff", "matte"), inner = useMat(PLASTIC.azure, "matte");
+  return (
+    <group rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0, 0.02]} material={paper} receiveShadow><planeGeometry args={[x, z]} /></mesh>
+      <mesh position={[0, 0, 0.03]} material={inner} receiveShadow><planeGeometry args={[x - 0.8, z - 0.8]} /></mesh>
+    </group>
+  );
+}
+/** A dart rolled from a strip of paper: `l` holes long along x, its nose towards +x, with one fin that stands up at the back. */
+export function Dart({ l }: { l: number }) {
+  const paper = useMat("#fdfdfb", "matte"), nose = useMat(PLASTIC.magenta, "matte"), rings = dartRings(l);
+  const fin = useMemo(() => { const g = new THREE.ExtrudeGeometry(new THREE.Shape([[0.6, 0], [2.7, 0], [1.3, 1.35], [0.6, 1.35]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.08, bevelEnabled: false }); return g.translate(-l / 2, DART_R - 0.05, -0.04); }, [l]);
+  return (
+    <group>
+      {rings.slice(1).map(([x, r], k) => { const [from, thick] = rings[k]; return <mesh key={k} rotation={[0, 0, -Math.PI / 2]} position={[(from + x) / 2, 0, 0]} material={k === 2 ? nose : paper} castShadow receiveShadow><cylinderGeometry args={[r, thick, x - from, 28]} /></mesh>; })}
+      <mesh geometry={fin} material={nose} castShadow />
+    </group>
+  );
 }
 /** A paper ruler that lies on the floor along x, `cm` long, 0 on the origin. Its numbers are read from the side towards +z. */
 export function Ruler({ cm, w = 2.6 }: { cm: number; w?: number }) {
