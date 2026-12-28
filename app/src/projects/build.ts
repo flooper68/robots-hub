@@ -138,7 +138,7 @@ export class Robot extends Build {
    * `hub: 2` puts the hub, and nothing else, 2 holes further forward. Its back is then right in front of the point
    * between the drive wheels, (-4, 0), which stays where it is when the robot turns on the spot. The hub's middle is
    * then at x = 2, and it covers the insides of the beams up to x = 7. Only with 56 mm wheels. `wheels: false` stops
-   * after the motors, for something else on the rotors.
+   * after the motors, for something else on the rotors. With `front: true` as well it still gets the two small wheels.
    */
   base({ wheel = 56, wheels = true, front = wheels, hub = 0 }: { wheel?: 56 | 88; wheels?: boolean; front?: boolean; hub?: 0 | 2 } = {}): number {
     if (hub && wheel !== 56) throw new Error("base: with 88 mm wheels the hub stays at 0, or a pin of the hub and one of a front leg want the same hole");

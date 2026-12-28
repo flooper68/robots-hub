@@ -57,7 +57,7 @@ export const hopper = robot({
   id: "hopper", name: "Hopper", time: "about 45 min", level: "Intermediate", engine: "dynamic",
   blurb: "It pushes itself along with turning legs. There are four kinds to try, and a track with a clock shows which is the fastest.",
   shapes: { ask: "Legs", step: "Legs", names: LEGS.map(l => l.name) },
-  track: { from: LINE, to: WALL - 0.1, nose: [NOSE, Y + 6, 0] },
+  track: { from: LINE, to: WALL - 0.1, width: 40, nose: [NOSE, Y + 6, 0] },
   build: (b, shape) => {
     b.base({ hub: HUB, wheels: false, front: true });
 
@@ -160,7 +160,7 @@ runloop.run(main())
     },
     {
       title: "There and back", goal: "The hopper hops to the wall and then at least 50 cm back.",
-      desc: "Going back there is no wall to feel. So the program remembers how far the legs have turned on the way there, and turns them back by just as much. With the short legs the hopper comes back to about where it began. Try the long ones: they throw it forwards on the way there, and it stops about 25 cm too early. Counting turns is not the same as measuring a way. What do you have to multiply turned by to get it all the way back?",
+      desc: "Going back there is no wall to feel. So the program remembers how far the legs have turned on the way there, and turns them back by just as much. With the short legs the hopper comes back to about where it began. Try the long ones: they throw it forwards on the way there, and it stops about 25 cm too early. Counting turns is not the same as measuring a way. What do you have to multiply turned by to get it all the way back? Write int(…) round the result, because the motors want a whole number.",
       ideas: ["motor position", "variables", "forwards and backwards"],
       uses: [{ sig: "motor.relative_position(port.B)", desc: "how far this motor has turned since it was set to 0, in degrees" }, { sig: "move_for_degrees(motor_pair.PAIR_1, -turned, 0)", desc: "a minus turns both motors backwards" }],
       code: `from hub import port
@@ -190,7 +190,7 @@ runloop.run(main())
     },
     {
       title: "As fast as it dares", type: "Challenge", goal: "The hopper gets to the wall without falling over, and on the way its legs reach 500° a second.",
-      desc: "Some legs tip the hopper over or throw it off the track when they turn too fast, and others never do. This program doesn't know which legs are on. It gets faster and faster, and all the time the motion sensor tells it how far the hopper tips. When that is more than LIMIT, it slows down. Try it with all four kinds and compare the times with those of the first program. With LIMIT = 5 it is so careful that it hardly gets faster. Only with the short legs it still does: why? With LIMIT = 60 the one-sided legs turn the hopper over. Then press Stop.",
+      desc: "Some legs tip the hopper over or throw it off the track when they turn too fast, and others never do. This program doesn't know which legs are on. It gets faster and faster, and all the time the motion sensor tells it how far the hopper tips. When that is more than LIMIT, it slows down. Try it with all four kinds and compare the times with those of the first program. With LIMIT = 5 it is so careful that it hardly gets faster. Only with the short legs it still does: why? With LIMIT = 60 the one-sided legs may throw it off the track. If they do, press Stop.",
       ideas: ["motion sensor", "feedback", "limit"],
       uses: [{ sig: "motion_sensor.tilt_angles()[1]", desc: "how far the nose points up or down, in tenths of a degree" }, { sig: "min(1000, speed + 5)", desc: "the smaller of the two, so the speed never goes over 1000" }],
       code: `from hub import motion_sensor, port

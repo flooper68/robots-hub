@@ -18,13 +18,14 @@ import { go, project as first, stepNo } from "./common";
 /** Name of what the pointer is over: the component it belongs to, or the part itself. */
 export function placementLabel(project: Project, i: number) {
   const p = project.placements[i];
+  if (!p) return ""; // another shape was chosen while the pointer rested on a part
   const c = project.components.find(c => c.match(p, i));
   return c ? `${partName(p)} · ${c.name}` : partName(p);
 }
 
 /** Full-screen step player: the whole build, one small step at a time. */
 export function Play({ step: asked }: { step: number }) {
-  const { shapes } = first, [shape, setShape] = useStore(`shape:${first.id}`, 0), project = shapes?.list[shape]?.project ?? first;
+  const { shapes } = first, [stored, setShape] = useStore(`shape:${first.id}`, 0), shape = shapes?.list[stored] ? stored : 0, project = shapes?.list[shape].project ?? first;
   const steps = buildSteps(project);
   const last = steps[steps.length - 1];
   const finished = asked > last;
@@ -45,7 +46,7 @@ export function Play({ step: asked }: { step: number }) {
 
   const parts = pr.partsFor([step]);
   // the part kind under the pointer (in the list or in 3D), and where those parts are in this step
-  const hoverKey = rowKey ?? (hover !== null && project.placements[hover].step === step ? partKey(project.placements[hover]) : null);
+  const hoverKey = rowKey ?? (hover !== null && project.placements[hover]?.step === step ? partKey(project.placements[hover]) : null);
   const hoverSet = useMemo(() => hoverKey ? new Set(project.placements.map((p, i) => (p.step === step && partKey(p) === hoverKey ? i : -1)).filter(i => i >= 0)) : null, [hoverKey, step, project]);
   const mech = s.mechanism ? mechanismById(s.mechanism) : null;
   const controls = project.controls.filter(c => step >= c.fromStep);
@@ -54,6 +55,7 @@ export function Play({ step: asked }: { step: number }) {
   const back = () => goStep(finished ? last : steps[Math.max(0, idx - 1)]);
 
   useEffect(() => { root.current?.focus(); setMotorVals({}); }, [step, finished]);
+  useEffect(() => { setHover(null); setRowKey(null); setMotorVals({}); }, [project]); // other legs: other parts, and the motors at zero
   const onKey = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest("input, textarea")) return;
     if (e.key === "ArrowRight" && !finished) { e.preventDefault(); next(); }

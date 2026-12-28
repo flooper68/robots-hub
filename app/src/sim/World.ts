@@ -594,7 +594,7 @@ export class World {
     this.visitorsCome();
     this.move(dt);
     if (this.atWork) this.trail?.step(this.hub.time, { ...this.hub.angles(), ...this.reached }); // where they are, not where they were told to be
-    if (this.track && this.atWork) this.track.step(this.hub.time, new THREE.Vector3(...this.track.def.nose).applyMatrix4(this.bodyMatrix(this.mech.root)).x);
+    if (this.track && this.atWork) { const n = new THREE.Vector3(...this.track.def.nose).applyMatrix4(this.bodyMatrix(this.mech.root)); this.track.step(this.hub.time, n.x, n.z); }
     this.pass(dt); // last, so that a hand feels the lid where it is now
     this.stand();
   }

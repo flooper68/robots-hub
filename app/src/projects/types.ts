@@ -196,6 +196,8 @@ export interface CallsDef {
 export interface TrackDef {
   /** Where the lines are, along x. */
   from: number; to: number;
+  /** How wide the end of the track is. Somebody who goes past beside it hasn't arrived. */
+  width: number;
   /** The place on the robot that the clock looks at, as it was built. */
   nose: V3;
 }

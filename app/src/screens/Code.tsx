@@ -93,8 +93,8 @@ const robotBench = (): Bench => ({ project: FORKLIFT, step: programStep(FORKLIFT
 
 /** Full-screen Python editor next to the 3D simulator. */
 export function Code({ program, bench = robotBench(), initialTab }: { program: ProgramDef; bench?: Bench; initialTab?: "tune" | "ref" | "ctrl" | "hints" }) {
-  const { shapes } = bench.project, [shape, setShape] = useStore(`shape:${bench.project.id}`, 0), [times, setTimes] = useState<Record<number, number>>({});
-  const project = shapes?.list[shape]?.project ?? bench.project; // with a choice of shapes: the one that somebody has chosen
+  const { shapes } = bench.project, [stored, setShape] = useStore(`shape:${bench.project.id}`, 0), shape = shapes?.list[stored] ? stored : 0, [times, setTimes] = useState<Record<number, number>>({});
+  const project = shapes?.list[shape].project ?? bench.project; // with a choice of shapes: the one that somebody has chosen
   const { LIFT_PORT, SENSOR_PORT } = portsOf(project, bench.step), onWheels = rolls(project);
   const world = useMemo(() => new World(project, bench.step, { atStart: bench.atStart }), [project, bench.step, bench.atStart]);
   usePhysics(world, project, bench.step);
