@@ -447,9 +447,9 @@ function Hints({ mistakes, open, setOpen }: { mistakes: Mistake[]; open: number[
 }
 
 const REFERENCE: [string, string][] = [
-  ["motor_pair.pair(pair, left, right)", "Join two motors so one command drives both wheels. Call once at the start."],
-  ["motor_pair.move(pair, steering, velocity=…)", "Start both wheels and keep going until motor_pair.stop. Steering 0 is straight."],
-  ["await motor_pair.move_for_degrees(pair, degrees, steering, velocity=…)", "Turn both wheels by degrees. Negative drives backward; steering 100 spins on the spot."],
+  ["motor_pair.pair(pair, left, right)", "Join two motors so one command turns both. Call once at the start."],
+  ["motor_pair.move(pair, steering, velocity=…)", "Start both motors and keep going until motor_pair.stop. Steering 0 is straight."],
+  ["await motor_pair.move_for_degrees(pair, degrees, steering, velocity=…)", "Turn both motors by degrees. Negative goes backwards; steering 100 turns on the spot."],
   ["await motor.run_for_degrees(port, degrees, velocity)", "Turn one motor by degrees. Negative turns it the other way."],
   ["distance_sensor.distance(port.D)", "Distance to the nearest object in millimetres, or -1 if nothing is in range (5 cm to 2 m)."],
   ["color_sensor.reflection(port.E)", "How much light comes back from what is in front of it: dark is near 0, white near 100."],

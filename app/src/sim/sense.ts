@@ -102,7 +102,11 @@ export class Senses {
     placements.forEach((p, i) => {
       if (!include(i) && !p.prop) return;
       const m = placementMatrix(p);
-      if (p.part === "tape") { this.tapes.push({ p, i, inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black) }); if (p.pos[1] > 0.1 && !p.args?.r) this.raised.push({ inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black), x: +(p.args?.x ?? 2), z: +(p.args?.z ?? 2) }); return; }
+      if (p.part === "tape") {
+        const inv = m.clone().invert(), colour = String(p.args?.color ?? PLASTIC.black);
+        if (p.pos[1] > 0.1 && !p.args?.r) this.raised.push({ inv, colour, x: +(p.args?.x ?? 2), z: +(p.args?.z ?? 2) }); else this.tapes.push({ p, i, inv, colour });
+        return;
+      }
       if (p.part === "cable" || p.part === "belt") return;
       const subs = p.part === "motorL" || p.part === "motorM" ? ["housing", "rotor"] : p.part === "turntable" ? ["base", "top"] : ["main"];
       for (const sub of subs) { const shapes = p.prop ? propShapes(p) : shapesOf(p, sub === "main" ? undefined : sub); if (shapes.length) this.things.push({ i, key: sub, m, prop: !!p.prop, shapes, colour: colourOf(p), sides: p.args?.sides ? String(p.args.sides).split(",") : undefined }); }
