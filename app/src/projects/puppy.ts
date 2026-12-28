@@ -25,13 +25,13 @@ const DID: Record<What, string> = { wag: "wagged", round: "turned round", back: 
 const TRICKS: { what: What; colour: string; should: string }[] = [{ what: "wag", colour: "green", should: "wag" }, { what: "round", colour: "blue", should: "turn round once" }, { what: "back", colour: "red", should: "roll back" }];
 /** So much makes a trick: degrees of the tail, degrees of a wheel on the spot, and degrees of a wheel straight on. */
 const ENOUGH: Record<What, number> = { wag: 3 * WAG, round: SPIN * 0.85, back: 100, walk: 100 };
-/** What the puppy has done, one trick after the other. A short rest ends a trick, so two of the same kind count as two. */
+/** What the puppy has done, one trick after the other. A short rest ends a trick, and so does the next card, so two of the same kind count as two. */
 const tricks = (w: World) => {
   const out: { what: What; from: number; to: number; sum: number }[] = [], s = w.trail!.stands;
   for (let i = 1; i < s.length; i++) {
     const [a, b, c] = s[i].at.map((v, k) => v - s[i - 1].at[k]), wheels = Math.abs(a) + Math.abs(b), last = out[out.length - 1];
     const what: What = wheels < 0.5 ? "wag" : Math.abs(a + b) > Math.abs(b - a) ? "round" : b > a ? "walk" : "back", sum = what === "wag" ? Math.abs(c) : wheels / 2;
-    if (last?.what === what && s[i].t - last.to < 0.35) { last.to = s[i].t; last.sum += sum; } else out.push({ what, from: s[i].t, to: s[i].t, sum });
+    if (last?.what === what && s[i].t - last.to < 0.35 && !w.cardsSeen.some(x => x.t > last.to && x.t <= s[i].t)) { last.to = s[i].t; last.sum += sum; } else out.push({ what, from: s[i].t, to: s[i].t, sum });
   }
   return out.filter(x => x.sum >= ENOUGH[x.what]);
 };
@@ -44,6 +44,7 @@ const obeys = (w: World, least: number, late = false) => {
     if (now && now.from < from) return late ? "It did a trick before it had seen all the cards." : `It ${DID[now.what]} before card ${k + 1} came.`;
     if (!now || now.from >= to) return `Card ${k + 1} was ${colour}. The puppy should ${should}, and it did no whole trick.`;
     if (now.what !== what) return `Card ${k + 1} was ${colour}. The puppy should ${should}, and it ${DID[now.what]}.`;
+    if (what === "round" && now.sum > SPIN * 1.3) return `Card ${k + 1} was blue. The puppy should turn round once, and it turned further.`;
   }
   return did.length > seen.length ? `It did ${did.length} tricks for ${seen.length} cards.` : undefined;
 };
@@ -58,10 +59,11 @@ const strolls = (w: World) => {
   const far = (x: { at: number[] }) => ((x.at[1] - x.at[0]) / 2) * ROLL, then = w.trail!.when(red.t), way = far({ at: then }), after = far(s[s.length - 1]) - way;
   if (way < 100) return `It had walked only ${Math.max(0, Math.round(way / 10))} cm when the red card came. Hold it up later.`;
   if (after > 30) return `It walked ${Math.round(after / 10)} cm further after the red card.`;
-  let foot = s[start].t, tail = foot;
+  if (after < -30) return `It rolled ${Math.round(-after / 10)} cm back after the red card.`;
+  let foot = s[start].t, tail = foot, [, footAt, tailAt] = s[start].at;
   for (let i = start; i < s.length && s[i].t <= red.t; i++) {
-    if (Math.abs(s[i].at[1] - s[i - 1].at[1]) >= 0.4) foot = s[i].t;
-    if (Math.abs(s[i].at[2] - s[i - 1].at[2]) >= 0.4) tail = s[i].t;
+    if (Math.abs(s[i].at[1] - footAt) >= 0.4) { foot = s[i].t; footAt = s[i].at[1]; }
+    if (Math.abs(s[i].at[2] - tailAt) >= 0.4) { tail = s[i].t; tailAt = s[i].at[2]; }
     if (s[i].t - foot > 0.5) return "It stopped walking before the red card came.";
     if (s[i].t - tail > 0.8) return "The tail stood still while the puppy walked.";
   }
@@ -88,11 +90,13 @@ async def back_off():
 
 TRICKS = {color.GREEN: wag, color.BLUE: turn_round, color.RED: back_off}
 
+card = color.UNKNOWN
+
 def card_there():
     return color_sensor.color(port.D) in TRICKS
 
 def card_gone():
-    return not card_there()
+    return color_sensor.color(port.D) != card
 
 `;
 
@@ -248,13 +252,15 @@ runloop.run(main())
     },
     {
       title: "A trick for every colour", goal: "The puppy sees at least three cards and does the trick of each: green wags, blue turns round once, red rolls back.",
-      desc: "Somebody holds up a green, a blue and a red card. You can also hold them up yourself with the buttons, in any order. The puppy doesn't look while it does a trick, so show the next card when it has finished. TRICKS is a dictionary: each colour has the function that belongs to it. Change the numbers in the functions, or write a new trick.",
+      desc: "Somebody holds up a green, a blue and a red card. You can also hold them up yourself with the buttons, in any order. The puppy doesn't look while it does a trick, so show the next card when it has finished. If it missed one, it waits: hold that one up yourself. TRICKS is a dictionary: each colour has the function that belongs to it. Change the numbers in the functions. You can also write a new trick, but the goal only knows these three.",
       ideas: ["dictionary", "function", "colour sensor"],
       uses: [{ sig: "TRICKS = {color.GREEN: wag, …}", desc: "a dictionary: look up a colour and you get its trick" }, { sig: "await trick()", desc: "does the trick that was looked up" }, { sig: "await runloop.until(card_there)", desc: "waits until this function says True" }],
       code: `${PRE}${MOVES}async def main():
+    global card
     for n in range(3):
         await runloop.until(card_there)
-        trick = TRICKS[color_sensor.color(port.D)]
+        card = color_sensor.color(port.D)
+        trick = TRICKS[card]
         await trick()
         await runloop.until(card_gone)
 
@@ -291,16 +297,18 @@ runloop.run(walk(), wag())
     },
     {
       title: "It remembers", type: "Challenge", goal: "The puppy first looks at three cards. Then it does their three tricks in the same order.",
-      desc: "Now the puppy doesn't act at once. It puts every trick at the end of a list, and wags its way through the list when it has seen all three. Show the cards in another order, or the same card twice. Then change HOW_MANY to 5: how many cards can you remember yourself?",
+      desc: "Now the puppy doesn't act at once. It puts every trick at the end of a list, and wags its way through the list when it has seen all three. Show the cards in another order, or the same card twice. The short rest before each trick has to stay, or two wags in a row look like one. Then change HOW_MANY to 5, and hold up the last two cards yourself. How many can you remember?",
       ideas: ["list", "memory", "for"],
       uses: [{ sig: "to_do.append(trick)", desc: "puts it at the end of the list" }, { sig: "for trick in to_do:", desc: "goes through the list from the start" }],
       code: `${PRE}${MOVES}HOW_MANY = 3
 
 async def main():
+    global card
     to_do = []
     while len(to_do) < HOW_MANY:
         await runloop.until(card_there)
-        to_do.append(TRICKS[color_sensor.color(port.D)])
+        card = color_sensor.color(port.D)
+        to_do.append(TRICKS[card])
         print(len(to_do), "cards seen")
         await runloop.until(card_gone)
     for trick in to_do:
