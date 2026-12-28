@@ -334,6 +334,24 @@ export interface SlideDef {
   visitors: [at: number, mm: number][];
 }
 
+/** Somebody's finger under a force sensor that rides on an arm. It pushes, and goes along with the arm. Not with `engine: "dynamic"`. */
+export interface FingerDef {
+  /** The finger, by placement: a `block` of scenery, built where it just touches the button. */
+  at: number;
+  /** The port of the force sensor, and the port of the motor that turns the arm. A larger angle of it is higher. */
+  port: string; arm: string;
+  /** The lowest and the highest angle of that motor: there the arm lies on the table, on one side or the other. It starts at the lowest. */
+  table: [number, number];
+  /** The words before the buttons. */
+  ask: string;
+  /** What it may want: the arm at this angle of the motor, and it pushes with at most so many newtons to get it there. */
+  list: { name: string; color: string; to: number; newtons: number }[];
+  /** From this second on it wants that one of the list. Null: it lets go. The seconds count from when the program first looks at the sensor. */
+  visits: [at: number, who: number | null][];
+  /** After so many seconds the visits begin again. Without it they come once. */
+  again?: number;
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -404,6 +422,8 @@ export interface Project {
   coasts?: string[];
   /** Somebody who pushes the robot. */
   push?: PushDef;
+  /** A finger that pushes a force sensor on an arm. */
+  finger?: FingerDef;
   /** Placements that stop each other: a motor that turns one of them into another stalls. For a robot without the physics engine. */
   solid?: number[];
   /** Scenery that is stuck to a part and goes where it goes: [scenery, part], by placement. */

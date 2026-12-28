@@ -394,6 +394,7 @@ export function Code({ program, bench = robotBench(), initialTab }: { program: P
               {project.pan && <PanButtons world={world} pan={project.pan} />}
               {project.throws && <BoxButtons world={world} throws={project.throws} />}
               {project.dial && <DialButtons world={world} dial={project.dial} />}
+              {project.finger && <FingerButtons world={world} finger={project.finger} />}
               {project.push && <PushButtons world={world} push={project.push} />}
             </div>
           </div>
@@ -651,6 +652,19 @@ function PushButtons({ world, push }: { world: World; push: NonNullable<Project[
     <div className="cardbuttons" role="group" aria-label={push.ask}>
       <span>{push.ask}</span>
       {push.by.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.pusher?.push(k)}><i style={{ background: c.color }} />{c.name}</button>)}
+    </div>
+  );
+}
+
+/** Tell the finger under the arm what to want, or to let go. */
+function FingerButtons({ world, finger }: { world: World; finger: NonNullable<Project["finger"]> }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { const t = setInterval(() => setNow(world.finger?.wants ?? null), 60); return () => clearInterval(t); }, [world]);
+  return (
+    <div className="cardbuttons" role="group" aria-label={finger.ask}>
+      <span>{finger.ask}</span>
+      {finger.list.map((c, k) => <button key={c.name} aria-pressed={now === k} onClick={() => world.finger?.want(k)}><i style={{ background: c.color }} />{c.name}</button>)}
+      <button aria-pressed={now === null} onClick={() => world.finger?.want(null)}>Let go</button>
     </div>
   );
 }

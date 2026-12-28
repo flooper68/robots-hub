@@ -213,6 +213,12 @@ runloop.run(main())
     { s: 5.5, text: "Harder and harder", acts: [rate(0.5, 2.4), then(2.4, "The narrow foot tips · half speed"), rate(1, 3.3), then(3.3, "The sensor notices and stops the table"), { wait: 3.3, label: { tag: "distance@5", hole: [0.8, 0, 2], text: "Sensor", by: [-60, -170] } }, { wait: 5.4, unlabel: true }] },
     { s: 7.2, text: "Level 8, without the sensor · half speed", acts: [again, rate(0.5), run(quake([800], 5.3).replace("port\n", "light_matrix, port\n").replace("async def main():", 'async def main():\n    light_matrix.write("8")').replace("runloop.run", "    motor.stop(port.B)\nrunloop.run"), 0), rate(1, 2.7), then(2.7, "The other two only slide about"), then(4.9, "Just as tall, but on a broad foot it stands"), { wait: 4.9, label: { tag: "beam@10#3", hole: [0, 0, 0], text: "Broad foot", by: [-100, -330] } }, { wait: 7.1, unlabel: true }] },
   ], at(1.04, [0, 0, 0]), 7.92, w => [{ k: "Level", v: w.hub.matrix || "–", c: "out" }]),
+  robot("strongarm", [
+    { s: 2.7, text: "A finger pushes lightly, the motor lifts the dumbbell", label: { tag: "force@4", hole: [6.2, 0.1, 2.3], text: "Finger", by: [250, 90] }, acts: [{ readouts: true }, run(2, 0), { wait: 0.05, finger: 2 }] },
+    { s: 2.4, text: "The finger waits, and the arm waits with it", label: { tag: "force@4", text: "Force sensor", by: [250, 60] }, acts: [{ look: at(1.42, [-3.4, 2.5, 1], { over: 2.3 }) }] },
+    { s: 2.2, text: "No push: the arm sinks slowly", acts: [{ unlabel: true }, { finger: -1 }, { look: at(1.06, [-1.8, 3.2, 0], { over: 1.6 }) }] },
+    { s: 2.5, text: "A hard push lifts it faster", acts: [{ wait: 0.45, finger: 1 }] },
+  ], at(1.2, [-2.6, 1.2, 0]), 2.2, w => [{ k: "Finger pushes", v: `${(w.finger?.newtons ?? 0).toFixed(1)} N`, c: "in" }, { k: "Without the motor", v: "up to 4.7 N", c: "ink" }]),
   robot("dart", [
     { s: 2.1, text: "Two wheels turn opposite ways · slow motion", label: [{ tag: "wheel@8#0", text: "Wheel", by: [-60, 200] }, { tag: "wheel@8#1", text: "Wheel", by: [170, 40] }], acts: [{ readouts: true }, run(threeAngles(), 0), rate(0.25)] },
     { s: 2.3, text: "The arm pushes a paper dart between them · slow motion", label: { tag: "lbeam@10#0", text: "Arm", by: [-170, -70] }, acts: [rate(0.13, 0.8), { wait: 2.05, look: LAUNCHES }] },
