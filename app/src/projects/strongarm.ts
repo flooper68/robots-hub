@@ -40,6 +40,8 @@ const RISE = 8;
 const rises = (w: World, rise = RISE) => wishes(w).filter(x => pushed(x) && x.high - x.from >= rise);
 /** The times when the finger let go of an arm that had just gone up by so many degrees. */
 const letGo = (w: World, rise = RISE) => { const ups = rises(w, rise); return wishes(w).filter((x, i, all) => x.who === null && ups.includes(all[i - 1])); };
+/** The highest the arm got during a wish. After a letting go it counts up to the last look, or to the end when the program never looked. */
+const top = (x: Wish) => (x.who === null && x.until > 0 ? x.peak : x.high);
 const lies = (w: World) => Math.abs(angle(w) - LOW) < 6;
 const NOBODY = "Nobody has pushed the button while the program was looking at it. Let the program wait longer for the finger.";
 /** As close to the waiting finger as the arm has to come, in degrees. */
@@ -161,14 +163,14 @@ runloop.run(main())
         const all = wishes(w), pushes = all.filter(pushed), first = pushes[0];
         if (!first) return NOBODY;
         if (first.from - LOW > 8) return `The arm had already gone up to ${r0(first.from)} degrees before the finger pushed.`;
-        if (Math.max(...pushes.map(x => x.high)) - first.from < RISE) return `The finger pushed, but the arm went up by less than ${RISE} degrees.`;
+        if (Math.max(...all.map(top)) - first.from < RISE) return `The finger pushed, but the arm went up by less than ${RISE} degrees.`;
         // what counts is where the arm was while the program looked: afterwards it may lower the arm
         const free = letGo(w, 3), fast = Math.max(...pushes.map(x => x.fast));
         // it may go on a little while the finger comes away, a fast arm further than a slow one
-        const off = free.find(x => x.peak - x.last > 5 || x.peak - x.from > Math.max(8, fast * 0.4));
-        if (off) return `The finger let go at ${r0(off.from)} degrees, but the arm didn't stay there: it went to ${r0(off.peak - off.last > 5 ? off.last : off.peak)}.`;
+        const seen = free.some(x => x.until >= 0.5), off = free.find(x => (x.until > 0 && top(x) - x.last > 5) || ((x.until > 0 || !seen) && top(x) - x.from > Math.max(8, fast * 0.4)));
+        if (off) return `The finger let go at ${r0(off.from)} degrees, but the arm didn't stay there: it went to ${r0(off.until > 0 && top(off) - off.last > 5 ? off.last : top(off))}.`;
         if (!lies(w)) return `The arm is still up, at ${r0(angle(w))} degrees. Let the program lower it before it ends.`;
-        return free.some(x => x.until >= 0.5) ? undefined : "The arm went up, but the finger didn't let go for long enough on the way, so nobody knows whether it stays there. Choose a lower speed, or press Light, and Let go a second later.";
+        return seen ? undefined : "The arm went up, but the finger didn't let go for long enough on the way, so nobody knows whether it stays there. Choose a lower speed, or press Light, and Let go a second later.";
       },
     },
     {

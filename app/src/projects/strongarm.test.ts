@@ -76,6 +76,9 @@ test("press and it lifts: the check sees an arm that doesn't stay, and one that 
   expect((await run(0, ["port.A, 25)", "port.A, 90)"])).says).toMatch(/didn't let go for long enough/);
   expect((await run(0, ["port.A, 0)", "port.A, 25)"])).says).toMatch(/already gone up to -?\d+ degrees before the finger pushed/);
   expect((await run(0, ["port.A, 0)", "port.A, 15 if motor.absolute_position(port.A) > -15 else 0)"])).says).toMatch(/let go at \d+ degrees, but the arm didn't stay there: it went to [2-5]\d/);
+  // one press, and it goes all the way up without looking again
+  expect((await run(0, ["motor.run(port.A, 25)", "await motor.run_to_absolute_position(port.A, TOP, 25)"])).says).toMatch(/didn't stay there: it went to 5\d/);
+  expect((await press(0, [[0.5, 0], [1.1, null]], ["motor.run(port.A, 0)\n        await", "pass\n        await"])).says).toMatch(/let go at -1\d degrees, but the arm didn't stay there: it went to [45]\d/);
   expect((await run(0, ["port.A, 0)", "port.A, -15)"])).says).toMatch(/let go at \d+ degrees, but the arm didn't stay/);
   expect((await run(0, ["await motor.run_to_absolute_position(port.A, FLOOR, 40)", "pass"])).says).toMatch(/still up, at 5\d degrees/);
   expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(20)"])).says).toMatch(/Nobody has pushed/);
@@ -88,6 +91,7 @@ test("press and it lifts: a push while the program lowers the arm in the end cha
   expect((await press(0, [[0.5, 0], [1.1, null], [3, 0]])).says).toBeUndefined(); // a short push counts too
   expect((await press(0, [[0.5, 0], [1.1, null], [2, 1], [2.6, null], [3.6, 0], [4.2, null], [5, 0]])).says).toBeUndefined();
   expect((await press(0, [[0.5, 1], [0.96, null], [2, 0]], ["port.A, 25)", "port.A, 100)"])).says).toBeUndefined(); // over before the push was steady
+  expect((await run(0, ["while motor.absolute_position(port.A) < TOP", "for k in range(145)"], ["port.A, 0)\n    await runloop.sleep_ms(1000)", "port.A, 25)\n    await runloop.sleep_ms(1500)"])).says).toBeUndefined(); // it stayed once, and at the end the program lifts the arm by itself
   expect((await run(0, ["port.A, 25)", "port.A, 10)"])).says).toBeUndefined(); // the visits begin again
 }, 60000);
 
