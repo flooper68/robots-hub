@@ -521,6 +521,16 @@
    "motors": 1
   },
   {
+   "id": "skier",
+   "name": "Skier",
+   "about": "A skier pushes itself along with two poles. When the hub feels that the ground slopes down, it lifts the poles and glides down the hill.",
+   "level": "Intermediate",
+   "time": "about 40 min",
+   "parts": 60,
+   "steps": 8,
+   "motors": 1
+  },
+  {
    "id": "dancer",
    "name": "Break dancer",
    "about": "It stands on its head and dances with its legs. Every move is a small function, and a dance is a list of them.",

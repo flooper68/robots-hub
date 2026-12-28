@@ -47,6 +47,7 @@ export default nodder;
 - `finger` lets somebody push a force sensor on an arm, lightly or hard, and go along with the arm as it moves. `strongarm.ts` has an example.
 - `rounds` counts how often balls go round on a tray that tips, and gives the page buttons for one ball or more. It works with `engine: "dynamic"`. `seesaw.ts` has an example.
 - `freight` lets somebody load parcels onto the robot, each with its own weight. It works with `engine: "dynamic"`. `sleddog.ts` has an example.
+- `start` can put the robot on top of a block of scenery, with `y`, and the block's `rubs` says how slippery it is. It works with `engine: "dynamic"`. `skier.ts` has a hill of snow.
 - `die` is a cube with a colour on each side that the robot throws about. The world notes which side it lands on. It works with `engine: "dynamic"`. `dice.ts` has an example.
 - `hold` puts things on the table for a hand that closes one finger against a force sensor. A thing slips when the grip is too loose and gets squashed when it is too firm. `helpinghand.ts` has an example.
 - `loader` lets somebody put the next loose block between two fingers when a program has opened them. It works with `engine: "dynamic"`. `stacker.ts` has an example.

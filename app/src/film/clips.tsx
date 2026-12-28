@@ -78,6 +78,8 @@ const run = (program: string | number, at = 0): Act => ({ wait: at, program });
 const again: Act = { reset: true };
 /** The dart launcher with its ruler, and room for the steepest flight. */
 const LAUNCHES: Look = at(0.67, [17, 2, 0], { still: true, az: -28, el: 6, over: 0.7 });
+/** The skier close by, and the whole hill. */
+const SKI = (zoom: number): Look => at(zoom, [3, -1.2, 0], { az: -20, over: 0 }), HILL = (zoom: number, over: number, x = 34): Look => at(zoom, [x, -4, 0], { still: true, az: -12, el: 4, over });
 /** The sled dog with its sled, and room to walk. */
 const SLED = (zoom: number, over = 0): Look => at(zoom, [0.5, 2, 0], { still: true, az: -22, el: 2, over });
 /** The dice roller, to the left of its bar graph. */
@@ -550,6 +552,13 @@ runloop.run(main())
     { s: 3.4, text: "Three parcels: the feet slip nearly all the time", acts: [again, { load: 3, look: SLED(1) }, run(3, 0.1)] },
     { s: 3, text: "The eyes see that it hardly gets nearer: it gives up", label: { tag: "distance@9", text: "Distance sensor", by: [70, 120] }, acts: [{ look: SLED(1.05, 0.8) }] },
   ], SLED(1), 7, w => { const p = PROJECTS.find(p => p.id === "sleddog")!.readouts!(w); return [{ k: "Parcels", v: `${w.loaded * 200} g`, c: "in" }, { k: p[1].label, v: p[1].value, c: "out" }]; }),
+  robot("skier", [
+    { s: 3.5, text: "One motor moves both poles, and they push", label: { tag: "motorL@4", text: "Motor", by: [190, 60] }, acts: [{ readouts: true }, rate(1), run(PROJECTS.find(p => p.id === "skier")!.programs[2].code.replaceAll("300", "500").replace("1000", "200"), 0), { wait: 2.6, unlabel: true }] },
+    { s: 2.5, text: "It feels the slope: poles up · quarter speed", label: { tag: "beam@6#1", hole: [13, 0, 0.5], text: "Pole", by: [-150, -90] }, acts: [rate(0.25)] },
+    { s: 2.7, text: "It glides by itself · quarter speed", acts: [{ look: HILL(0.62, 1.2, 46) }] },
+    { s: 2.9, text: "The ground is level again, so it pushes on", acts: [rate(1), { look: { ...HILL(0.66, 0.9, 74), az: 14 } }] },
+    { s: 3, text: "It passes the red flags: that is the finish", acts: [] },
+  ], SKI(0.92), 6.8, w => { const e = w.bodyMatrix(w.mech.root).elements; return [{ k: "Leans", v: `${Math.round((Math.acos(Math.min(1, e[5])) * 180) / Math.PI)}°`, c: "in" }, { k: "Skied", v: PROJECTS.find(p => p.id === "skier")!.readouts!(w)[0].value, c: "out" }]; }, " and a ramp"),
   robot("arm", [{ s: 8.6, text: "Picks up a block, turns and puts it down", acts: [run(2, 0.2)] }], at(1.05, [2, 0, 2]), 4.3),
 
   // --- mechanisms, in the order of the course ---
