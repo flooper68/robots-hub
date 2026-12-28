@@ -137,6 +137,26 @@ test("long or hard: a gentle one first, then a short quake that is harder", () =
   expect(long(told([[450, 9], [0, 3], [1000, 7], [0, 2]], 13.1, 15.5, 17))).toBe("The low tower fell after 15.5 s.");
 });
 
+test("each limit that a goal or a message names, from both sides", () => {
+  const ends = (a: number, w = told([[400, 6], [0, 2]])) => { w.hub.angles = () => ({ B: a }); return small(w); };
+  expect(ends(2160 + 8)).toBeUndefined(); expect(ends(2160 + 14)).toContain("14° from its zero");
+  const turned = (s: number) => { const w = told([[360, s], [0, 2]]); w.hub.angles = () => ({ B: 0 }); return small(w); };
+  expect(turned(4.5)).toBeUndefined(); expect(turned(3.5)).toBe("The motor made only 4 whole turns. It should make at least 5.");
+  { const w = told([[-360, 4.5]]); w.hub.angles = () => ({ B: 0 }); expect(small(w)).toBe("The motor made only 4 whole turns. It should make at least 5."); }
+  // three turns after the fall
+  expect(harder(told([...UP, [600, 3.1]], 9.4))).toBeUndefined(); expect(harder(told([...UP, [600, 3.35]], 9.4))).toContain("went on for 3.");
+  // a fifth faster at the end, a tenth slower in between, slower little by little, and the fall in the fourth turn
+  expect(harder(told([[500, 3], [600, 1.6], [0, 2]], 4.45))).toBeUndefined();
+  expect(harder(told([[300, 2], [500, 2], [470, 2], [600, 1.5], [0, 2]], 7.4))).toBeUndefined();
+  expect(harder(told([[300, 2], [500, 2], [400, 2], [600, 1.5], [0, 2]], 7.4))).toContain("shook less hard");
+  expect(harder(told([...[480, 445, 410, 380, 350, 320].map((v): [number, number] => [v, 1.6]), [600, 1.5], [0, 2]], 11))).toContain("shook less hard");
+  expect(harder(told([[300, 1.8], [450, 1.5], [600, 0.8], [0, 2]], 3.6))).toBeUndefined();
+  // eight seconds at 400 or more, and three until the fall
+  expect(long(told([[450, 8.8], [0, 3], [700, 2], [0, 2]], 13))).toBeUndefined(); expect(long(told([[450, 8], [0, 3], [700, 2], [0, 2]], 12.2))).toContain("for 7.");
+  expect(long(told([[370, 9], [0, 3], [700, 2], [0, 2]], 13.2))).toContain("for 0.0 s");
+  expect(long(told([[450, 9], [0, 3], [700, 3.5], [0, 2]], 14.8))).toBeUndefined(); expect(long(told([[450, 9], [0, 3], [700, 3.5], [0, 2]], 15.3))).toContain("needed 3.");
+});
+
 test("both checks accept a run on the real table", () => {
   expect(harder(shake([[300, 2], [0, 1], [500, 2], [0, 1], [600, 2], [0, 1.5]]))).toBeUndefined();
   expect(long(shake([[450, 8.8], [0, 1.5], [700, 1.8], [0, 1]]))).toBeUndefined();

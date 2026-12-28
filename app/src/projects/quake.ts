@@ -43,10 +43,13 @@ const speed = (w: World, x: { t: number; at: number[] }) => Math.abs(x.at[0] - w
 /** The turns of the motor, one after the other: when each was over, and the fastest the motor went in it. Not the average: a program may rest between two levels. */
 const turns = (w: World) => {
   const out: { t: number; speed: number }[] = [];
-  let from = w.trail!.stands[0], top = 0;
+  let from = w.trail!.stands[0]?.at[0] ?? 0, top = 0;
   for (const x of w.trail!.stands) {
     top = Math.max(top, speed(w, x));
-    if (Math.abs(x.at[0] - from.at[0]) >= 360) { out.push({ t: x.t, speed: top }); from = x; top = 0; }
+    const by = x.at[0] - from;
+    // the next turn begins where this one was full, not at the first place written down after that: five turns exactly are five.
+    // One degree less, because the last places of a run may be missing
+    if (Math.abs(by) >= 359) { out.push({ t: x.t, speed: top }); from += 360 * Math.sign(by); top = 0; }
   }
   return out;
 };
@@ -241,10 +244,11 @@ runloop.run(main())
         if (!all.length) return "The table hasn't shaken for a whole turn of the motor.";
         const others = down(w, [1, 2]), top = Math.max(...w.trail!.stands.filter(x => fell === null || x.t <= fell).map(x => speed(w, x)));
         if (fell === null) return `${others ? `${others} ` : ""}The tall tower is still standing. The motor never turned faster than ${deg(top)}.`;
-        const before = all.filter(t => t.t <= fell), slower = before.findIndex((t, i) => i > 0 && t.speed < before[i - 1].speed * 0.9), last = Math.max(0, ...before.map(t => t.speed));
+        const before = all.filter(t => t.t <= fell), slower = before.findIndex((t, i) => i > 0 && t.speed < 0.9 * Math.max(...before.slice(0, i).map(b => b.speed)));
         if (before.length < 3) return `The tall tower fell in turn ${before.length + 1} of the motor. Start more gently, and shake harder step by step.`;
         if (slower > 0) return `The table shook less hard in turn ${slower + 1} than before. It should shake harder and harder until the tower falls.`;
-        if (last < before[0].speed * 1.2) return "The table shook almost as hard at the start as at the end. Start more gently: the motor should end at least a fifth faster than in its first turn.";
+        // a little less than a fifth, so that 500 and then 600 is enough
+        if (top < before[0].speed * 1.19) return "The table shook almost as hard at the start as at the end. Start more gently: the motor should end at least a fifth faster than in its first turn.";
         if (top > 730) return `The tall tower fell at ${deg(top)}. Make smaller steps, or wait longer at each: it should fall at 700 or less.`;
         const later = w.trail!.stands.filter(x => x.t >= fell).map(x => x.at[0]), on = later.reduce((sum, x, i) => sum + Math.abs(x - (later[i - 1] ?? x)), 0) / 360;
         return on > 3 ? `The table went on for ${on.toFixed(1)} turns after the tall tower had fallen. It should be 3 at most.` : others;
