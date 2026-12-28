@@ -40,6 +40,25 @@ runloop.run(main())
 /** The dart launcher: level, a little tilted and steep, with shorter waits. */
 const threeAngles = () => PROJECTS.find(p => p.id === "dart")!.programs[1].code.replace("[0, 20, 40, 60]", "[0, 20, 50]").replace("1000", "700").replace("2000", "1400").replace("light_matrix.write(str(angle))", "pass");
 
+/** The helping hand: the bottle too loosely and firmly, then the paper cup just as firmly and gently. */
+const fourGrips = () => PROJECTS.find(p => p.id === "helpinghand")!.programs[2].code.replace("80)", "110)").replace("-20)", "-14)").replace("100)", "200)").replace(/async def main[^]*/, `async def main():
+    for grip, near in [(5, 39), (12, 39), (12, 48), (2, 48)]:
+        await runloop.sleep_ms(300)
+        await arm(DOWN)
+        await finger(near)
+        await close(grip)
+        await runloop.sleep_ms(300)
+        if grip == 5:
+            await motor.run_to_absolute_position(port.A, -10, 16)
+        await arm(UP)
+        await runloop.sleep_ms(600 if grip != 5 else 200)
+        if force_sensor.force(port.E) > 0:
+            await arm(DOWN)
+        await finger(56)
+        await arm(UP)
+runloop.run(main())
+`);
+
 /** The finished robot, then its build in fast motion, then the finished robot again. `more`: what it needs besides the parts of the sets. */
 const DONE = 0.6, REST = 0.9;
 const robot = (id: string, list: Beat[], look?: Look, poster?: number, reads?: Video["reads"], more = ""): [string, Video] => {
@@ -219,6 +238,13 @@ runloop.run(main())
     { s: 2.2, text: "No push: the arm sinks slowly", acts: [{ unlabel: true }, { finger: -1 }, { look: at(1.06, [-1.8, 3.2, 0], { over: 1.6 }) }] },
     { s: 2.5, text: "A hard push lifts it faster", acts: [{ wait: 0.45, finger: 1 }] },
   ], at(1.2, [-2.6, 1.2, 0]), 2.2, w => [{ k: "Finger pushes", v: `${(w.finger?.newtons ?? 0).toFixed(1)} N`, c: "in" }, { k: "Without the motor", v: "up to 4.7 N", c: "ink" }]),
+  robot("helpinghand", [
+    { s: 2.5, text: "One finger closes against a force sensor", label: [{ tag: "force@5", hole: [3, 0, 0], text: "Force sensor", by: [170, 100] }, { tag: "beam@7", hole: [6, 0, 0.5], text: "Finger", by: [-150, -60] }], acts: [{ readouts: true }, turn(25, 0), turn(56, 0, 0, "C"), run(fourGrips(), 0.1)] },
+    { s: 2.7, text: "Too loose: the bottle slips", acts: [{ unlabel: true }] },
+    { s: 3.55, text: "A firmer grip lifts the bottle" },
+    { s: 6.05, text: "The same grip squashes a paper cup", acts: [{ thing: 1 }] },
+    { s: 3.3, text: "A light grip lifts a new cup whole" },
+  ], at(1.2, [-1, 0.3, 0]), 6.6, w => [{ k: "Grip", v: `${(w.things?.newtons ?? 0).toFixed(1)} N`, c: "in" }, w.things?.thing?.name === "Paper cup" ? { k: "Too firm above", v: "0.5 N", c: "ink" } : { k: "Too loose below", v: "1.0 N", c: "ink" }]),
   robot("dart", [
     { s: 2.1, text: "Two wheels turn opposite ways · slow motion", label: [{ tag: "wheel@8#0", text: "Wheel", by: [-60, 200] }, { tag: "wheel@8#1", text: "Wheel", by: [170, 40] }], acts: [{ readouts: true }, run(threeAngles(), 0), rate(0.25)] },
     { s: 2.3, text: "The arm pushes a paper dart between them · slow motion", label: { tag: "lbeam@10#0", text: "Arm", by: [-170, -70] }, acts: [rate(0.13, 0.8), { wait: 2.05, look: LAUNCHES }] },

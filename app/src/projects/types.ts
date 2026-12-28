@@ -352,6 +352,25 @@ export interface FingerDef {
   again?: number;
 }
 
+/** Things on the table that a hand picks up between one finger and the button of a force sensor. Not with `engine: "dynamic"`. */
+export interface HoldDef {
+  /** The port of the force sensor whose button is one side of the grip. It has to lie level. */
+  port: string;
+  /** The placement at the tip of the finger, with its middle on its origin, and from there to its surface, in holes. */
+  tip: number; radius: number;
+  /** The port of the motor that turns the finger, a larger angle opens it. It can't close further than `shut` degrees. */
+  finger: string; shut: number;
+  /** The port of the motor that lifts the hand, and its angles where the hand lies on the table and where the arm can't go any higher. It starts at the lower one. */
+  arm: string; table: [number, number];
+  /** The words before the buttons. */
+  ask: string;
+  /**
+   * The things. `at`: the placement, scenery with a `shape`, built where somebody puts it. `width` and `tall`: of the piece the hand can grip, from the table up, in holes.
+   * `stiff`: how many newtons it takes to press it in by one hole. `breaks`: with more newtons than that it is squeezed flat.
+   */
+  list: { at: number; name: string; color: string; width: number; tall: number; grams: number; stiff: number; breaks: number }[];
+}
+
 /** A slice of bread in a toaster. It browns while a program runs and it is down, less than a hole above where it was built. */
 export interface ToastDef {
   /** The placement that is the slice: `toast`, scenery, the middle of its bottom edge on its origin. */
@@ -424,6 +443,8 @@ export interface Project {
   push?: PushDef;
   /** A finger that pushes a force sensor on an arm. */
   finger?: FingerDef;
+  /** Things on the table that a hand picks up. */
+  hold?: HoldDef;
   /** Placements that stop each other: a motor that turns one of them into another stalls. For a robot without the physics engine. */
   solid?: number[];
   /** Scenery that is stuck to a part and goes where it goes: [scenery, part], by placement. */

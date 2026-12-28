@@ -207,7 +207,37 @@ function Passing({ world, p, index }: { world: World; p: Placement; index: numbe
       m.opacity = now;
     });
   });
+  useDents(group, world, p, index);
   return <group ref={group} visible={world.shows(index)}><Placed p={p} index={index} /></group>;
+}
+/** A thing that was squeezed too hard is pressed in where it was held, with creases, less so above and below. */
+function useDents(group: React.RefObject<THREE.Group | null>, world: World, p: Placement, index: number) {
+  const was = useRef(1), whole = useRef(new Map<THREE.BufferGeometry, Float32Array>());
+  useFrame(() => {
+    const g = group.current; if (!g || !world.things) return;
+    const dent = world.dented(index), wide = dent?.wide ?? 1;
+    if (wide === was.current) return;
+    was.current = wide;
+    const foot = p.pos[1] - +(p.args?.y ?? 0) / 2, back = g.matrixWorld.clone().invert(), v = new THREE.Vector3(), side = dent ? new THREE.Vector3(-dent.dir.z, 0, dent.dir.x) : v, middle = new THREE.Vector3(...p.pos);
+    g.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const geometry = o.geometry as THREE.BufferGeometry, at = geometry.attributes.position as THREE.BufferAttribute;
+      let from = whole.current.get(geometry);
+      if (!from) whole.current.set(geometry, from = Float32Array.from(at.array));
+      const there = back.clone().multiply(o.matrixWorld), here = there.clone().invert();
+      for (let k = 0; k < at.count; k++) {
+        v.fromArray(from, k * 3);
+        if (dent) {
+          v.applyMatrix4(there);
+          const off = v.y - foot - dent.up, part = (1 - wide) * (0.25 + 0.75 * Math.exp(-((off / 2.2) ** 2))), q = v.clone().sub(middle), along = q.dot(dent.dir), across = q.dot(side);
+          v.addScaledVector(dent.dir, -along * part + Math.sin(off * 2.6 + across * 1.3) * 0.32 * part).addScaledVector(side, across * part * 0.35);
+          v.applyMatrix4(here);
+        }
+        at.setXYZ(k, v.x, v.y, v.z);
+      }
+      at.needsUpdate = true; geometry.computeVertexNormals();
+    });
+  });
 }
 
 /** A slice of bread, as brown as it is by now. */
@@ -364,7 +394,7 @@ export function ModelView({ world, options = {}, showProps = false, highlight = 
       {/* scenery that stays where it is, or that the physics moves: tape, blocks, a ball. Glass comes when the build is done */}
       {showProps && props.filter(x => !stuck.has(x.i) && !PAYLOAD.has(x.p.part) && !(x.p.part === "glass" && step < project.steps.length - 2)).map(({ p, i }) => (
         <group key={"s" + i} ref={el => { if (el) propRefs.current.set(i, el); else propRefs.current.delete(i); }} matrixAutoUpdate={false}>
-          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.slide?.hand === i || project.finger?.at === i || project.riders?.list.some(x => x.at === i) || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
+          {project.cards?.at === i ? <HeldCard world={world} p={p} index={i} /> : project.tiles?.at.includes(i) ? <LaidTile world={world} p={p} index={i} /> : project.toast?.at === i ? <Browning world={world} p={p} index={i} /> : project.push?.hand === i || project.slide?.hand === i || project.finger?.at === i || project.hold?.list.some(x => x.at === i) || project.riders?.list.some(x => x.at === i) || project.passers?.list.some(x => x.at === i || x.takes === i) ? <Passing world={world} p={p} index={i} /> : <Placed p={p} index={i} />}
           {project.rain?.at === i && <Drops world={world} p={p} />}
         </group>
       ))}

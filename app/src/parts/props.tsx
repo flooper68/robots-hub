@@ -319,6 +319,44 @@ export function StopSign({ y, z, color, no }: { y: number; z: number; color?: st
   );
 }
 
+/** A water bottle with a cap and a label, standing up, as big as a block. */
+export function Bottle({ x, y, color }: { x: number; y: number; color?: string }) {
+  const skin = useMat(color ?? "#5aa9d6", "plastic"), cap = useMat("#ffffff", "plastic"), label = useMat("#f4f6f8", "matte"), r = x / 2, neck = 0.8, lid = 0.75, slope = 1.1, body = y - neck - lid - slope;
+  return (
+    <group position={[0, -y / 2, 0]}>
+      <mesh position={[0, body / 2, 0]} material={skin} castShadow receiveShadow><cylinderGeometry args={[r, r, body, 48]} /></mesh>
+      <mesh position={[0, body * 0.5, 0]} material={label}><cylinderGeometry args={[r + 0.015, r + 0.015, body * 0.42, 48]} /></mesh>
+      <mesh position={[0, body + slope / 2, 0]} material={skin} castShadow><cylinderGeometry args={[r * 0.4, r, slope, 48]} /></mesh>
+      <mesh position={[0, body + slope + neck / 2, 0]} material={skin}><cylinderGeometry args={[r * 0.36, r * 0.36, neck, 32]} /></mesh>
+      <mesh position={[0, y - lid / 2, 0]} material={cap} castShadow><cylinderGeometry args={[r * 0.46, r * 0.46, lid, 32]} /></mesh>
+    </group>
+  );
+}
+/** An empty paper cup, a little wider at its rim, as big as a block. */
+export function Cup({ x, y, color }: { x: number; y: number; color?: string }) {
+  const paper = useMat("#fbfaf6", "matte"), band = useMat(color ?? "#f08c2e", "matte"), inside = useMat("#e3ded2", "matte"), r = x / 2, foot = r * 0.86, at = (t: number) => foot + (r - foot) * t;
+  return (
+    <group position={[0, -y / 2, 0]}>
+      <mesh position={[0, y / 2, 0]} material={paper} castShadow receiveShadow><cylinderGeometry args={[r, foot, y, 48, 24, true]} /></mesh>
+      <mesh position={[0, y * 0.45, 0]} material={band}><cylinderGeometry args={[at(0.65) + 0.02, at(0.25) + 0.02, y * 0.4, 48, 12, true]} /></mesh>
+      <mesh position={[0, y - 0.35, 0]} rotation={[-Math.PI / 2, 0, 0]} material={inside}><circleGeometry args={[at(0.95), 48]} /></mesh>
+      <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={paper}><torusGeometry args={[r - 0.04, 0.09, 12, 48]} /></mesh>
+    </group>
+  );
+}
+/** A small drink carton with a straw, as big as a block, its straw on top. */
+export function Carton({ x, y, z, color }: { x: number; y: number; z: number; color?: string }) {
+  const card = useMat(color ?? "#6ab04a", "matte"), fruit = useMat("#f5a623", "matte"), white = useMat("#ffffff", "matte"), straw = useMat("#f4f6f8", "plastic");
+  return (
+    <group>
+      <mesh material={card} castShadow receiveShadow><boxGeometry args={[x, y, z, 10, 24, 10]} /></mesh>
+      <mesh position={[0, -y * 0.05, z / 2 + 0.01]} material={white}><circleGeometry args={[x * 0.36, 40]} /></mesh>
+      <mesh position={[0, -y * 0.05, z / 2 + 0.02]} material={fruit}><circleGeometry args={[x * 0.28, 40]} /></mesh>
+      <mesh position={[x * 0.18, y / 2 + 0.7, 0]} rotation={[0, 0, -0.25]} material={straw} castShadow><cylinderGeometry args={[0.14, 0.14, 1.8, 16]} /></mesh>
+    </group>
+  );
+}
+
 /** A round biscuit with chocolate drops, lying flat. */
 export function Biscuit({ x, y }: { x: number; y: number }) {
   const dough = useMat("#d9a25f", "matte"), drop = useMat("#4a2a18", "matte");
