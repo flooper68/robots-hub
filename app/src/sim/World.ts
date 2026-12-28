@@ -83,7 +83,7 @@ export class World {
     project.placements.forEach(p => {
       if (p.step <= step && (p.part === "motorM" || p.part === "motorL") && p.args?.port) motors.push(p.args.port as Port);
     });
-    this.hub = new SimHub({ motors, coasts: port => !!project.coasts?.includes(port), read: port => { this.asked.set(port, this.hub.time); const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; this.notice(); return this.colour(port); }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; if (port === project.passers?.touch) { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.passers!.read(this.force(port), this.hub.matrix); } return port === project.finger?.port && this.finger ? this.finger.read(this.force(port)) : this.force(port); }, tilt: () => { this.leaned = this.hub.time; return this.tilt(); } });
+    this.hub = new SimHub({ motors, coasts: port => !!project.coasts?.includes(port), read: port => { this.asked.set(port, this.hub.time); const f = this.flick; if (port === project.lever?.port) { if (f.read < 0) f.since = this.hub.time; f.read = this.hub.time; } }, fastest: port => MOTORS[project.placements.find(p => p.args?.port === port && p.part in MOTORS)?.part ?? "motorL"].fastest, distance: port => { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.distance(port); }, colour: port => { this.lookedAt ??= this.hub.time; this.notice(); const c = this.colour(port); this.saw(port, c.colour); return c; }, force: port => { this.lookedAt ??= this.hub.time; this.looked = this.hub.time; if (port === project.passers?.touch) { this.lookedOut ??= this.hub.time; this.looksOut = this.hub.time; return this.passers!.read(this.force(port), this.hub.matrix); } return port === project.finger?.port && this.finger ? this.finger.read(this.force(port)) : this.force(port); }, tilt: () => { this.leaned = this.hub.time; return this.tilt(); } });
     const here = (i: number) => project.placements[i].step <= step;
     this.senses = new Senses(project.placements, here, (i, s, prop) => prop ? this.propMatrix(i) ?? this.payload : this.solver.matrix.get(this.mech.bodyOf.get(`${i}:${s}`) ?? this.mech.root) ?? new THREE.Matrix4(), i => (i === project.cards?.at ? this.card()?.color ?? null : this.shows(i) ? this.tiles?.colour(i) : null));
     project.placements.forEach((p, i) => { if (p.part === "force" && here(i)) this.buttons.set(i, this.button(i)); });
@@ -440,6 +440,13 @@ export class World {
   /** The cards that the program has seen with a colour sensor, one after the other: when it first saw each, and its place in the list. */
   cardsSeen: { t: number; no: number }[] = [];
   private cardBefore: number | null = null;
+  /** The colours that the program has read with its colour sensors, in the hub's numbers, −1 for nothing near enough: each time one read another colour than before. */
+  coloursSeen: { t: number; port: Port; colour: number }[] = [];
+  private colourBefore = new Map<Port, number>();
+  private saw(port: Port, colour: number) {
+    if (this.colourBefore.get(port) !== colour) this.coloursSeen.push({ t: this.hub.time, port, colour });
+    this.colourBefore.set(port, colour);
+  }
   private notice() {
     const no = this.cardNo();
     if (no !== null && no !== this.cardBefore) this.cardsSeen.push({ t: this.hub.time, no });
@@ -470,7 +477,7 @@ export class World {
   }
   /** The presses by hand: from when to when, and with which card. */
   private taps: [from: number, to: number, card: number][] = [];
-  private noCards() { this.cardsSeen = []; this.cardBefore = null; this.passers?.reset(); this.lookedOut = null; this.looksOut = -1; this.lookedAt = null; this.hand = undefined; this.looked = -1; this.came.clear(); this.away.clear(); this.taps = []; this.called = null; }
+  private noCards() { this.cardsSeen = []; this.coloursSeen = []; this.colourBefore.clear(); this.cardBefore = null; this.passers?.reset(); this.lookedOut = null; this.looksOut = -1; this.lookedAt = null; this.hand = undefined; this.looked = -1; this.came.clear(); this.away.clear(); this.taps = []; this.called = null; }
 
   // --- a lever for somebody to flip ----------------------------------------------------
   /** How long the lever was on each time, in seconds. The last one still counts while it is on. */

@@ -20,7 +20,7 @@ We are not affiliated with the LEGO Group in any way. LEGO® is a trademark of t
 
 ## What is in it
 
-- **58 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
+- **59 robots**: from a weather dial with one motor to a robot arm. Each has build steps, a parts list, an anatomy view and programs to start from.
 - **50 mechanisms**: gear trains, linkages, a ratchet, a catapult. Each is a small working model you can turn by hand or by program.
 - **A course**: the same robots and mechanisms as 37 short lessons, in the order to learn them. Each has a video of about a minute. See [how it is ordered](/docs/course/).
 - **Your own**: robots and mechanisms you put together yourself, saved in your browser or in a file. See [make your own plan](/docs/make-a-plan/) and [make your own mechanism](/docs/make-a-mechanism/).
@@ -83,6 +83,7 @@ The robots, in the order of the course:
 | [Delivery cart](/app/#/robot/cart) | 10 | 65 | 3 | none | 45 min |
 | [Steering car](/app/#/robot/car) | 7 | 61 | 2 | none | 40 min |
 | [Four-legged walker](/app/#/robot/walker) | 9 | 71 | 2 | none | 60 min |
+| [Sea turtle](/app/#/robot/seaturtle) | 11 | 80 | 2 | colour, and tilt in the hub | 50 min |
 | [Sled dog](/app/#/robot/sleddog) | 12 | 107 | 1 | distance | 75 min |
 | [Skier](/app/#/robot/skier) | 8 | 60 | 1 | tilt, in the hub | 40 min |
 | [Puppy](/app/#/robot/puppy) | 13 | 96 | 3 | colour | 60 min |

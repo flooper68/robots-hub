@@ -95,12 +95,18 @@ function wayOut(s: Shape, q: THREE.Vector3, d: THREE.Vector3, up: THREE.Vector3)
 export class Senses {
   private things: Thing[] = [];
   private tapes: { p: Placement; i: number; inv: THREE.Matrix4; colour: string }[] = [];
+  /** Straight tapes above the floor, on a block of scenery. They stay where they are when it moves. */
+  private raised: { inv: THREE.Matrix4; colour: string; x: number; z: number }[] = [];
   /** `pose` moves a part from where it was built to where it is now. `card`: the colour of a card held just now, null when that card is not there, undefined for anything else. A tile on the floor is like a card. */
   constructor(placements: Placement[], include: (i: number) => boolean, private pose: (i: number, sub: string, prop: boolean) => THREE.Matrix4, private card: (i: number) => string | null | undefined = () => undefined) {
     placements.forEach((p, i) => {
       if (!include(i) && !p.prop) return;
       const m = placementMatrix(p);
-      if (p.part === "tape") { this.tapes.push({ p, i, inv: m.clone().invert(), colour: String(p.args?.color ?? PLASTIC.black) }); return; }
+      if (p.part === "tape") {
+        const inv = m.clone().invert(), colour = String(p.args?.color ?? PLASTIC.black);
+        if (p.pos[1] > 0.1 && !p.args?.r) this.raised.push({ inv, colour, x: +(p.args?.x ?? 2), z: +(p.args?.z ?? 2) }); else this.tapes.push({ p, i, inv, colour });
+        return;
+      }
       if (p.part === "cable" || p.part === "belt") return;
       const subs = p.part === "motorL" || p.part === "motorM" ? ["housing", "rotor"] : p.part === "turntable" ? ["base", "top"] : ["main"];
       for (const sub of subs) { const shapes = p.prop ? propShapes(p) : shapesOf(p, sub === "main" ? undefined : sub); if (shapes.length) this.things.push({ i, key: sub, m, prop: !!p.prop, shapes, colour: colourOf(p), sides: p.args?.sides ? String(p.args.sides).split(",") : undefined }); }
@@ -109,16 +115,26 @@ export class Senses {
 
   /** The first solid thing along a ray, leaving out some parts (the sensor itself). */
   look(from: THREE.Vector3, dir: THREE.Vector3, far: number, skip: Set<number>, sceneryOnly = false): Seen | null {
-    let best: Seen | null = null;
+    let best: Seen | null = null, onScenery = false;
     for (const t of this.things) {
       if (skip.has(t.i) || (sceneryOnly && !t.prop)) continue;
       const card = t.prop ? this.card(t.i) : undefined;
       if (card === null) continue;
       const inv = this.pose(t.i, t.key, t.prop).clone().multiply(t.m).invert(), o = from.clone().applyMatrix4(inv), d = dir.clone().transformDirection(inv);
-      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) best = { d: k, colour: card ?? (t.sides ? t.sides[sideAt(s, o.clone().addScaledVector(d, k))] : t.colour), i: t.i }; }
+      for (const s of t.shapes) { const k = rayShape(s, o, d); if (k < (best?.d ?? far)) { best = { d: k, colour: card ?? (t.sides ? t.sides[sideAt(s, o.clone().addScaledVector(d, k))] : t.colour), i: t.i }; onScenery = t.prop && !card; } }
     }
+    if (best && onScenery && this.raised.length) { const on = this.tapeOn(from.clone().addScaledVector(dir, best.d)); if (on) best = { ...best, colour: on }; }
     if (dir.y < -1e-6) { const k = from.y / -dir.y; if (k >= 0 && k < (best?.d ?? far)) { const q = from.clone().addScaledVector(dir, k); best = { d: k, colour: this.floorAt(q.x, q.z), i: -1 }; } }
     return best;
+  }
+
+  /** The colour of the tape that lies on a block of scenery at a point, on top of a box or on a slope: the one laid last wins. */
+  private tapeOn(at: THREE.Vector3) {
+    for (let k = this.raised.length - 1; k >= 0; k--) {
+      const { inv, colour, x, z } = this.raised[k], q = at.clone().applyMatrix4(inv);
+      if (Math.abs(q.y) < 0.12 && Math.abs(q.x) <= x / 2 && Math.abs(q.z) <= z / 2) return colour;
+    }
+    return undefined;
   }
 
   /** The colour of the floor at a point: the tape laid last wins. */

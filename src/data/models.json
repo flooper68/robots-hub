@@ -531,6 +531,16 @@
    "motors": 2
   },
   {
+   "id": "seaturtle",
+   "name": "Sea turtle",
+   "about": "Two motors move four flippers. The turtle pushes itself up the beach on its belly, one stroke at a time, and finds its way back to the sea.",
+   "level": "Intermediate",
+   "time": "about 50 min",
+   "parts": 80,
+   "steps": 11,
+   "motors": 2
+  },
+  {
    "id": "sleddog",
    "name": "Sled dog",
    "about": "A dog walks on four legs and pulls a sled. One motor moves all the legs. Load parcels onto the sled and find out when its feet begin to slip.",

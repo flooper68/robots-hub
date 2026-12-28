@@ -5,6 +5,8 @@ import { dynOptions } from "../library/mech/kit";
 import { MECHANISMS } from "../library/mechanisms";
 import { modelOf } from "../library/models";
 import { PROJECTS } from "../projects";
+import { PLASTIC } from "../parts/materials";
+import { orient } from "../library/orient";
 import { robot } from "../projects/build";
 import { Dynamics, loadRapier, NCM } from "./dynamics";
 import { World } from "./World";
@@ -115,4 +117,37 @@ test("a slow motor that is blocked gives up, whatever the length of a step", asy
     void w.hub.runForDegrees("A", 20, 60); for (let i = 0; i < hz / 2; i++) w.tick(1 / hz);
     expect(w.hub.angles().A! - shut).toBeGreaterThan(18);
   }
+});
+
+test("a colour sensor sees tape on a box and on a slope, and nothing of it beside it", () => {
+  const steep = 0.2, up = (d: number, h: number): [number, number, number] => [30 + d * Math.cos(steep) - h * Math.sin(steep), d * Math.sin(steep) + h * Math.cos(steep), 0];
+  const p = robot({ id: "t", name: "t", time: "", level: "Beginner", blurb: "", camera: { pos: [1, 1, 1], target: [0, 0, 0] }, programs: [{ title: "", desc: "", code: "" }], build: b => {
+    b.step("One", "", [], {}); b.add("hub", [0, 20, 0], {}, "hub");
+    b.add("block", [10, 1, 0], { args: { x: 10, y: 2, z: 10, color: "#e6d3a3" }, prop: true });
+    b.add("tape", [10, 2.03, 0], { args: { x: 4, z: 6, color: PLASTIC.blue }, prop: true });
+    b.add("tape", [11, 2.05, 0], { args: { x: 2, z: 6, color: PLASTIC.red }, prop: true });
+    b.add("block", [-10, 1, 0], { args: { x: 4, y: 2, z: 10, color: "#e6d3a3" }, prop: true }); b.add("block", [-13, 0.5, 0], { args: { x: 2, y: 1, z: 10, color: "#e6d3a3" }, prop: true });
+    b.add("tape", [-10, 2.03, 0], { args: { x: 8, z: 6, color: PLASTIC.blue }, prop: true }); b.beam(3, [-11, 5, 2], [0, 0, 0], PLASTIC.yellow); b.beam(3, [-11, 1.6, -2], [0, 0, 0], PLASTIC.yellow);
+    b.add("block", up(10, -0.5), { rot: [0, 0, steep], args: { x: 20, y: 1, z: 10, color: "#e6d3a3" }, prop: true });
+    b.add("tape", up(10, 0.03), { rot: [0, 0, steep], args: { x: 4, z: 6, color: PLASTIC.blue }, prop: true });
+  } });
+  const w = new World(p, p.steps.length - 1), down = new THREE.Vector3(0, -1, 0), at = (x: number, z = 0) => w.senses.look(new THREE.Vector3(x, 10, z), down, 30, new Set())!.colour;
+  expect(at(9)).toBe(PLASTIC.blue); expect(at(11)).toBe(PLASTIC.red); // the one laid last
+  expect(at(7)).toBe("#e6d3a3"); expect(at(9, 4)).toBe("#e6d3a3");
+  expect(at(up(10, 0)[0])).toBe(PLASTIC.blue); expect(at(up(7, 0)[0])).toBe("#e6d3a3"); expect(at(up(13, 0)[0])).toBe("#e6d3a3");
+  expect(at(10, 7)).toBe(at(-20)); // beside the box: the floor
+  // a tape that reaches over the edge colours neither the lower box nor the floor under it, and not a part above it either
+  expect(at(-10)).toBe(PLASTIC.blue); expect(at(-13)).toBe("#e6d3a3"); expect(at(-7)).toBe(at(-20)); expect(at(-10.5, 2)).toBe(PLASTIC.yellow); expect(at(-10.5, -2)).toBe(PLASTIC.yellow);
+});
+
+test("the colours a program has seen are kept for each sensor", () => {
+  const p = robot({ id: "t", name: "t", time: "", level: "Beginner", blurb: "", components: [], camera: { pos: [1, 1, 1], target: [0, 0, 0] }, programs: [{ title: "", desc: "", code: "" }], build: b => {
+    b.step("One", "", [], {}); b.add("hub", [0, 20, 0], {}, "hub");
+    for (const [port, x] of [["C", -8], ["D", 8]] as const) b.add("colour", [x, 3, 0], { rot: orient([0, -1, 0], [1, 0, 0]), args: { port } });
+    b.add("tape", [-8, 0.03, 0], { args: { x: 6, z: 6, color: PLASTIC.blue }, prop: true });
+  } });
+  const w = new World(p, p.steps.length - 1), [c, d] = ["C", "D"].map(port => w.colour(port as "C").colour);
+  expect(c).toBe(3); expect(d).not.toBe(3);
+  for (const port of ["C", "D", "C", "D"] as const) w.hub.colour(port);
+  expect(w.coloursSeen.map(x => [x.port, x.colour])).toEqual([["C", c], ["D", d]]);
 });
