@@ -261,6 +261,16 @@
    "motors": 3
   },
   {
+   "id": "quake",
+   "name": "Earthquake table",
+   "about": "A motor shakes a table with three towers, harder and harder. Which one falls first, and why?",
+   "level": "Beginner+",
+   "time": "about 50 min",
+   "parts": 98,
+   "steps": 12,
+   "motors": 1
+  },
+  {
    "id": "woodpecker",
    "name": "Woodpecker",
    "about": "A motor pushes the bird back, and its own weight brings the beak down. A sensor counts the pecks.",

@@ -16,6 +16,7 @@ import { Loader } from "./loader";
 import { Pan } from "./pan";
 import { Dial, SEEN } from "./dial";
 import { Reels } from "./reels";
+import { Towers } from "./towers";
 import { Trail } from "./trail";
 import { Pusher } from "./pusher";
 import { Drums } from "./drums";
@@ -103,6 +104,7 @@ export class World {
     if (project.tiles) this.tiles = new Tiles(project.tiles, project.tiles.at.map(i => project.placements[i].pos));
     if (project.riders) this.riders = new Riders(project.riders);
     if (project.saddle && [project.saddle.rider, project.saddle.on].every(here)) this.saddle = new Saddle();
+    if (project.towers?.every(here)) this.towers = new Towers(project.towers.map(i => new THREE.Vector3(...project.placements[i].pos)));
     if (opts.atStart) this.resetToStart(); else { this.solver.update({}); this.draw(); }
   }
   /** Every part's box and surface points from its solid shapes, until the 3D view has measured the drawn ones. */
@@ -159,6 +161,10 @@ export class World {
   /** Coloured tiles on the floor, and which of them the robot has stood on. */
   tiles: Tiles | null = null;
   private stand() { const point = this.project.tiles?.point; if (this.tiles && point) { const p = new THREE.Vector3(...point).applyMatrix4(this.bodyMatrix(this.mech.root)); this.tiles.at(p.x, p.z); } }
+
+  /** Things that stand loose on the robot, and when they fell. */
+  towers: Towers | null = null;
+  private topple() { if (this.towers && this.dyn) this.towers.step(this.hub.time, this.project.towers!.map(i => this.dyn!.matrix.get(this.mech.bodyOf.get(`${i}:main`)!)!)); }
 
   /** A figure in a saddle, and when it fell off. */
   saddle: Saddle | null = null;
@@ -419,7 +425,7 @@ export class World {
 
   /** Put the robot at the program's start position with all motors at 0. */
   resetToStart() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     const s = this.project.start ?? {};
     this.solver.value.clear();
@@ -430,7 +436,7 @@ export class World {
     this.draw();
   }
   resetToBuilt() {
-    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.hub.reset(); this.noCards(); this.noLever(); this.rained = 0; this.rain?.reset(); this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     this.lastGood = {};
     if (this.dyn) { this.dyn.reset(); this.reached = {}; this.copyDyn(); this.draw(); return; }
     this.solver.value.clear();
@@ -455,7 +461,7 @@ export class World {
     this.dyn?.free();
     this.dyn = d;
     this.hub.reset(); this.reached = {};
-    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
+    this.pen?.reset(); this.toast?.reset(); this.drums?.reset(); this.loader?.reset(); this.pan?.reset(); this.pusher?.reset(); this.dial?.reset(); this.slide?.reset(); this.coarse = 0; this.reels?.reset(); this.trail?.reset(); this.starting = false; this.tiles?.reset(); this.riders?.reset(); this.saddle?.reset(); this.towers?.reset(); this.asked.clear(); this.leaned = -1; this.toasted = 0; this.worked = -1;
     if (d) this.copyDyn();
     this.draw();
   }
@@ -491,7 +497,7 @@ export class World {
       this.loader?.step(dt, this.dyn.at(), this.atWork, this.dyn, this.dyn.matrix.get(this.mech.root));
       this.weigh(dt);
       this.copyDyn();
-      this.ride();
+      this.ride(); this.topple();
       this.brown();
       this.knock();
       this.draw();
